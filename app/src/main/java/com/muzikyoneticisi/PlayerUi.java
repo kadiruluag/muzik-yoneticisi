@@ -267,6 +267,10 @@ public final class PlayerUi implements Player.Listener {
         card.addView(pQueue, new LinearLayout.LayoutParams(-1, -2));
 
         swCard.excl = new View[]{seekRow, wrap};
+        swCard.cbUp = dy -> {
+            if (dy < -Theme.dp(60)) collapseToStrip();
+            else card.animate().translationY(0).setDuration(150).start();
+        };
         swCard.cb = dx -> {
             if (dx < -Theme.dp(70)) dock(1);
             else if (dx > Theme.dp(70)) dock(2);
@@ -288,9 +292,9 @@ public final class PlayerUi implements Player.Listener {
     /** Yatay sürüklemeyi yakalayan kart. */
     private static final class Swipe extends LinearLayout {
         View[] excl = new View[0];
-        SwipeCb cb;
+        SwipeCb cb, cbUp;
         private float x0, y0;
-        private boolean drag, blocked;
+        private boolean drag, dragV, blocked;
         private final int slop;
 
         Swipe(android.content.Context c) {
@@ -313,13 +317,17 @@ public final class PlayerUi implements Player.Listener {
         public boolean onInterceptTouchEvent(MotionEvent e) {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
-                    x0 = e.getRawX(); y0 = e.getRawY(); drag = false; blocked = inExcl(e);
+                    x0 = e.getRawX(); y0 = e.getRawY(); drag = false; dragV = false; blocked = inExcl(e);
                     break;
                 case MotionEvent.ACTION_MOVE:
-                    if (!blocked && !drag) {
+                    if (!blocked && !drag && !dragV) {
                         float dx = e.getRawX() - x0, dy = e.getRawY() - y0;
                         if (Math.abs(dx) > slop * 2 && Math.abs(dx) > Math.abs(dy) * 1.4f) {
                             drag = true;
+                            return true;
+                        }
+                        if (cbUp != null && dy < -slop * 2 && -dy > Math.abs(dx) * 1.4f) {
+                            dragV = true;
                             return true;
                         }
                     }
@@ -337,13 +345,20 @@ public final class PlayerUi implements Player.Listener {
                 case MotionEvent.ACTION_MOVE:
                     if (!drag && !blocked && Math.abs(e.getRawX() - x0) > slop * 2
                             && Math.abs(e.getRawX() - x0) > Math.abs(e.getRawY() - y0) * 1.4f) drag = true;
+                    if (!drag && !dragV && !blocked && cbUp != null && e.getRawY() - y0 < -slop * 2
+                            && y0 - e.getRawY() > Math.abs(e.getRawX() - x0) * 1.4f) dragV = true;
                     if (drag) setTranslationX(e.getRawX() - x0);
+                    if (dragV) setTranslationY(Math.min(0, e.getRawY() - y0));
                     return true;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
                     if (drag) {
                         drag = false;
                         if (cb != null) cb.done(e.getRawX() - x0);
+                    }
+                    if (dragV) {
+                        dragV = false;
+                        if (cbUp != null) cbUp.done(e.getRawY() - y0);
                     }
                     return true;
             }
@@ -427,6 +442,30 @@ public final class PlayerUi implements Player.Listener {
         lp.leftMargin = Theme.dp(6);
         lp.rightMargin = Theme.dp(6);
         popup.addView(side, lp);
+    }
+
+    /** Dinamik ada gibi: kart yukarı doğru büzülüp üstteki çalar şeridine dönüşür. */
+    private void collapseToStrip() {
+        if (!popupShown) return;
+        popupShown = false;
+        card.setPivotX(card.getWidth() / 2f);
+        card.setPivotY(0f);
+        card.animate().scaleX(0.55f).scaleY(0.08f).alpha(0f).translationY(-Theme.dp(24))
+                .setDuration(170).setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator())
+                .withEndAction(() -> {
+                    popup.setVisibility(View.GONE);
+                    card.setScaleX(1f); card.setScaleY(1f); card.setAlpha(1f);
+                    card.setTranslationX(0); card.setTranslationY(0);
+                }).start();
+        popup.animate().alpha(0f).setDuration(170).start();
+        refresh();
+        // şerit "ada" gibi açılır
+        compact.setPivotX(compact.getWidth() / 2f);
+        compact.setPivotY(0f);
+        compact.setScaleX(0.6f);
+        compact.setAlpha(0f);
+        compact.animate().scaleX(1f).alpha(1f).setDuration(200).setStartDelay(60)
+                .setInterpolator(new android.view.animation.OvershootInterpolator(1.1f)).start();
     }
 
     /** 0 üstte, 1 solda, 2 sağda dik çalar. */
@@ -541,6 +580,7 @@ public final class PlayerUi implements Player.Listener {
         if (popupShown) { refresh(); return; }   // zaten açık: yeniden animasyon yapma
         popupShown = true;
         popup.setVisibility(View.VISIBLE);
+        card.setScaleX(1f); card.setScaleY(1f); card.setAlpha(1f);
         popup.setAlpha(0f);
         popup.animate().alpha(1f).setDuration(160).start();
         if (mode == 0) {
