@@ -23,6 +23,7 @@ import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -359,52 +360,103 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         pasteBar.setVisibility(View.GONE);
         pasteText = Theme.text(this, "", 13, Theme.TEXT, true);
         pasteBar.addView(pasteText, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView cancel = Theme.text(this, "İptal", 13, Theme.TEXT2, true);
-        cancel.setPadding(Theme.dp(14), Theme.dp(10), Theme.dp(14), Theme.dp(10));
+        FrameLayout cancel = new FrameLayout(this);
+        cancel.setBackground(Theme.rippleCircle(0));
+        cancel.addView(new IconView(this, IconView.CLOSE, Theme.TEXT2), new FrameLayout.LayoutParams(Theme.dp(22), Theme.dp(22), Gravity.CENTER));
         cancel.setOnClickListener(v -> { clip.clear(); updateBars(); });
-        TextView paste = Theme.text(this, "Buraya yapıştır", 13, Color.WHITE, true);
-        paste.setPadding(Theme.dp(16), Theme.dp(10), Theme.dp(16), Theme.dp(10));
-        paste.setBackground(Theme.rippleRound(Theme.ACCENT, 16));
+        hint(cancel, "İptal");
+        FrameLayout paste = new FrameLayout(this);
+        paste.setBackground(Theme.rippleRound(Theme.ACCENT, 22));
+        paste.addView(new IconView(this, IconView.PASTE, Color.WHITE), new FrameLayout.LayoutParams(Theme.dp(24), Theme.dp(24), Gravity.CENTER));
         paste.setOnClickListener(v -> paste());
-        pasteBar.addView(cancel);
-        pasteBar.addView(paste);
+        hint(paste, "Buraya yapıştır");
+        pasteBar.addView(cancel, new LinearLayout.LayoutParams(Theme.dp(44), Theme.dp(44)));
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(Theme.dp(52), Theme.dp(44));
+        plp.leftMargin = Theme.dp(6);
+        pasteBar.addView(paste, plp);
         column.addView(pasteBar, new LinearLayout.LayoutParams(-1, -2));
     }
+
+    private LinearLayout selRow;
 
     private void buildSelectionBar() {
         selBar = new LinearLayout(this);
         selBar.setBackgroundColor(Theme.SURFACE);
         selBar.setVisibility(View.GONE);
-        selBar.setPadding(Theme.dp(4), Theme.dp(4), Theme.dp(4), Theme.dp(4));
+        HorizontalScrollView hs = new HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        hs.setFillViewport(true);
+        selRow = new LinearLayout(this);
+        selRow.setGravity(Gravity.CENTER_VERTICAL);
+        selRow.setPadding(Theme.dp(4), Theme.dp(4), Theme.dp(4), Theme.dp(4));
+        hs.addView(selRow, new FrameLayout.LayoutParams(-1, -2));
+        selBar.addView(hs, new LinearLayout.LayoutParams(-1, -2));
         column.addView(selBar, new LinearLayout.LayoutParams(-1, -2));
     }
 
     private void rebuildSelectionBar() {
-        selBar.removeAllViews();
-        List<File> sel = active().selectedFiles();
-        boolean anyMp3 = false;
-        for (File f : sel) if (Utils.isMp3(f)) anyMp3 = true;
+        selRow.removeAllViews();
+        final PaneView p = active();
+        final List<File> sel = p.selectedFiles();
+        boolean anyMp3 = false, anyAudio = false, single = sel.size() == 1;
+        for (File f : sel) {
+            if (Utils.isMp3(f)) anyMp3 = true;
+            if (Utils.kindOf(f) == Utils.K_AUDIO) anyAudio = true;
+        }
         addSelAction(IconView.COPY, "Kopyala", () -> setClip(false));
         addSelAction(IconView.MOVE, "Taşı", () -> setClip(true));
-        if (anyMp3) addSelAction(IconView.TAG, "Etiket", this::tagAction);
+        if (single) addSelAction(IconView.EDIT, "Yeniden adlandır", () -> rename(sel.get(0)));
+        if (anyMp3) addSelAction(IconView.TAG, "Etiket düzenle", this::tagAction);
+        if (anyAudio) {
+            addSelAction(IconView.PLAY, "Seçili müzikleri çal", () -> {
+                List<File> q = new ArrayList<>();
+                for (File f : sel) if (Utils.kindOf(f) == Utils.K_AUDIO) q.add(f);
+                Player.get(this).play(q, 0);
+                p.clearSelection();
+                playerUi.showPopup();
+            });
+            addSelAction(IconView.WAND, "Toplu yeniden adlandır / klasörle", () -> BatchTools.renameDialog(this, sel, () -> { p.clearSelection(); reloadAll(); }));
+        }
         addSelAction(IconView.SHARE, "Paylaş", this::shareSelected);
+        addSelAction(IconView.ARCHIVE, "ZIP olarak sıkıştır", () -> zip(sel));
+        if (single && sel.get(0).getName().toLowerCase(Locale.ROOT).endsWith(".zip"))
+            addSelAction(IconView.ARCHIVE, "ZIP’i buraya çıkar", () -> unzip(sel.get(0)));
+        if (single && sel.get(0).isDirectory()) addSelAction(IconView.BOOKMARK, "Yer imine ekle", () -> {
+            List<String> l = Prefs.bookmarks();
+            if (!l.contains(sel.get(0).getAbsolutePath())) l.add(sel.get(0).getAbsolutePath());
+            Prefs.saveBookmarks(l);
+            Utils.toast(this, "Yer imine eklendi");
+        });
+        addSelAction(IconView.SELECT_ALL, "Tümünü seç", p::selectAll);
+        addSelAction(IconView.SWAP, "Seçimi ters çevir", p::invertSelection);
+        addSelAction(IconView.INFO, "Özellikler", () -> showProperties(sel));
         addSelAction(IconView.TRASH, "Sil", this::deleteSelected);
-        addSelAction(IconView.MORE, "Daha", this::selectionMenu);
     }
 
+    /** Yalnızca simge; uzun basınca işlevin adı görünür. */
     private void addSelAction(int icon, String label, Runnable r) {
-        LinearLayout c = new LinearLayout(this);
-        c.setOrientation(LinearLayout.VERTICAL);
-        c.setGravity(Gravity.CENTER);
-        c.setPadding(0, Theme.dp(7), 0, Theme.dp(6));
+        FrameLayout c = new FrameLayout(this);
         c.setBackground(Theme.ripple(Theme.rounded(Color.TRANSPARENT, 14), 14));
-        c.addView(new IconView(this, icon, icon == IconView.TRASH ? Theme.DANGER : Theme.TEXT), new LinearLayout.LayoutParams(Theme.dp(22), Theme.dp(22)));
-        TextView t = Theme.text(this, label, 11, icon == IconView.TRASH ? Theme.DANGER : Theme.TEXT2, true);
-        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-2, -2);
-        tp.topMargin = Theme.dp(4);
-        c.addView(t, tp);
+        c.addView(new IconView(this, icon, icon == IconView.TRASH ? Theme.DANGER : Theme.TEXT),
+                new FrameLayout.LayoutParams(Theme.dp(24), Theme.dp(24), Gravity.CENTER));
         c.setOnClickListener(v -> r.run());
-        selBar.addView(c, new LinearLayout.LayoutParams(0, -2, 1f));
+        hint(c, label);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Theme.dp(46), 1f);
+        c.setMinimumWidth(Theme.dp(50));
+        selRow.addView(c, lp);
+    }
+
+    /** Uzun basınca işlev adını gösterir. */
+    private void hint(View v, String label) {
+        v.setContentDescription(label);
+        v.setTooltipText(label);
+        v.setOnLongClickListener(x -> {
+            x.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+            android.widget.Toast t = android.widget.Toast.makeText(this, label, android.widget.Toast.LENGTH_SHORT);
+            t.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, Theme.dp(120));
+            t.show();
+            return true;
+        });
     }
 
     // ------------------------------------------------------------ çekmece (drawer)
