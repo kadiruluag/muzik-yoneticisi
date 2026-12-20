@@ -1,0 +1,661 @@
+package com.muzikyoneticisi;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.TextUtils;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.BaseAdapter;
+import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ListView;
+import android.widget.TextView;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/** Tek bir klasör paneli: yol çubuğu + dosya listesi + seçim. */
+public class PaneView extends LinearLayout {
+
+    public interface Host {
+        void onSelectionChanged(PaneView p);
+        void onOpenFile(PaneView p, File f, List<File> sameKind);
+        void onLocationChanged(PaneView p);
+        List<Storage.Root> roots();
+    }
+
+    public static final class Entry {
+        public File f;
+        public boolean dir;
+        public long size, mtime;
+        public String name;
+        public int kind;
+    }
+
+    public static final int SORT_NAME = 0, SORT_DATE = 1, SORT_SIZE = 2, SORT_TYPE = 3;
+
+    private final Host host;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final HorizontalScrollView crumbScroll;
+    private final LinearLayout crumbRow;
+    private final TextView countView;
+    private final ListView list;
+    private final TextView empty;
+    private final Adapter adapter = new Adapter();
+
+    private File dir;
+    private final ArrayList<File> backStack = new ArrayList<>();
+    private final List<Entry> all = new ArrayList<>();
+    private final List<Entry> shown = new ArrayList<>();
+    private final Set<String> selected = new LinkedHashSet<>();
+    private final Map<String, int[]> scrollMem = new HashMap<>();
+    private String filter = "";
+    private boolean searchMode;
+    private String searchQuery = "";
+    private final AtomicInteger gen = new AtomicInteger();
+    private boolean loading;
+    private boolean unreadable;
+
+    public PaneView(Context c, Host host) {
+        super(c);
+        this.host = host;
+        setOrientation(VERTICAL);
+        setBackgroundColor(Theme.BG);
+
+        FrameLayout crumbBar = new FrameLayout(c);
+        crumbBar.setBackgroundColor(Theme.BG);
+        crumbScroll = new HorizontalScrollView(c);
+        crumbScroll.setHorizontalScrollBarEnabled(false);
+        crumbScroll.setOverScrollMode(OVER_SCROLL_NEVER);
+        crumbRow = new LinearLayout(c);
+        crumbRow.setOrientation(HORIZONTAL);
+        crumbRow.setGravity(Gravity.CENTER_VERTICAL);
+        crumbRow.setPadding(Theme.dp(10), 0, Theme.dp(64), 0);
+        crumbScroll.addView(crumbRow, new ViewGroup.LayoutParams(-2, -1));
+        crumbBar.addView(crumbScroll, new FrameLayout.LayoutParams(-1, -1));
+        countView = Theme.text(c, "", 12, Theme.TEXT3, false);
+        countView.setPadding(Theme.dp(8), Theme.dp(4), Theme.dp(14), Theme.dp(4));
+        countView.setBackgroundColor(Theme.BG);
+        FrameLayout.LayoutParams cp = new FrameLayout.LayoutParams(-2, -2);
+        cp.gravity = Gravity.END | Gravity.CENTER_VERTICAL;
+        crumbBar.addView(countView, cp);
+        addView(crumbBar, new LayoutParams(-1, Theme.dp(44)));
+
+        FrameLayout body = new FrameLayout(c);
+        list = new ListView(c);
+        list.setDivider(null);
+        list.setDividerHeight(0);
+        list.setSelector(android.R.color.transparent);
+        list.setOverScrollMode(OVER_SCROLL_NEVER);
+        list.setClipToPadding(false);
+        list.setPadding(0, 0, 0, Theme.dp(8));
+        list.setAdapter(adapter);
+        list.setOnItemClickListener((p, v, pos, id) -> onClickItem(pos));
+        list.setOnItemLongClickListener((p, v, pos, id) -> { onLongItem(pos); return true; });
+        body.addView(list, new FrameLayout.LayoutParams(-1, -1));
+        empty = Theme.text(c, "", 14, Theme.TEXT3, false);
+        empty.setGravity(Gravity.CENTER);
+        empty.setPadding(Theme.dp(30), 0, Theme.dp(30), 0);
+        body.addView(empty, new FrameLayout.LayoutParams(-1, -1));
+        addView(body, new LayoutParams(-1, 0, 1f));
+    }
+
+    // ------------------------------------------------------------ durum
+
+    public File dir() { return dir; }
+    public boolean isSearch() { return searchMode; }
+    public int selectedCount() { return selected.size(); }
+    public boolean inSelection() { return !selected.isEmpty(); }
+    public int shownCount() { return shown.size(); }
+
+    public List<File> selectedFiles() {
+        List<File> out = new ArrayList<>();
+        for (Entry e : shown) if (selected.contains(e.f.getAbsolutePath())) out.add(e.f);
+        for (String s : selected) {
+            File f = new File(s);
+            if (!out.contains(f)) out.add(f);
+        }
+        return out;
+    }
+
+    public List<File> shownFiles() {
+        List<File> out = new ArrayList<>();
+        for (Entry e : shown) out.add(e.f);
+        return out;
+    }
+
+    public void clearSelection() {
+        if (selected.isEmpty()) return;
+        selected.clear();
+        adapter.notifyDataSetChanged();
+        host.onSelectionChanged(this);
+    }
+
+    public void selectAll() {
+        for (Entry e : shown) selected.add(e.f.getAbsolutePath());
+        adapter.notifyDataSetChanged();
+        host.onSelectionChanged(this);
+    }
+
+    public void invertSelection() {
+        for (Entry e : shown) {
+            String p = e.f.getAbsolutePath();
+            if (!selected.remove(p)) selected.add(p);
+        }
+        adapter.notifyDataSetChanged();
+        host.onSelectionChanged(this);
+    }
+
+    public void selectWhere(int kind) {
+        for (Entry e : shown) if (e.kind == kind) selected.add(e.f.getAbsolutePath());
+        adapter.notifyDataSetChanged();
+        host.onSelectionChanged(this);
+    }
+
+    // ------------------------------------------------------------ gezinti
+
+    public void open(File d) {
+        open(d, true);
+    }
+
+    public void open(File d, boolean push) {
+        if (d == null) return;
+        if (dir != null) saveScroll();
+        if (push && dir != null && !dir.equals(d) && !searchMode) backStack.add(dir);
+        if (backStack.size() > 60) backStack.remove(0);
+        dir = d;
+        searchMode = false;
+        gen.incrementAndGet();
+        selected.clear();
+        filter = "";
+        load();
+        host.onSelectionChanged(this);
+        host.onLocationChanged(this);
+    }
+
+    public boolean canGoBack() { return searchMode || !backStack.isEmpty(); }
+
+    public boolean goBack() {
+        if (searchMode) {
+            exitSearch();
+            return true;
+        }
+        if (backStack.isEmpty()) return false;
+        File prev = backStack.remove(backStack.size() - 1);
+        open(prev, false);
+        return true;
+    }
+
+    public boolean goUp() {
+        if (dir == null || dir.getParentFile() == null) return false;
+        for (Storage.Root r : host.roots()) if (r.dir.equals(dir)) return false;
+        File parent = dir.getParentFile();
+        if (!parent.canRead()) return false;
+        open(parent);
+        return true;
+    }
+
+    public void reload() { load(); }
+
+    public void setFilter(String f) {
+        filter = f == null ? "" : f.trim().toLowerCase(Locale.ROOT);
+        applyView(false);
+    }
+
+    private void saveScroll() {
+        if (dir == null) return;
+        View v = list.getChildAt(0);
+        scrollMem.put(dir.getAbsolutePath(), new int[]{list.getFirstVisiblePosition(), v == null ? 0 : v.getTop()});
+    }
+
+    private void load() {
+        final int my = gen.incrementAndGet();
+        final File d = dir;
+        loading = true;
+        updateEmpty();
+        new Thread(() -> {
+            File[] l = d.listFiles();
+            List<Entry> out = new ArrayList<>();
+            boolean bad = l == null;
+            if (l != null) {
+                boolean hidden = Prefs.flag("hidden", false);
+                for (File f : l) {
+                    if (!hidden && f.getName().startsWith(".")) continue;
+                    out.add(makeEntry(f));
+                }
+            }
+            main.post(() -> {
+                if (my != gen.get()) return;
+                all.clear();
+                all.addAll(out);
+                unreadable = bad;
+                loading = false;
+                applyView(true);
+            });
+        }, "klasor-oku").start();
+    }
+
+    private static Entry makeEntry(File f) {
+        Entry e = new Entry();
+        e.f = f;
+        e.dir = f.isDirectory();
+        e.name = f.getName();
+        e.size = e.dir ? 0 : f.length();
+        e.mtime = f.lastModified();
+        e.kind = e.dir ? Utils.K_FOLDER : Utils.kindOfName(e.name);
+        return e;
+    }
+
+    // ------------------------------------------------------------ arama
+
+    public void searchRecursive(String q) {
+        if (dir == null || q.trim().isEmpty()) return;
+        saveScroll();
+        searchMode = true;
+        searchQuery = q.trim();
+        final String needle = searchQuery.toLowerCase(Locale.ROOT);
+        final int my = gen.incrementAndGet();
+        final File root = dir;
+        selected.clear();
+        all.clear();
+        shown.clear();
+        loading = true;
+        adapter.notifyDataSetChanged();
+        buildCrumbs();
+        updateEmpty();
+        host.onSelectionChanged(this);
+        new Thread(() -> {
+            List<Entry> found = new ArrayList<>();
+            boolean hidden = Prefs.flag("hidden", false);
+            search(root, needle, found, my, hidden);
+            main.post(() -> {
+                if (my != gen.get()) return;
+                all.clear();
+                all.addAll(found);
+                loading = false;
+                applyView(true);
+            });
+        }, "arama").start();
+    }
+
+    private void search(File d, String needle, List<Entry> out, int my, boolean hidden) {
+        if (my != gen.get() || out.size() >= 3000) return;
+        File[] l = d.listFiles();
+        if (l == null) return;
+        for (File f : l) {
+            if (my != gen.get()) return;
+            if (!hidden && f.getName().startsWith(".")) continue;
+            if (f.getName().toLowerCase(Locale.ROOT).contains(needle)) out.add(makeEntry(f));
+            if (f.isDirectory()) search(f, needle, out, my, hidden);
+        }
+    }
+
+    public void exitSearch() {
+        if (!searchMode) return;
+        gen.incrementAndGet();
+        searchMode = false;
+        loading = false;
+        load();
+        buildCrumbs();
+        host.onLocationChanged(this);
+    }
+
+    // ------------------------------------------------------------ liste
+
+    private void applyView(boolean restoreScroll) {
+        shown.clear();
+        for (Entry e : all) {
+            if (!filter.isEmpty() && !e.name.toLowerCase(Locale.ROOT).contains(filter)) continue;
+            shown.add(e);
+        }
+        sortShown();
+        // seçimden kaybolanları ele
+        Set<String> valid = new LinkedHashSet<>();
+        for (Entry e : shown) valid.add(e.f.getAbsolutePath());
+        selected.retainAll(valid);
+        adapter.notifyDataSetChanged();
+        buildCrumbs();
+        updateEmpty();
+        if (restoreScroll && dir != null && !searchMode) {
+            int[] m = scrollMem.get(dir.getAbsolutePath());
+            if (m != null) list.setSelectionFromTop(m[0], m[1]); else list.setSelection(0);
+        } else if (restoreScroll) {
+            list.setSelection(0);
+        }
+        host.onSelectionChanged(this);
+    }
+
+    private void sortShown() {
+        final int mode = Prefs.geti("sort", SORT_NAME);
+        final boolean asc = Prefs.flag("asc", true);
+        Collections.sort(shown, new Comparator<Entry>() {
+            @Override public int compare(Entry a, Entry b) {
+                if (a.dir != b.dir) return a.dir ? -1 : 1;
+                int c;
+                switch (mode) {
+                    case SORT_DATE: c = Long.compare(a.mtime, b.mtime); break;
+                    case SORT_SIZE: c = Long.compare(a.size, b.size); break;
+                    case SORT_TYPE:
+                        c = Utils.ext(a.name).compareTo(Utils.ext(b.name));
+                        if (c == 0) c = Utils.natural(a.name, b.name);
+                        break;
+                    default: c = Utils.natural(a.name, b.name);
+                }
+                if (c == 0) c = Utils.natural(a.name, b.name);
+                return asc ? c : -c;
+            }
+        });
+    }
+
+    public void resort() {
+        applyView(false);
+    }
+
+    private void updateEmpty() {
+        if (loading) {
+            empty.setText(searchMode ? "Aranıyor…" : "");
+            empty.setVisibility(searchMode ? VISIBLE : GONE);
+        } else if (unreadable && !searchMode) {
+            empty.setText("Bu klasör okunamıyor.\nİzin ya da sistem kısıtlaması olabilir.");
+            empty.setVisibility(VISIBLE);
+        } else if (shown.isEmpty()) {
+            empty.setText(searchMode ? "Sonuç bulunamadı" : (filter.isEmpty() ? "Bu klasör boş" : "Eşleşen dosya yok"));
+            empty.setVisibility(VISIBLE);
+        } else {
+            empty.setVisibility(GONE);
+        }
+        int folders = 0;
+        for (Entry e : shown) if (e.dir) folders++;
+        countView.setText(loading ? "" : (shown.size() + " öğe"));
+    }
+
+    private void buildCrumbs() {
+        crumbRow.removeAllViews();
+        Context c = getContext();
+        if (searchMode) {
+            TextView t = Theme.text(c, "Arama: “" + searchQuery + "”  ✕", 13, Color.WHITE, true);
+            t.setPadding(Theme.dp(14), Theme.dp(7), Theme.dp(14), Theme.dp(7));
+            t.setBackground(Theme.rippleRound(Theme.ACCENT, 16));
+            t.setOnClickListener(v -> exitSearch());
+            crumbRow.addView(t);
+            return;
+        }
+        if (dir == null) return;
+        List<Object[]> cr = Storage.crumbs(dir, host.roots());
+        for (int i = 0; i < cr.size(); i++) {
+            final File target = (File) cr.get(i)[1];
+            boolean last = i == cr.size() - 1;
+            if (i > 0) {
+                IconView ch = new IconView(c, IconView.CHEVRON, Theme.TEXT3);
+                crumbRow.addView(ch, new LayoutParams(Theme.dp(16), Theme.dp(16)));
+            }
+            TextView t = Theme.text(c, (String) cr.get(i)[0], 14, last ? Color.WHITE : Theme.TEXT2, last);
+            t.setPadding(Theme.dp(11), Theme.dp(7), Theme.dp(11), Theme.dp(7));
+            t.setBackground(last ? Theme.rippleRound(Theme.SURFACE3, 16) : Theme.ripple(Theme.rounded(Color.TRANSPARENT, 16), 16));
+            t.setOnClickListener(v -> { if (!target.equals(dir)) open(target); });
+            crumbRow.addView(t);
+        }
+        crumbScroll.post(() -> crumbScroll.fullScroll(View.FOCUS_RIGHT));
+    }
+
+    private void onClickItem(int pos) {
+        if (pos < 0 || pos >= shown.size()) return;
+        Entry e = shown.get(pos);
+        if (!selected.isEmpty()) {
+            toggle(e);
+            return;
+        }
+        if (e.dir) {
+            if (searchMode) {
+                searchMode = false;
+                gen.incrementAndGet();
+                open(e.f, false);
+            } else {
+                open(e.f);
+            }
+        } else {
+            List<File> same = new ArrayList<>();
+            for (Entry x : shown) if (!x.dir && x.kind == e.kind) same.add(x.f);
+            host.onOpenFile(this, e.f, same);
+        }
+    }
+
+    private void onLongItem(int pos) {
+        if (pos < 0 || pos >= shown.size()) return;
+        toggle(shown.get(pos));
+    }
+
+    private void toggle(Entry e) {
+        String p = e.f.getAbsolutePath();
+        if (!selected.remove(p)) selected.add(p);
+        adapter.notifyDataSetChanged();
+        host.onSelectionChanged(this);
+    }
+
+    public void refreshVisible() { adapter.notifyDataSetChanged(); }
+
+    // ------------------------------------------------------------ satır
+
+    private final class Row extends LinearLayout {
+        final FrameLayout tile;
+        final ImageView img;
+        final IconView icon;
+        final TextView title, sub1, sub2, right;
+        String path = "";
+
+        Row(Context c) {
+            super(c);
+            setOrientation(HORIZONTAL);
+            setGravity(Gravity.CENTER_VERTICAL);
+            setPadding(Theme.dp(12), Theme.dp(7), Theme.dp(12), Theme.dp(7));
+            tile = new FrameLayout(c);
+            img = new ImageView(c);
+            img.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            img.setVisibility(GONE);
+            icon = new IconView(c, IconView.FILE);
+            tile.addView(img, new FrameLayout.LayoutParams(-1, -1));
+            FrameLayout.LayoutParams ip = new FrameLayout.LayoutParams(Theme.dp(26), Theme.dp(26));
+            ip.gravity = Gravity.CENTER;
+            tile.addView(icon, ip);
+            addView(tile, new LayoutParams(Theme.dp(50), Theme.dp(50)));
+            LinearLayout col = new LinearLayout(c);
+            col.setOrientation(VERTICAL);
+            title = Theme.text(c, "", 15, Theme.TEXT, false);
+            title.setSingleLine(true);
+            title.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+            sub1 = Theme.text(c, "", 12, Theme.TEXT2, false);
+            sub1.setSingleLine(true);
+            sub1.setEllipsize(TextUtils.TruncateAt.END);
+            sub2 = Theme.text(c, "", 11, Theme.TEXT3, false);
+            sub2.setSingleLine(true);
+            sub2.setEllipsize(TextUtils.TruncateAt.END);
+            col.addView(title);
+            LayoutParams l1 = new LayoutParams(-1, -2);
+            l1.topMargin = Theme.dp(3);
+            col.addView(sub1, l1);
+            col.addView(sub2, l1);
+            LayoutParams cp = new LayoutParams(0, -2, 1f);
+            cp.leftMargin = Theme.dp(13);
+            addView(col, cp);
+            right = Theme.text(c, "", 11, Theme.TEXT3, false);
+            right.setGravity(Gravity.END);
+            LayoutParams rp = new LayoutParams(-2, -2);
+            rp.leftMargin = Theme.dp(8);
+            addView(right, rp);
+        }
+
+        void tileStyle(int bg, int iconKind, int iconColor) {
+            tile.setBackground(Theme.rounded(bg, 14));
+            icon.set(iconKind).tint(iconColor);
+            icon.setVisibility(VISIBLE);
+            img.setVisibility(GONE);
+            img.setImageDrawable(null);
+        }
+
+        void showBitmap(Bitmap b) {
+            if (b == null) return;
+            img.setImageBitmap(b);
+            img.setVisibility(VISIBLE);
+            icon.setVisibility(GONE);
+            GradientDrawable clip = Theme.rounded(Theme.SURFACE3, 14);
+            tile.setBackground(clip);
+            tile.setClipToOutline(true);
+            tile.setOutlineProvider(new android.view.ViewOutlineProvider() {
+                @Override public void getOutline(View v, android.graphics.Outline o) {
+                    o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), Theme.dp(14));
+                }
+            });
+        }
+    }
+
+    private static int tint(int kind) {
+        switch (kind) {
+            case Utils.K_FOLDER: return Theme.ACCENT;
+            case Utils.K_AUDIO: return Theme.ACCENT2;
+            case Utils.K_IMAGE: return 0xFF4ADE80;
+            case Utils.K_VIDEO: return 0xFFFB7185;
+            case Utils.K_ARCHIVE: return Theme.WARN;
+            case Utils.K_APK: return 0xFF34D399;
+            case Utils.K_TEXT: return 0xFF60A5FA;
+            default: return Theme.TEXT2;
+        }
+    }
+
+    private static int iconFor(int kind) {
+        switch (kind) {
+            case Utils.K_FOLDER: return IconView.FOLDER;
+            case Utils.K_AUDIO: return IconView.NOTE;
+            case Utils.K_IMAGE: return IconView.IMAGE;
+            case Utils.K_VIDEO: return IconView.VIDEO;
+            case Utils.K_ARCHIVE: return IconView.ARCHIVE;
+            case Utils.K_APK: return IconView.APK;
+            case Utils.K_TEXT: return IconView.TEXTFILE;
+            default: return IconView.FILE;
+        }
+    }
+
+    private final class Adapter extends BaseAdapter {
+        @Override public int getCount() { return shown.size(); }
+        @Override public Object getItem(int i) { return shown.get(i); }
+        @Override public long getItemId(int i) { return i; }
+
+        @Override
+        public View getView(int pos, View cv, ViewGroup parent) {
+            Row r = cv instanceof Row ? (Row) cv : new Row(parent.getContext());
+            Entry e = shown.get(pos);
+            final String path = e.f.getAbsolutePath();
+            r.path = path;
+            boolean sel = selected.contains(path);
+            boolean playing = false;
+            if (e.kind == Utils.K_AUDIO) {
+                File cur = Player.get(r.getContext()).current();
+                playing = cur != null && cur.getAbsolutePath().equals(path);
+            }
+            r.setBackground(sel ? Theme.ripple(Theme.rounded(0x338B6CFF, 0), 0)
+                    : (playing ? Theme.ripple(Theme.rounded(0x1A22D3EE, 0), 0) : Theme.ripple(Theme.rounded(Color.TRANSPARENT, 0), 0)));
+            r.title.setText(e.name);
+            r.title.setTextColor(playing ? Theme.ACCENT2 : Theme.TEXT);
+            r.sub2.setVisibility(GONE);
+            r.sub1.setTextColor(Theme.TEXT2);
+            r.right.setText("");
+            int kc = tint(e.kind);
+
+            if (sel) {
+                r.tileStyle(Theme.ACCENT, IconView.CHECK, Color.WHITE);
+            } else if (e.kind == Utils.K_FOLDER) {
+                r.tileStyle((kc & 0x00FFFFFF) | 0x2E000000, IconView.FOLDER, kc);
+            } else {
+                r.tileStyle(Theme.SURFACE2, iconFor(e.kind), kc);
+            }
+
+            if (e.dir) {
+                String base = Utils.date(e.mtime);
+                if (searchMode) base = parentLabel(e.f);
+                r.sub1.setText(base);
+                Thumbs.Meta m = Thumbs.get().cachedMeta(e.f);
+                if (m != null && m.children >= 0) r.sub1.setText(m.children + " öğe  ·  " + base);
+                else Thumbs.get().loadChildren(e.f, (mm, b) -> {
+                    if (path.equals(r.path)) r.sub1.setText(mm.children + " öğe  ·  " + Utils.date(e.mtime));
+                });
+            } else if (e.kind == Utils.K_AUDIO) {
+                bindAudio(r, e, path, sel);
+            } else {
+                String s = Utils.size(e.size) + "  ·  " + Utils.date(e.mtime);
+                r.sub1.setText(searchMode ? s + "\n" : s);
+                if (searchMode) { r.sub1.setText(s); r.sub2.setVisibility(VISIBLE); r.sub2.setText(parentLabel(e.f)); }
+                if (!sel && (e.kind == Utils.K_IMAGE || e.kind == Utils.K_VIDEO)) {
+                    Bitmap cb = Thumbs.get().cachedBitmap(e.f);
+                    if (cb != null) r.showBitmap(cb);
+                    else Thumbs.get().loadImage(e.f, 160, (m, b) -> {
+                        if (b != null && path.equals(r.path) && !selected.contains(path)) r.showBitmap(b);
+                    });
+                }
+            }
+            return r;
+        }
+
+        private void bindAudio(Row r, Entry e, String path, boolean sel) {
+            Thumbs.Meta m = Thumbs.get().cachedMeta(e.f);
+            if (m != null) {
+                fillAudio(r, e, m, sel);
+            } else {
+                r.sub1.setText("Etiket okunuyor…");
+                r.sub1.setTextColor(Theme.TEXT3);
+                r.sub2.setVisibility(VISIBLE);
+                r.sub2.setText(Utils.size(e.size));
+                Thumbs.get().loadAudio(e.f, (mm, b) -> {
+                    if (path.equals(r.path)) fillAudio(r, e, mm, selected.contains(path));
+                });
+            }
+        }
+
+        private void fillAudio(Row r, Entry e, Thumbs.Meta m, boolean sel) {
+            String t;
+            if (!m.artist.isEmpty() && !m.title.isEmpty()) {
+                t = m.artist + " — " + m.title;
+                r.sub1.setTextColor(Theme.ACCENT2);
+            } else if (!m.title.isEmpty() || !m.artist.isEmpty()) {
+                t = m.title.isEmpty() ? m.artist : m.title;
+                r.sub1.setTextColor(Theme.WARN);
+            } else {
+                t = "Etiket yok";
+                r.sub1.setTextColor(Theme.WARN);
+            }
+            r.sub1.setText(t);
+            StringBuilder sb = new StringBuilder();
+            if (!m.album.isEmpty()) sb.append(m.album).append("  ·  ");
+            if (m.duration > 0) sb.append(Utils.dur(m.duration)).append("  ·  ");
+            if (m.bitrate > 0) sb.append(m.bitrate).append(" kbps  ·  ");
+            sb.append(Utils.size(e.size));
+            if (!m.hasCover) sb.append("  ·  kapak yok");
+            r.sub2.setVisibility(VISIBLE);
+            r.sub2.setText(searchMode ? parentLabel(e.f) + "  ·  " + sb : sb.toString());
+            if (!sel && m.cover != null) r.showBitmap(m.cover);
+        }
+    }
+
+    private static String parentLabel(File f) {
+        File p = f.getParentFile();
+        if (p == null) return "";
+        String s = p.getAbsolutePath();
+        String base = Storage.primary().getAbsolutePath();
+        if (s.startsWith(base)) s = "Dahili" + s.substring(base.length());
+        return s;
+    }
+}

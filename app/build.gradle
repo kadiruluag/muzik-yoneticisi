@@ -1,0 +1,46 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.muzikyoneticisi'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.muzikyoneticisi"
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+    }
+
+    // Her derlemede AYNI anahtarla imzalanır; yeni sürüm eskisinin üzerine sorunsuz kurulur.
+    signingConfigs {
+        sabit {
+            storeFile file('../muzik.keystore')
+            storePassword 'muzik123'
+            keyAlias 'muzik'
+            keyPassword 'muzik123'
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.sabit
+        }
+        release {
+            signingConfig signingConfigs.sabit
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}

@@ -1,0 +1,227 @@
+package com.muzikyoneticisi;
+
+import android.app.Dialog;
+import android.content.Context;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.text.InputType;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import java.util.List;
+import java.util.function.Consumer;
+
+/** Koyu temalı alt panel / ortada diyalog. */
+public class Sheet extends Dialog {
+    private final LinearLayout root;
+    private final LinearLayout body;
+    private final LinearLayout buttons;
+    private final ScrollView scroll;
+    private final boolean bottom;
+    private TextView titleView;
+
+    public Sheet(Context c) { this(c, true); }
+
+    public Sheet(Context c, boolean bottom) {
+        super(c, android.R.style.Theme_Material_Dialog_NoActionBar);
+        this.bottom = bottom;
+        requestWindowFeature(Window.FEATURE_NO_TITLE);
+        root = new LinearLayout(c);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackground(bottom ? Theme.roundedTop(Theme.SURFACE, 22) : Theme.rounded(Theme.SURFACE, 22));
+        int pad = Theme.dp(18);
+        root.setPadding(pad, Theme.dp(bottom ? 10 : 18), pad, Theme.dp(14));
+        if (bottom) {
+            View handle = new View(c);
+            handle.setBackground(Theme.rounded(Theme.SURFACE3, 3));
+            LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(Theme.dp(38), Theme.dp(4));
+            hp.gravity = Gravity.CENTER_HORIZONTAL;
+            hp.bottomMargin = Theme.dp(10);
+            root.addView(handle, hp);
+        }
+        scroll = new ScrollView(c);
+        scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        body = new LinearLayout(c);
+        body.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(body, new ViewGroup.LayoutParams(-1, -2));
+        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
+        buttons = new LinearLayout(c);
+        buttons.setOrientation(LinearLayout.HORIZONTAL);
+        buttons.setGravity(Gravity.END);
+        setContentView(root);
+    }
+
+    @Override
+    public void show() {
+        if (buttons.getChildCount() > 0 && buttons.getParent() == null) {
+            LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, -2);
+            bp.topMargin = Theme.dp(12);
+            root.addView(buttons, bp);
+        }
+        super.show();
+        Window w = getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            w.setDimAmount(0.62f);
+            w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            int sw = getContext().getResources().getDisplayMetrics().widthPixels;
+            int sh = getContext().getResources().getDisplayMetrics().heightPixels;
+            int width = bottom ? -1 : Math.min(sw - Theme.dp(32), Theme.dp(420));
+            w.setLayout(width, -2);
+            w.setGravity(bottom ? Gravity.BOTTOM : Gravity.CENTER);
+            w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+            // içerik ekranın %88'inden fazla büyümesin
+            root.measure(View.MeasureSpec.makeMeasureSpec(sw, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+            int max = (int) (sh * 0.88f);
+            if (root.getMeasuredHeight() > max) w.setLayout(width, max);
+        }
+        if (bottom) {
+            root.setTranslationY(Theme.dp(260));
+            root.animate().translationY(0).setDuration(200).start();
+        } else {
+            root.setAlpha(0f);
+            root.setScaleX(0.94f);
+            root.setScaleY(0.94f);
+            root.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(160).start();
+        }
+    }
+
+    public Sheet title(String s) {
+        if (titleView == null) {
+            titleView = Theme.text(getContext(), s, 18, Theme.TEXT, true);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            lp.bottomMargin = Theme.dp(10);
+            body.addView(titleView, 0, lp);
+        } else {
+            titleView.setText(s);
+        }
+        return this;
+    }
+
+    public Sheet message(String s) {
+        TextView t = Theme.text(getContext(), s, 14, Theme.TEXT2, false);
+        t.setLineSpacing(Theme.dp(2), 1f);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.bottomMargin = Theme.dp(6);
+        body.addView(t, lp);
+        return this;
+    }
+
+    public Sheet add(View v) {
+        body.addView(v);
+        return this;
+    }
+
+    public Sheet add(View v, LinearLayout.LayoutParams lp) {
+        body.addView(v, lp);
+        return this;
+    }
+
+    public LinearLayout body() { return body; }
+
+    public Sheet button(String label, boolean primary, Runnable r) {
+        return button(label, primary ? Theme.ACCENT : 0, r);
+    }
+
+    public Sheet dangerButton(String label, Runnable r) {
+        return button(label, Theme.DANGER, r);
+    }
+
+    private Sheet button(String label, int fill, Runnable r) {
+        TextView b = Theme.text(getContext(), label, 14, fill == 0 ? Theme.TEXT2 : Color.WHITE, true);
+        b.setGravity(Gravity.CENTER);
+        b.setPadding(Theme.dp(18), Theme.dp(11), Theme.dp(18), Theme.dp(11));
+        b.setBackground(fill == 0 ? Theme.ripple(Theme.rounded(Color.TRANSPARENT, 12), 12) : Theme.rippleRound(fill, 12));
+        b.setOnClickListener(v -> {
+            dismiss();
+            if (r != null) r.run();
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.leftMargin = Theme.dp(8);
+        buttons.addView(b, lp);
+        return this;
+    }
+
+    /** Menü satırı ekler. */
+    public Sheet item(int icon, String label, Runnable r) {
+        return item(icon, label, Theme.TEXT, r);
+    }
+
+    public Sheet item(int icon, String label, int color, Runnable r) {
+        Context c = getContext();
+        LinearLayout row = new LinearLayout(c);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(Theme.dp(8), 0, Theme.dp(8), 0);
+        row.setBackground(Theme.ripple(Theme.rounded(Color.TRANSPARENT, 12), 12));
+        if (icon != 0) {
+            IconView iv = new IconView(c, icon, color == Theme.TEXT ? Theme.TEXT2 : color);
+            row.addView(iv, new LinearLayout.LayoutParams(Theme.dp(22), Theme.dp(22)));
+        }
+        TextView t = Theme.text(c, label, 15, color, false);
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-1, -2);
+        tp.leftMargin = Theme.dp(icon != 0 ? 16 : 4);
+        row.addView(t, tp);
+        row.setOnClickListener(v -> {
+            dismiss();
+            if (r != null) r.run();
+        });
+        body.addView(row, new LinearLayout.LayoutParams(-1, Theme.dp(50)));
+        return this;
+    }
+
+    // ---- hazır kalıplar ----
+
+    public static void confirm(Context c, String title, String msg, String yes, boolean danger, Runnable onYes) {
+        Sheet s = new Sheet(c, false).title(title);
+        if (msg != null) s.message(msg);
+        s.button("Vazgeç", false, null);
+        if (danger) s.dangerButton(yes, onYes); else s.button(yes, true, onYes);
+        s.show();
+    }
+
+    public static void info(Context c, String title, String msg) {
+        new Sheet(c, false).title(title).message(msg).button("Tamam", true, null).show();
+    }
+
+    public static void input(Context c, String title, String hint, String initial, String ok, Consumer<String> onOk) {
+        Sheet s = new Sheet(c, false).title(title);
+        EditText e = new EditText(c);
+        e.setSingleLine(true);
+        e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        e.setHint(hint);
+        e.setHintTextColor(Theme.TEXT3);
+        e.setTextColor(Theme.TEXT);
+        e.setTextSize(16);
+        e.setText(initial == null ? "" : initial);
+        e.setBackground(Theme.rounded(Theme.SURFACE2, 12));
+        e.setPadding(Theme.dp(14), Theme.dp(12), Theme.dp(14), Theme.dp(12));
+        s.add(e);
+        s.button("Vazgeç", false, null);
+        s.button(ok, true, () -> onOk.accept(e.getText().toString().trim()));
+        s.show();
+        e.requestFocus();
+        if (initial != null) {
+            int dot = initial.lastIndexOf('.');
+            e.setSelection(0, dot > 0 ? dot : initial.length());
+        }
+        if (s.getWindow() != null) s.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+    }
+
+    public static void choose(Context c, String title, List<String> labels, Consumer<Integer> onPick) {
+        Sheet s = new Sheet(c).title(title);
+        for (int i = 0; i < labels.size(); i++) {
+            final int idx = i;
+            s.item(0, labels.get(i), () -> onPick.accept(idx));
+        }
+        s.show();
+    }
+}

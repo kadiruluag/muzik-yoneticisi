@@ -1,0 +1,1060 @@
+package com.muzikyoneticisi;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.Settings;
+import android.text.Editable;
+import android.text.InputType;
+import android.text.TextWatcher;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Host {
+    private static final int REQ_TAG = 51, REQ_PERM = 52;
+
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private FrameLayout rootFrame;
+    private LinearLayout column;
+    private Pager pager;
+    private PaneView[] panes = new PaneView[2];
+    private TextView[] tabs = new TextView[2];
+    private TextView title, subtitle;
+    private LinearLayout topBar, searchBar, selBar, pasteBar;
+    private IconView navIcon;
+    private EditText searchInput;
+    private TextView pasteText;
+    private PlayerUi playerUi;
+    private FrameLayout drawerHost;
+    private LinearLayout drawerPanel;
+    private boolean drawerOpen;
+    private boolean uiBuilt;
+    private List<Storage.Root> roots = new ArrayList<>();
+    private final List<File> clip = new ArrayList<>();
+    private boolean clipCut;
+    private boolean searchShown;
+    private View permView;
+
+    // ------------------------------------------------------------ yaşam döngüsü
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        Theme.init(this);
+        Prefs.init(this);
+        getWindow().setStatusBarColor(Theme.BG);
+        getWindow().setNavigationBarColor(Theme.BG);
+        rootFrame = new FrameLayout(this);
+        rootFrame.setBackgroundColor(Theme.BG);
+        setContentView(rootFrame);
+        if (hasAccess()) buildUi(); else showPermissionScreen();
+    }
+
+    private boolean hasAccess() {
+        if (Build.VERSION.SDK_INT >= 30) return Environment.isExternalStorageManager();
+        return checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void showPermissionScreen() {
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(LinearLayout.VERTICAL);
+        l.setGravity(Gravity.CENTER);
+        l.setPadding(Theme.dp(32), 0, Theme.dp(32), 0);
+        FrameLayout badge = new FrameLayout(this);
+        badge.setBackground(Theme.accentGradient(36));
+        badge.addView(new IconView(this, IconView.FOLDER, Color.WHITE), new FrameLayout.LayoutParams(Theme.dp(44), Theme.dp(44), Gravity.CENTER));
+        l.addView(badge, new LinearLayout.LayoutParams(Theme.dp(96), Theme.dp(96)));
+        TextView t = Theme.text(this, "Müzik Yöneticisi", 24, Theme.TEXT, true);
+        t.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-2, -2);
+        tp.topMargin = Theme.dp(24);
+        l.addView(t, tp);
+        TextView d = Theme.text(this, "Müziklerini gezmek, taşımak ve etiketlerini düzenlemek için tüm dosyalara erişim izni gerekiyor.", 14, Theme.TEXT2, false);
+        d.setGravity(Gravity.CENTER);
+        d.setLineSpacing(Theme.dp(3), 1f);
+        LinearLayout.LayoutParams dp = new LinearLayout.LayoutParams(-2, -2);
+        dp.topMargin = Theme.dp(10);
+        l.addView(d, dp);
+        TextView btn = Theme.text(this, "İzin ver", 16, Color.WHITE, true);
+        btn.setGravity(Gravity.CENTER);
+        btn.setBackground(Theme.ripple(Theme.accentGradient(18), 18));
+        btn.setOnClickListener(v -> requestAccess());
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(Theme.dp(220), Theme.dp(54));
+        bp.topMargin = Theme.dp(30);
+        l.addView(btn, bp);
+        permView = l;
+        rootFrame.addView(l, new FrameLayout.LayoutParams(-1, -1));
+    }
+
+    private void requestAccess() {
+        if (Build.VERSION.SDK_INT >= 30) {
+            try {
+                startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + getPackageName())));
+            } catch (Exception e) {
+                startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
+            }
+        } else {
+            requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE}, REQ_PERM);
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+        super.onRequestPermissionsResult(code, perms, res);
+        if (hasAccess() && !uiBuilt) {
+            if (permView != null) rootFrame.removeView(permView);
+            buildUi();
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (!uiBuilt && hasAccess()) {
+            if (permView != null) rootFrame.removeView(permView);
+            buildUi();
+        } else if (uiBuilt) {
+            roots = Storage.roots(this);
+            for (PaneView p : panes) p.reload();
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (uiBuilt) {
+            for (int i = 0; i < 2; i++) if (panes[i].dir() != null) Prefs.put("pane" + i, panes[i].dir().getAbsolutePath());
+            Prefs.puti("page", pager.page());
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (playerUi != null) playerUi.destroy();
+    }
+
+    // ------------------------------------------------------------ arayüz kurulumu
+
+    private void buildUi() {
+        uiBuilt = true;
+        roots = Storage.roots(this);
+        column = new LinearLayout(this);
+        column.setOrientation(LinearLayout.VERTICAL);
+        rootFrame.addView(column, new FrameLayout.LayoutParams(-1, -1));
+
+        buildTopBar();
+        buildSearchBar();
+        buildTabs();
+
+        playerUi = new PlayerUi(this, this);
+        column.addView(playerUi.compact, new LinearLayout.LayoutParams(-1, -2));
+
+        pager = new Pager(this);
+        for (int i = 0; i < 2; i++) {
+            panes[i] = new PaneView(this, this);
+            pager.addView(panes[i], new FrameLayout.LayoutParams(-1, -1));
+        }
+        pager.setListener(p -> { updateTabs(); updateBars(); });
+        column.addView(pager, new LinearLayout.LayoutParams(-1, 0, 1f));
+
+        buildPasteBar();
+        buildSelectionBar();
+        buildDrawer();
+        rootFrame.addView(playerUi.popup, new FrameLayout.LayoutParams(-1, -1));
+
+        File music = new File(Storage.primary(), "Music");
+        File dl = new File(Storage.primary(), "Download");
+        File d0 = pick(Prefs.get("pane0", ""), music.isDirectory() ? music : Storage.primary());
+        File d1 = pick(Prefs.get("pane1", ""), dl.isDirectory() ? dl : Storage.primary());
+        panes[0].open(d0, false);
+        panes[1].open(d1, false);
+        pager.setPage(Prefs.geti("page", 0), false);
+        updateTabs();
+        updateBars();
+    }
+
+    private File pick(String saved, File def) {
+        if (!saved.isEmpty()) {
+            File f = new File(saved);
+            if (f.isDirectory()) return f;
+        }
+        return def;
+    }
+
+    private PaneView active() { return panes[pager.page()]; }
+    private PaneView other() { return panes[1 - pager.page()]; }
+
+    private View iconButton(int icon, Runnable r) {
+        FrameLayout f = new FrameLayout(this);
+        f.setBackground(Theme.rippleCircle(0));
+        f.addView(new IconView(this, icon, Theme.TEXT), new FrameLayout.LayoutParams(Theme.dp(23), Theme.dp(23), Gravity.CENTER));
+        f.setOnClickListener(v -> r.run());
+        return f;
+    }
+
+    private void buildTopBar() {
+        topBar = new LinearLayout(this);
+        topBar.setGravity(Gravity.CENTER_VERTICAL);
+        topBar.setPadding(Theme.dp(4), Theme.dp(4), Theme.dp(4), Theme.dp(2));
+        FrameLayout nav = new FrameLayout(this);
+        nav.setBackground(Theme.rippleCircle(0));
+        navIcon = new IconView(this, IconView.MENU, Theme.TEXT);
+        nav.addView(navIcon, new FrameLayout.LayoutParams(Theme.dp(24), Theme.dp(24), Gravity.CENTER));
+        nav.setOnClickListener(v -> {
+            if (active().inSelection()) active().clearSelection(); else openDrawer();
+        });
+        topBar.addView(nav, new LinearLayout.LayoutParams(Theme.dp(48), Theme.dp(48)));
+        LinearLayout tc = new LinearLayout(this);
+        tc.setOrientation(LinearLayout.VERTICAL);
+        title = Theme.text(this, "Müzik Yöneticisi", 18, Theme.TEXT, true);
+        title.setSingleLine(true);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        subtitle = Theme.text(this, "", 11, Theme.TEXT3, false);
+        subtitle.setSingleLine(true);
+        tc.addView(title);
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-2, -2);
+        sp.topMargin = Theme.dp(2);
+        tc.addView(subtitle, sp);
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1f);
+        tp.leftMargin = Theme.dp(4);
+        topBar.addView(tc, tp);
+        topBar.addView(iconButton(IconView.UP, () -> { if (!active().goUp()) Utils.toast(this, "Üst klasör yok"); }), new LinearLayout.LayoutParams(Theme.dp(44), Theme.dp(44)));
+        topBar.addView(iconButton(IconView.SEARCH, this::toggleSearch), new LinearLayout.LayoutParams(Theme.dp(44), Theme.dp(44)));
+        topBar.addView(iconButton(IconView.SORT, this::sortMenu), new LinearLayout.LayoutParams(Theme.dp(44), Theme.dp(44)));
+        topBar.addView(iconButton(IconView.MORE, this::moreMenu), new LinearLayout.LayoutParams(Theme.dp(44), Theme.dp(44)));
+        column.addView(topBar, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    private void buildSearchBar() {
+        searchBar = new LinearLayout(this);
+        searchBar.setGravity(Gravity.CENTER_VERTICAL);
+        searchBar.setPadding(Theme.dp(12), Theme.dp(2), Theme.dp(12), Theme.dp(6));
+        searchBar.setVisibility(View.GONE);
+        LinearLayout box = new LinearLayout(this);
+        box.setGravity(Gravity.CENTER_VERTICAL);
+        box.setBackground(Theme.rounded(Theme.SURFACE2, 16));
+        box.setPadding(Theme.dp(14), 0, Theme.dp(4), 0);
+        searchInput = new EditText(this);
+        searchInput.setBackground(null);
+        searchInput.setSingleLine(true);
+        searchInput.setHint("Bu klasörde filtrele…");
+        searchInput.setHintTextColor(Theme.TEXT3);
+        searchInput.setTextColor(Theme.TEXT);
+        searchInput.setTextSize(15);
+        searchInput.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
+        searchInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        searchInput.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
+            @Override public void afterTextChanged(Editable e) {
+                if (!active().isSearch()) active().setFilter(e.toString());
+            }
+        });
+        searchInput.setOnEditorActionListener((v, id, ev) -> { deepSearch(); return true; });
+        box.addView(searchInput, new LinearLayout.LayoutParams(0, Theme.dp(46), 1f));
+        TextView deep = Theme.text(this, "Alt klasörler", 12, Color.WHITE, true);
+        deep.setGravity(Gravity.CENTER);
+        deep.setPadding(Theme.dp(12), Theme.dp(8), Theme.dp(12), Theme.dp(8));
+        deep.setBackground(Theme.rippleRound(Theme.ACCENT, 14));
+        deep.setOnClickListener(v -> deepSearch());
+        box.addView(deep, new LinearLayout.LayoutParams(-2, -2));
+        searchBar.addView(box, new LinearLayout.LayoutParams(-1, -2));
+        column.addView(searchBar, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    private void toggleSearch() {
+        searchShown = !searchShown;
+        searchBar.setVisibility(searchShown ? View.VISIBLE : View.GONE);
+        if (searchShown) {
+            searchInput.requestFocus();
+            InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (imm != null) imm.showSoftInput(searchInput, 0);
+        } else {
+            searchInput.setText("");
+            active().setFilter("");
+            InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (imm != null) imm.hideSoftInputFromWindow(searchInput.getWindowToken(), 0);
+        }
+    }
+
+    private void deepSearch() {
+        String q = searchInput.getText().toString().trim();
+        if (q.isEmpty()) return;
+        InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null) imm.hideSoftInputFromWindow(searchInput.getWindowToken(), 0);
+        active().setFilter("");
+        active().searchRecursive(q);
+    }
+
+    private void buildTabs() {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(Theme.dp(12), Theme.dp(2), Theme.dp(12), Theme.dp(6));
+        for (int i = 0; i < 2; i++) {
+            final int idx = i;
+            TextView t = Theme.text(this, "", 13, Theme.TEXT2, true);
+            t.setGravity(Gravity.CENTER_VERTICAL);
+            t.setSingleLine(true);
+            t.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+            t.setPadding(Theme.dp(14), Theme.dp(9), Theme.dp(14), Theme.dp(9));
+            t.setOnClickListener(v -> pager.setPage(idx, true));
+            tabs[i] = t;
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
+            if (i > 0) lp.leftMargin = Theme.dp(8);
+            row.addView(t, lp);
+        }
+        row.addView(iconButton(IconView.SWAP, () -> pager.setPage(1 - pager.page(), true)), lpWH(Theme.dp(44), Theme.dp(40), 4));
+        column.addView(row, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    private LinearLayout.LayoutParams lpWH(int w, int h, int leftDp) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(w, h);
+        lp.leftMargin = Theme.dp(leftDp);
+        return lp;
+    }
+
+    private void updateTabs() {
+        for (int i = 0; i < 2; i++) {
+            if (panes[i] == null || tabs[i] == null) continue;
+            boolean on = pager.page() == i;
+            File d = panes[i].dir();
+            String name = d == null ? "…" : (d.getParentFile() == null ? "/" : d.getName());
+            if (d != null && d.equals(Storage.primary())) name = "Dahili";
+            tabs[i].setText((i == 0 ? "A  " : "B  ") + name);
+            tabs[i].setTextColor(on ? Color.WHITE : Theme.TEXT2);
+            tabs[i].setBackground(on ? Theme.accentGradient(18) : Theme.rippleRound(Theme.SURFACE2, 18));
+        }
+    }
+
+    private void buildPasteBar() {
+        pasteBar = new LinearLayout(this);
+        pasteBar.setGravity(Gravity.CENTER_VERTICAL);
+        pasteBar.setBackground(Theme.roundedTop(Theme.SURFACE3, 18));
+        pasteBar.setPadding(Theme.dp(18), Theme.dp(8), Theme.dp(10), Theme.dp(8));
+        pasteBar.setVisibility(View.GONE);
+        pasteText = Theme.text(this, "", 13, Theme.TEXT, true);
+        pasteBar.addView(pasteText, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView cancel = Theme.text(this, "İptal", 13, Theme.TEXT2, true);
+        cancel.setPadding(Theme.dp(14), Theme.dp(10), Theme.dp(14), Theme.dp(10));
+        cancel.setOnClickListener(v -> { clip.clear(); updateBars(); });
+        TextView paste = Theme.text(this, "Buraya yapıştır", 13, Color.WHITE, true);
+        paste.setPadding(Theme.dp(16), Theme.dp(10), Theme.dp(16), Theme.dp(10));
+        paste.setBackground(Theme.rippleRound(Theme.ACCENT, 16));
+        paste.setOnClickListener(v -> paste());
+        pasteBar.addView(cancel);
+        pasteBar.addView(paste);
+        column.addView(pasteBar, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    private void buildSelectionBar() {
+        selBar = new LinearLayout(this);
+        selBar.setBackgroundColor(Theme.SURFACE);
+        selBar.setVisibility(View.GONE);
+        selBar.setPadding(Theme.dp(4), Theme.dp(4), Theme.dp(4), Theme.dp(4));
+        column.addView(selBar, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    private void rebuildSelectionBar() {
+        selBar.removeAllViews();
+        List<File> sel = active().selectedFiles();
+        boolean anyMp3 = false;
+        for (File f : sel) if (Utils.isMp3(f)) anyMp3 = true;
+        addSelAction(IconView.COPY, "Kopyala", () -> setClip(false));
+        addSelAction(IconView.MOVE, "Taşı", () -> setClip(true));
+        if (anyMp3) addSelAction(IconView.TAG, "Etiket", this::tagAction);
+        addSelAction(IconView.SHARE, "Paylaş", this::shareSelected);
+        addSelAction(IconView.TRASH, "Sil", this::deleteSelected);
+        addSelAction(IconView.MORE, "Daha", this::selectionMenu);
+    }
+
+    private void addSelAction(int icon, String label, Runnable r) {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setGravity(Gravity.CENTER);
+        c.setPadding(0, Theme.dp(7), 0, Theme.dp(6));
+        c.setBackground(Theme.ripple(Theme.rounded(Color.TRANSPARENT, 14), 14));
+        c.addView(new IconView(this, icon, icon == IconView.TRASH ? Theme.DANGER : Theme.TEXT), new LinearLayout.LayoutParams(Theme.dp(22), Theme.dp(22)));
+        TextView t = Theme.text(this, label, 11, icon == IconView.TRASH ? Theme.DANGER : Theme.TEXT2, true);
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-2, -2);
+        tp.topMargin = Theme.dp(4);
+        c.addView(t, tp);
+        c.setOnClickListener(v -> r.run());
+        selBar.addView(c, new LinearLayout.LayoutParams(0, -2, 1f));
+    }
+
+    // ------------------------------------------------------------ çekmece (drawer)
+
+    private void buildDrawer() {
+        drawerHost = new FrameLayout(this);
+        drawerHost.setVisibility(View.GONE);
+        View scrim = new View(this);
+        scrim.setBackgroundColor(0x99000000);
+        scrim.setOnClickListener(v -> closeDrawer());
+        drawerHost.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
+        drawerPanel = new LinearLayout(this);
+        drawerPanel.setOrientation(LinearLayout.VERTICAL);
+        drawerPanel.setBackgroundColor(Theme.SURFACE);
+        drawerPanel.setClickable(true);
+        drawerHost.addView(drawerPanel, new FrameLayout.LayoutParams(Theme.dp(300), -1, Gravity.START));
+        rootFrame.addView(drawerHost, new FrameLayout.LayoutParams(-1, -1));
+    }
+
+    private void openDrawer() {
+        rebuildDrawer();
+        drawerOpen = true;
+        drawerHost.setVisibility(View.VISIBLE);
+        drawerHost.setAlpha(0f);
+        drawerHost.animate().alpha(1f).setDuration(160).start();
+        drawerPanel.setTranslationX(-Theme.dp(300));
+        drawerPanel.animate().translationX(0).setDuration(200).start();
+    }
+
+    private void closeDrawer() {
+        if (!drawerOpen) return;
+        drawerOpen = false;
+        drawerPanel.animate().translationX(-Theme.dp(300)).setDuration(160).start();
+        drawerHost.animate().alpha(0f).setDuration(160).withEndAction(() -> drawerHost.setVisibility(View.GONE)).start();
+    }
+
+    private void drawerHeader(String s) {
+        TextView t = Theme.text(this, s.toUpperCase(), 11, Theme.ACCENT, true);
+        t.setLetterSpacing(0.1f);
+        t.setPadding(Theme.dp(22), Theme.dp(20), 0, Theme.dp(6));
+        drawerPanel.addView(t);
+    }
+
+    private ViewGroup drawerScroll;
+
+    private void rebuildDrawer() {
+        drawerPanel.removeAllViews();
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.VERTICAL);
+        head.setPadding(Theme.dp(22), Theme.dp(34), Theme.dp(22), Theme.dp(18));
+        head.setBackground(Theme.accentGradient(0));
+        TextView t = Theme.text(this, "Müzik Yöneticisi", 20, Color.WHITE, true);
+        TextView st = Theme.text(this, "Arşivle · etiketle · çal", 12, 0xCCFFFFFF, false);
+        head.addView(t);
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-2, -2);
+        sp.topMargin = Theme.dp(4);
+        head.addView(st, sp);
+        drawerPanel.addView(head, new LinearLayout.LayoutParams(-1, -2));
+
+        ScrollView sv = new ScrollView(this);
+        LinearLayout inner = new LinearLayout(this);
+        inner.setOrientation(LinearLayout.VERTICAL);
+        sv.addView(inner, new ViewGroup.LayoutParams(-1, -2));
+        drawerPanel.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
+        // içerik inner'a eklenir
+        LinearLayout saved = drawerPanel;
+        drawerPanel = inner;
+
+        drawerHeader("Depolama");
+        for (Storage.Root r : roots) {
+            long[] sp2 = Storage.space(r.dir);
+            LinearLayout c = new LinearLayout(this);
+            c.setOrientation(LinearLayout.VERTICAL);
+            c.setPadding(Theme.dp(22), Theme.dp(8), Theme.dp(22), Theme.dp(8));
+            c.setBackground(Theme.ripple(Theme.rounded(Color.TRANSPARENT, 0), 0));
+            TextView n = Theme.text(this, r.label, 15, Theme.TEXT, true);
+            c.addView(n);
+            if (sp2[1] > 0) {
+                View bar = new View(this);
+                bar.setBackground(Theme.rounded(Theme.SURFACE3, 3));
+                FrameLayout barF = new FrameLayout(this);
+                barF.addView(bar, new FrameLayout.LayoutParams(-1, -1));
+                View fill = new View(this);
+                fill.setBackground(Theme.accentGradient(3));
+                float used = 1f - sp2[0] / (float) sp2[1];
+                final int totalW = Theme.dp(256);
+                barF.addView(fill, new FrameLayout.LayoutParams(Math.max(Theme.dp(6), (int) (totalW * used)), -1));
+                LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, Theme.dp(5));
+                bp.topMargin = Theme.dp(8);
+                c.addView(barF, bp);
+                TextView info = Theme.text(this, Utils.size(sp2[0]) + " boş / " + Utils.size(sp2[1]), 11, Theme.TEXT3, false);
+                LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(-2, -2);
+                ip.topMargin = Theme.dp(6);
+                c.addView(info, ip);
+            }
+            c.setOnClickListener(v -> { closeDrawer(); active().open(r.dir); });
+            drawerPanel.addView(c);
+        }
+
+        List<Storage.Place> places = Storage.places();
+        if (!places.isEmpty()) {
+            drawerHeader("Hızlı erişim");
+            for (Storage.Place p : places) drawerItem(p.icon, p.label, () -> active().open(p.dir), null);
+        }
+        List<String> bm = Prefs.bookmarks();
+        drawerHeader("Yer imleri");
+        if (bm.isEmpty()) {
+            TextView h = Theme.text(this, "Klasördeyken ⋮ menüsünden “Yer imi ekle” de.", 12, Theme.TEXT3, false);
+            h.setPadding(Theme.dp(22), 0, Theme.dp(22), Theme.dp(6));
+            drawerPanel.addView(h);
+        }
+        for (String p : bm) {
+            final File f = new File(p);
+            drawerItem(IconView.BOOKMARK, f.getName().isEmpty() ? p : f.getName(), () -> active().open(f), () -> {
+                List<String> l = Prefs.bookmarks();
+                l.remove(p);
+                Prefs.saveBookmarks(l);
+                rebuildDrawer();
+            });
+        }
+        drawerHeader("Araçlar");
+        drawerItem(IconView.COPY, "Kopya müzikleri bul", () -> findDuplicates(), null);
+        drawerItem(IconView.EYE, (Prefs.flag("hidden", false) ? "✓ " : "") + "Gizli dosyaları göster", () -> {
+            Prefs.putFlag("hidden", !Prefs.flag("hidden", false));
+            for (PaneView p : panes) p.reload();
+        }, null);
+        drawerItem(IconView.EDIT, (Prefs.flag("rename_on_save", false) ? "✓ " : "") + "Etiket kaydedince dosya adını güncelle", () ->
+                Prefs.putFlag("rename_on_save", !Prefs.flag("rename_on_save", false)), null);
+        View pad = new View(this);
+        drawerPanel.addView(pad, new LinearLayout.LayoutParams(-1, Theme.dp(24)));
+        drawerPanel = saved;
+    }
+
+    private void drawerItem(int icon, String label, Runnable r, Runnable longPress) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(Theme.dp(22), 0, Theme.dp(16), 0);
+        row.setBackground(Theme.ripple(Theme.rounded(Color.TRANSPARENT, 0), 0));
+        row.addView(new IconView(this, icon, Theme.TEXT2), new LinearLayout.LayoutParams(Theme.dp(22), Theme.dp(22)));
+        TextView t = Theme.text(this, label, 15, Theme.TEXT, false);
+        t.setSingleLine(true);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1f);
+        tp.leftMargin = Theme.dp(16);
+        row.addView(t, tp);
+        row.setOnClickListener(v -> { closeDrawer(); r.run(); });
+        if (longPress != null) row.setOnLongClickListener(v -> {
+            Sheet.confirm(this, "Yer imi silinsin mi?", label, "Sil", true, longPress);
+            return true;
+        });
+        drawerPanel.addView(row, new LinearLayout.LayoutParams(-1, Theme.dp(48)));
+    }
+
+    // ------------------------------------------------------------ PaneView.Host
+
+    @Override public List<Storage.Root> roots() { return roots; }
+
+    @Override
+    public void onSelectionChanged(PaneView p) {
+        if (p == active()) updateBars();
+    }
+
+    @Override
+    public void onLocationChanged(PaneView p) {
+        updateTabs();
+        if (p == active()) updateBars();
+    }
+
+    @Override
+    public void onOpenFile(PaneView p, File f, List<File> same) {
+        int kind = Utils.kindOf(f);
+        if (kind == Utils.K_AUDIO) {
+            int idx = same.indexOf(f);
+            Player.get(this).play(same, Math.max(0, idx));
+            playerUi.showPopup();
+        } else if (f.getName().toLowerCase(Locale.ROOT).endsWith(".zip")) {
+            Sheet s = new Sheet(this).title(f.getName());
+            s.item(IconView.ARCHIVE, "Buraya çıkar (klasör açarak)", () -> unzip(f));
+            s.item(IconView.FILE, "Başka uygulamayla aç", () -> openExternal(f));
+            s.show();
+        } else {
+            openExternal(f);
+        }
+    }
+
+    private void openExternal(File f) {
+        Intent i = new Intent(Intent.ACTION_VIEW);
+        i.setDataAndType(ShareProvider.uriFor(f), Utils.mime(f.getName()));
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try {
+            startActivity(Intent.createChooser(i, "Şununla aç"));
+        } catch (Exception e) {
+            Utils.toast(this, "Bu dosyayı açabilecek uygulama bulunamadı");
+        }
+    }
+
+    // ------------------------------------------------------------ PlayerUi.Host
+
+    @Override
+    public void editTags(File f) {
+        openTagEditor(Collections.singletonList(f), 0);
+    }
+
+    @Override
+    public void trackChanged() {
+        if (uiBuilt && panes[0] != null && panes[1] != null) for (PaneView p : panes) p.refreshVisible();
+    }
+
+    @Override
+    public void locate(File f) {
+        if (f.getParentFile() != null) active().open(f.getParentFile());
+    }
+
+    // ------------------------------------------------------------ çubukları güncelle
+
+    private void updateBars() {
+        if (!uiBuilt) return;
+        PaneView p = active();
+        boolean sel = p.inSelection();
+        if (sel) {
+            title.setText(p.selectedCount() + " seçili");
+            subtitle.setText("Eylem seç ya da ✕ ile bırak");
+            navIcon.set(IconView.CLOSE);
+            rebuildSelectionBar();
+            selBar.setVisibility(View.VISIBLE);
+        } else {
+            File d = p.dir();
+            title.setText(p.isSearch() ? "Arama sonuçları" : (d == null ? "" : (d.getParentFile() == null ? "Kök" : d.getName())));
+            subtitle.setText(d == null ? "" : d.getAbsolutePath());
+            navIcon.set(IconView.MENU);
+            selBar.setVisibility(View.GONE);
+        }
+        if (!clip.isEmpty()) {
+            pasteBar.setVisibility(View.VISIBLE);
+            pasteText.setText(clip.size() + " öğe " + (clipCut ? "taşınacak" : "kopyalanacak"));
+        } else {
+            pasteBar.setVisibility(View.GONE);
+        }
+    }
+
+    // ------------------------------------------------------------ menüler
+
+    private void sortMenu() {
+        final int cur = Prefs.geti("sort", PaneView.SORT_NAME);
+        final boolean asc = Prefs.flag("asc", true);
+        Sheet s = new Sheet(this).title("Sırala");
+        String[] names = {"Ada göre", "Tarihe göre", "Boyuta göre", "Türe göre"};
+        for (int i = 0; i < names.length; i++) {
+            final int idx = i;
+            s.item(IconView.SORT, (cur == i ? "✓  " : "     ") + names[i], () -> {
+                Prefs.puti("sort", idx);
+                for (PaneView p : panes) p.resort();
+            });
+        }
+        s.item(IconView.SWAP, asc ? "Sıra: artan  →  azalan yap" : "Sıra: azalan  →  artan yap", () -> {
+            Prefs.putFlag("asc", !asc);
+            for (PaneView p : panes) p.resort();
+        });
+        s.show();
+    }
+
+    private void moreMenu() {
+        final PaneView p = active();
+        Sheet s = new Sheet(this).title(p.dir() == null ? "Menü" : p.dir().getName());
+        s.item(IconView.FOLDER_PLUS, "Yeni klasör", this::newFolder);
+        s.item(IconView.REFRESH, "Yenile", () -> { Thumbs.get().clear(); for (PaneView x : panes) x.reload(); });
+        s.item(IconView.BOOKMARK, "Bu klasörü yer imine ekle", () -> {
+            if (p.dir() == null) return;
+            List<String> l = Prefs.bookmarks();
+            if (!l.contains(p.dir().getAbsolutePath())) l.add(p.dir().getAbsolutePath());
+            Prefs.saveBookmarks(l);
+            Utils.toast(this, "Yer imine eklendi");
+        });
+        s.item(IconView.SWAP, "Diğer paneli bu klasöre aç", () -> { if (p.dir() != null) other().open(p.dir()); });
+        s.item(IconView.SELECT_ALL, "Tümünü seç", p::selectAll);
+        s.item(IconView.NOTE, "Bu klasördeki müzikleri seç", () -> p.selectWhere(Utils.K_AUDIO));
+        s.item(IconView.PLAY, "Bu klasördeki müzikleri çal", () -> {
+            List<File> q = new ArrayList<>();
+            for (File f : p.shownFiles()) if (Utils.kindOf(f) == Utils.K_AUDIO) q.add(f);
+            if (q.isEmpty()) { Utils.toast(this, "Burada müzik yok"); return; }
+            Player.get(this).play(q, 0);
+            playerUi.showPopup();
+        });
+        s.item(IconView.INFO, "Klasör özellikleri", () -> { if (p.dir() != null) showProperties(Collections.singletonList(p.dir())); });
+        s.show();
+    }
+
+    private void selectionMenu() {
+        final PaneView p = active();
+        final List<File> sel = p.selectedFiles();
+        boolean anyAudio = false, single = sel.size() == 1;
+        for (File f : sel) if (Utils.kindOf(f) == Utils.K_AUDIO) anyAudio = true;
+        Sheet s = new Sheet(this).title(sel.size() + " öğe seçili");
+        if (single) s.item(IconView.EDIT, "Yeniden adlandır", () -> rename(sel.get(0)));
+        if (anyAudio) {
+            s.item(IconView.PLAY, "Seçili müzikleri çal", () -> {
+                List<File> q = new ArrayList<>();
+                for (File f : sel) if (Utils.kindOf(f) == Utils.K_AUDIO) q.add(f);
+                Player.get(this).play(q, 0);
+                p.clearSelection();
+                playerUi.showPopup();
+            });
+            s.item(IconView.WAND, "Toplu yeniden adlandır / klasörle", () -> BatchTools.renameDialog(this, sel, () -> { p.clearSelection(); reloadAll(); }));
+        }
+        s.item(IconView.COPY, "Diğer panele kopyala", () -> copyOther(sel, false));
+        s.item(IconView.MOVE, "Diğer panele taşı", () -> copyOther(sel, true));
+        s.item(IconView.ARCHIVE, "ZIP olarak sıkıştır", () -> zip(sel));
+        if (single && sel.get(0).getName().toLowerCase(Locale.ROOT).endsWith(".zip")) s.item(IconView.ARCHIVE, "ZIP’i buraya çıkar", () -> unzip(sel.get(0)));
+        if (single && sel.get(0).isDirectory()) s.item(IconView.BOOKMARK, "Yer imine ekle", () -> {
+            List<String> l = Prefs.bookmarks();
+            if (!l.contains(sel.get(0).getAbsolutePath())) l.add(sel.get(0).getAbsolutePath());
+            Prefs.saveBookmarks(l);
+            Utils.toast(this, "Yer imine eklendi");
+        });
+        s.item(IconView.SELECT_ALL, "Tümünü seç", p::selectAll);
+        s.item(IconView.SWAP, "Seçimi ters çevir", p::invertSelection);
+        s.item(IconView.INFO, "Özellikler", () -> showProperties(sel));
+        s.show();
+    }
+
+    // ------------------------------------------------------------ dosya işlemleri
+
+    private void reloadAll() {
+        for (PaneView p : panes) p.reload();
+    }
+
+    private void newFolder() {
+        final PaneView p = active();
+        if (p.dir() == null || p.isSearch()) return;
+        Sheet.input(this, "Yeni klasör", "Klasör adı", "", "Oluştur", name -> {
+            name = Utils.safeName(name);
+            if (name.isEmpty()) return;
+            File f = new File(p.dir(), name);
+            if (f.exists()) { Utils.toast(this, "Bu ad zaten var"); return; }
+            if (f.mkdirs()) { p.reload(); } else Utils.toast(this, "Klasör oluşturulamadı");
+        });
+    }
+
+    private void rename(File f) {
+        Sheet.input(this, "Yeniden adlandır", "Yeni ad", f.getName(), "Kaydet", name -> {
+            name = Utils.safeName(name);
+            if (name.isEmpty() || name.equals(f.getName())) return;
+            File dst = new File(f.getParentFile(), name);
+            if (dst.exists()) { Utils.toast(this, "Bu ad zaten var"); return; }
+            if (f.renameTo(dst)) {
+                Thumbs.get().invalidate(f);
+                FileOps.scan(this, f, dst);
+                active().clearSelection();
+                reloadAll();
+            } else {
+                Utils.toast(this, "Yeniden adlandırılamadı");
+            }
+        });
+    }
+
+    private void setClip(boolean cut) {
+        clip.clear();
+        clip.addAll(active().selectedFiles());
+        clipCut = cut;
+        active().clearSelection();
+        updateBars();
+        Utils.toast(this, clip.size() + " öğe " + (cut ? "kesildi" : "kopyalandı") + " — hedef klasöre gidip yapıştır");
+    }
+
+    private void paste() {
+        final PaneView p = active();
+        if (p.dir() == null || p.isSearch()) { Utils.toast(this, "Önce bir klasöre git"); return; }
+        final List<File> items = new ArrayList<>(clip);
+        final boolean cut = clipCut;
+        final File dst = p.dir();
+        clip.clear();
+        updateBars();
+        transfer(items, dst, cut);
+    }
+
+    private void copyOther(List<File> items, boolean cut) {
+        File dst = other().dir();
+        if (dst == null || other().isSearch()) { Utils.toast(this, "Diğer panel bir klasörde değil"); return; }
+        active().clearSelection();
+        transfer(new ArrayList<>(items), dst, cut);
+    }
+
+    private void transfer(List<File> items, File dst, boolean cut) {
+        FileOps.run(this, cut ? "Taşınıyor" : "Kopyalanıyor", prog -> {
+            long total = 0;
+            for (File f : items) total += FileOps.sizeOf(f);
+            prog.total(Math.max(1, total));
+            for (File f : items) {
+                if (prog.cancelled()) break;
+                if (cut) FileOps.move(f, dst, prog); else FileOps.copy(f, dst, prog);
+            }
+        }, this::reloadAll);
+    }
+
+    private void deleteSelected() {
+        final List<File> sel = active().selectedFiles();
+        if (sel.isEmpty()) return;
+        String msg = sel.size() == 1 ? sel.get(0).getName() : sel.size() + " öğe kalıcı olarak silinecek. Geri alınamaz.";
+        Sheet.confirm(this, "Silinsin mi?", msg, "Sil", true, () -> {
+            active().clearSelection();
+            FileOps.run(this, "Siliniyor", prog -> {
+                prog.total(sel.size());
+                for (File f : sel) {
+                    if (prog.cancelled()) break;
+                    prog.text(f.getName());
+                    FileOps.delete(f);
+                    prog.touch(f);
+                    Thumbs.get().invalidate(f);
+                    prog.add(1);
+                }
+            }, this::reloadAll);
+        });
+    }
+
+    private void shareSelected() {
+        List<File> sel = active().selectedFiles();
+        ArrayList<Uri> uris = new ArrayList<>();
+        boolean allAudio = true;
+        for (File f : sel) {
+            if (f.isFile()) {
+                uris.add(ShareProvider.uriFor(f));
+                if (Utils.kindOf(f) != Utils.K_AUDIO) allAudio = false;
+            }
+        }
+        if (uris.isEmpty()) { Utils.toast(this, "Klasörler paylaşılamaz; ZIP yap"); return; }
+        Intent i = new Intent(uris.size() == 1 ? Intent.ACTION_SEND : Intent.ACTION_SEND_MULTIPLE);
+        i.setType(allAudio ? "audio/*" : "*/*");
+        if (uris.size() == 1) i.putExtra(Intent.EXTRA_STREAM, uris.get(0));
+        else i.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try {
+            startActivity(Intent.createChooser(i, "Paylaş"));
+        } catch (Exception e) {
+            Utils.toast(this, "Paylaşılamadı");
+        }
+    }
+
+    private void zip(List<File> items) {
+        final File dir = active().dir();
+        if (dir == null || items.isEmpty()) return;
+        String base = items.size() == 1 ? Utils.baseName(items.get(0).getName()) : "Arsiv";
+        final File out = Utils.uniqueFile(dir, base + ".zip");
+        final List<File> copy = new ArrayList<>(items);
+        active().clearSelection();
+        FileOps.run(this, "ZIP hazırlanıyor", prog -> {
+            long total = 0;
+            for (File f : copy) total += FileOps.sizeOf(f);
+            prog.total(Math.max(1, total));
+            FileOps.zip(copy, out, prog);
+        }, this::reloadAll);
+    }
+
+    private void unzip(File zip) {
+        final File dir = Utils.uniqueFile(zip.getParentFile(), Utils.baseName(zip.getName()));
+        active().clearSelection();
+        FileOps.run(this, "ZIP çıkarılıyor", prog -> {
+            prog.total(Math.max(1, zip.length()));
+            FileOps.unzip(zip, dir, prog);
+        }, this::reloadAll);
+    }
+
+    // ------------------------------------------------------------ etiket
+
+    private void tagAction() {
+        final List<File> mp3 = new ArrayList<>();
+        for (File f : active().selectedFiles()) if (Utils.isMp3(f)) mp3.add(f);
+        if (mp3.isEmpty()) return;
+        if (mp3.size() == 1) { openTagEditor(mp3, 0); return; }
+        Sheet s = new Sheet(this).title(mp3.size() + " MP3 seçili");
+        s.item(IconView.EDIT, "Tek tek düzenle (sırayla)", () -> openTagEditor(mp3, 0));
+        s.item(IconView.TAG, "Toplu düzenle (hepsine aynı bilgi)", () -> BatchTools.tagDialog(this, mp3, () -> { active().clearSelection(); reloadAll(); }));
+        s.item(IconView.WAND, "Toplu yeniden adlandır / klasörle", () -> BatchTools.renameDialog(this, mp3, () -> { active().clearSelection(); reloadAll(); }));
+        s.show();
+    }
+
+    private void openTagEditor(List<File> files, int index) {
+        String[] paths = new String[files.size()];
+        for (int i = 0; i < paths.length; i++) paths[i] = files.get(i).getAbsolutePath();
+        Intent i = new Intent(this, TagEditorActivity.class);
+        i.putExtra("paths", paths);
+        i.putExtra("index", index);
+        startActivityForResult(i, REQ_TAG);
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req == REQ_TAG && uiBuilt) {
+            active().clearSelection();
+            reloadAll();
+        }
+    }
+
+    // ------------------------------------------------------------ özellikler
+
+    private void showProperties(List<File> files) {
+        final StringBuilder sb = new StringBuilder();
+        Sheet s = new Sheet(this).title(files.size() == 1 ? files.get(0).getName() : files.size() + " öğe");
+        final TextView tv = Theme.text(this, "Hesaplanıyor…", 13, Theme.TEXT2, false);
+        tv.setLineSpacing(Theme.dp(4), 1f);
+        tv.setTextIsSelectable(true);
+        s.add(tv);
+        s.button("Tamam", true, null);
+        s.show();
+        final List<File> copy = new ArrayList<>(files);
+        new Thread(() -> {
+            long size = 0;
+            int nf = 0, nd = 0;
+            for (File f : copy) {
+                size += FileOps.sizeOf(f);
+                if (f.isDirectory()) nd++; else nf++;
+            }
+            StringBuilder o = new StringBuilder();
+            if (copy.size() == 1) {
+                File f = copy.get(0);
+                o.append("Yol:  ").append(f.getAbsolutePath()).append("\n");
+                o.append("Tür:  ").append(f.isDirectory() ? "Klasör" : Utils.mime(f.getName())).append("\n");
+                o.append("Değiştirilme:  ").append(Utils.dateTime(f.lastModified())).append("\n");
+                if (f.isDirectory()) {
+                    String[] l = f.list();
+                    o.append("İçindeki öğe:  ").append(l == null ? 0 : l.length).append("\n");
+                }
+                if (Utils.kindOf(f) == Utils.K_AUDIO) {
+                    Id3.Tag t = Patterns.tagOf(f);
+                    o.append("\nBaşlık:  ").append(t.title).append("\nSanatçı:  ").append(t.artist)
+                            .append("\nAlbüm:  ").append(t.album).append("\nTür:  ").append(t.genre)
+                            .append("\nYıl:  ").append(t.date).append("\nParça:  ").append(t.track).append("\n");
+                    if (t.version > 0) o.append("Etiket sürümü:  ID3v2.").append(t.version).append("\n");
+                }
+            } else {
+                o.append("Dosya: ").append(nf).append("   Klasör: ").append(nd).append("\n");
+            }
+            o.append("Boyut:  ").append(Utils.size(size)).append(" (").append(size).append(" bayt)");
+            final String res = o.toString();
+            main.post(() -> tv.setText(res));
+        }).start();
+    }
+
+    // ------------------------------------------------------------ kopya bulucu
+
+    private void findDuplicates() {
+        final File root = active().dir();
+        if (root == null) return;
+        final Sheet wait = new Sheet(this, false).title("Kopya müzikler aranıyor…");
+        wait.message(root.getName() + " ve alt klasörleri taranıyor. Büyük arşivlerde birkaç dakika sürebilir.");
+        wait.setCancelable(true);
+        wait.show();
+        final boolean[] cancelled = {false};
+        wait.setOnDismissListener(d -> cancelled[0] = true);
+        new Thread(() -> {
+            List<File> audio = new ArrayList<>();
+            collectAudio(root, audio, cancelled);
+            Map<String, List<File>> groups = new HashMap<>();
+            for (File f : audio) {
+                if (cancelled[0]) return;
+                Id3.Tag t = Patterns.tagOf(f);
+                String key;
+                if (!t.title.isEmpty() && !t.artist.isEmpty()) key = Utils.normKey(t.artist) + "|" + Utils.normKey(t.title);
+                else key = "ad|" + Utils.normKey(Utils.baseName(f.getName()));
+                List<File> l = groups.get(key);
+                if (l == null) { l = new ArrayList<>(); groups.put(key, l); }
+                l.add(f);
+            }
+            final List<List<File>> dups = new ArrayList<>();
+            for (List<File> l : groups.values()) if (l.size() > 1) dups.add(l);
+            Collections.sort(dups, (a, b) -> Utils.natural(a.get(0).getName(), b.get(0).getName()));
+            main.post(() -> {
+                if (cancelled[0]) return;
+                wait.dismiss();
+                showDuplicates(dups, audio.size());
+            });
+        }, "kopya-bul").start();
+    }
+
+    private void collectAudio(File d, List<File> out, boolean[] cancelled) {
+        if (cancelled[0] || out.size() > 30000) return;
+        File[] l = d.listFiles();
+        if (l == null) return;
+        for (File f : l) {
+            if (f.getName().startsWith(".")) continue;
+            if (f.isDirectory()) collectAudio(f, out, cancelled);
+            else if (Utils.kindOfName(f.getName()) == Utils.K_AUDIO) out.add(f);
+        }
+    }
+
+    private void showDuplicates(List<List<File>> dups, int total) {
+        if (dups.isEmpty()) {
+            Sheet.info(this, "Kopya bulunamadı", total + " müzik dosyası tarandı.");
+            return;
+        }
+        Sheet s = new Sheet(this).title(dups.size() + " kopya grubu");
+        s.message("Her grupta en büyük dosya korunur, diğerleri işaretlidir. İşaretlediklerin silinir.");
+        final List<File> marked = new ArrayList<>();
+        final List<android.widget.CheckBox> boxes = new ArrayList<>();
+        final List<File> boxFiles = new ArrayList<>();
+        int shown = 0;
+        for (List<File> g : dups) {
+            if (shown++ >= 60) break;
+            File keep = g.get(0);
+            for (File f : g) if (f.length() > keep.length()) keep = f;
+            TextView h = Theme.text(this, Utils.baseName(keep.getName()), 13, Theme.ACCENT2, true);
+            h.setSingleLine(true);
+            h.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
+            hp.topMargin = Theme.dp(14);
+            s.add(h, hp);
+            for (File f : g) {
+                android.widget.CheckBox cb = new android.widget.CheckBox(this);
+                String rel = f.getParent() == null ? "" : f.getParent();
+                cb.setText(f.getName() + "\n" + Utils.size(f.length()) + "  ·  " + rel);
+                cb.setTextSize(12);
+                cb.setTextColor(Theme.TEXT2);
+                cb.setChecked(f != keep);
+                cb.setButtonTintList(android.content.res.ColorStateList.valueOf(Theme.DANGER));
+                s.add(cb);
+                boxes.add(cb);
+                boxFiles.add(f);
+            }
+        }
+        s.button("Kapat", false, null);
+        s.dangerButton("İşaretlileri sil", () -> {
+            for (int i = 0; i < boxes.size(); i++) if (boxes.get(i).isChecked()) marked.add(boxFiles.get(i));
+            if (marked.isEmpty()) return;
+            Sheet.confirm(this, marked.size() + " dosya silinsin mi?", "Bu işlem geri alınamaz.", "Sil", true, () ->
+                    FileOps.run(this, "Siliniyor", prog -> {
+                        prog.total(marked.size());
+                        for (File f : marked) {
+                            if (prog.cancelled()) break;
+                            prog.text(f.getName());
+                            FileOps.delete(f);
+                            prog.touch(f);
+                            prog.add(1);
+                        }
+                    }, this::reloadAll));
+        });
+        s.show();
+    }
+
+    // ------------------------------------------------------------ geri tuşu
+
+    @Override
+    public void onBackPressed() {
+        if (!uiBuilt) { super.onBackPressed(); return; }
+        if (playerUi.isPopupShown()) { playerUi.hidePopup(); return; }
+        if (drawerOpen) { closeDrawer(); return; }
+        if (active().inSelection()) { active().clearSelection(); return; }
+        if (searchShown) { toggleSearch(); return; }
+        if (active().canGoBack() && active().goBack()) return;
+        if (active().goUp()) return;
+        super.onBackPressed();
+    }
+}

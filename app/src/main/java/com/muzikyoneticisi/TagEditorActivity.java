@@ -1,0 +1,668 @@
+package com.muzikyoneticisi;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.media.MediaMetadataRetriever;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowManager;
+import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+/** MP3 etiket düzenleyici. */
+public class TagEditorActivity extends Activity {
+    private static final int REQ_IMAGE = 41;
+
+    static final String[] EXTRA_GENRES = {
+            "Deep House", "Tech House", "Progressive House", "Afro House", "Melodic House & Techno",
+            "Organic House / Downtempo", "Soulful House", "Funky House", "Disco House", "Nu Disco / Indie Dance",
+            "Minimal / Deep Tech", "Techno (Peak Time / Driving)", "Hard Techno", "Trance (Main Floor)",
+            "Drum & Bass", "Dubstep", "Future House", "Electro House", "Big Room", "Hard Dance", "Breaks",
+            "UK Garage", "Bass House", "Jackin House", "Latin House", "Lo-Fi", "Chill Out", "Turkish Pop", "Arabesk",
+            "Slap House", "Mainstage", "Amapiano", "Dance / Electro Pop", "Indie Dance"};
+
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private String[] paths;
+    private int index;
+    private File file;
+    private Id3.Tag tag;
+    private boolean editable = true;
+    private boolean dirty;
+    private boolean loading;
+
+    private TextView titleView, subView, techView, coverInfo, saveBtn;
+    private ImageView coverView;
+    private LinearLayout content;
+    private Field fTitle, fArtist, fAlbum, fAlbumArtist, fDate, fTrack, fDisc, fGenre, fComposer, fLabel, fBpm, fKey, fIsrc, fCopy, fComment, fLyrics;
+    private byte[] coverBytes;
+    private String coverMime = "image/jpeg";
+    private TextView prevBtn, nextBtn, saveNextBtn;
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        Theme.init(this);
+        Prefs.init(this);
+        getWindow().setStatusBarColor(Theme.BG);
+        getWindow().setNavigationBarColor(Theme.BG);
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        paths = getIntent().getStringArrayExtra("paths");
+        index = getIntent().getIntExtra("index", 0);
+        if (paths == null || paths.length == 0) { finish(); return; }
+        buildUi();
+        loadFile(index);
+    }
+
+    // ------------------------------------------------------------ arayüz
+
+    private void buildUi() {
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(Theme.BG);
+
+        LinearLayout bar = new LinearLayout(this);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(Theme.dp(6), Theme.dp(6), Theme.dp(12), Theme.dp(6));
+        FrameLayout back = new FrameLayout(this);
+        back.setBackground(Theme.rippleCircle(0));
+        back.addView(new IconView(this, IconView.BACK), new FrameLayout.LayoutParams(Theme.dp(24), Theme.dp(24), Gravity.CENTER));
+        back.setOnClickListener(v -> onBackPressed());
+        bar.addView(back, new LinearLayout.LayoutParams(Theme.dp(48), Theme.dp(48)));
+        LinearLayout tcol = new LinearLayout(this);
+        tcol.setOrientation(LinearLayout.VERTICAL);
+        titleView = Theme.text(this, "", 16, Theme.TEXT, true);
+        titleView.setSingleLine(true);
+        titleView.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+        subView = Theme.text(this, "", 12, Theme.TEXT3, false);
+        tcol.addView(titleView);
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-2, -2);
+        sp.topMargin = Theme.dp(3);
+        tcol.addView(subView, sp);
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1f);
+        tp.leftMargin = Theme.dp(4);
+        bar.addView(tcol, tp);
+        saveBtn = pill("Kaydet", true);
+        saveBtn.setOnClickListener(v -> save(null));
+        bar.addView(saveBtn, new LinearLayout.LayoutParams(-2, -2));
+        root.addView(bar, new LinearLayout.LayoutParams(-1, -2));
+
+        ScrollView sv = new ScrollView(this);
+        sv.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        sv.setFillViewport(false);
+        content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(Theme.dp(14), Theme.dp(4), Theme.dp(14), Theme.dp(24));
+        sv.addView(content, new ViewGroup.LayoutParams(-1, -2));
+        root.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
+
+        // teknik bilgi
+        techView = Theme.text(this, "", 12, Theme.TEXT2, false);
+        techView.setBackground(Theme.rounded(Theme.SURFACE, 12));
+        techView.setPadding(Theme.dp(14), Theme.dp(10), Theme.dp(14), Theme.dp(10));
+        techView.setLineSpacing(Theme.dp(2), 1f);
+        content.addView(techView, new LinearLayout.LayoutParams(-1, -2));
+
+        // kapak
+        LinearLayout coverRow = new LinearLayout(this);
+        coverRow.setGravity(Gravity.CENTER_VERTICAL);
+        coverView = new ImageView(this);
+        coverView.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        coverView.setBackground(Theme.rounded(Theme.SURFACE2, 18));
+        coverView.setClipToOutline(true);
+        coverView.setOnClickListener(v -> coverMenu());
+        coverRow.addView(coverView, new LinearLayout.LayoutParams(Theme.dp(140), Theme.dp(140)));
+        LinearLayout cc = new LinearLayout(this);
+        cc.setOrientation(LinearLayout.VERTICAL);
+        coverInfo = Theme.text(this, "", 12, Theme.TEXT2, false);
+        cc.addView(coverInfo, new LinearLayout.LayoutParams(-2, -2));
+        TextView cb = pill("Kapağı değiştir", false);
+        cb.setOnClickListener(v -> coverMenu());
+        LinearLayout.LayoutParams cbp = new LinearLayout.LayoutParams(-2, -2);
+        cbp.topMargin = Theme.dp(10);
+        cc.addView(cb, cbp);
+        LinearLayout.LayoutParams ccp = new LinearLayout.LayoutParams(0, -2, 1f);
+        ccp.leftMargin = Theme.dp(14);
+        coverRow.addView(cc, ccp);
+        LinearLayout.LayoutParams crp = new LinearLayout.LayoutParams(-1, -2);
+        crp.topMargin = Theme.dp(14);
+        content.addView(coverRow, crp);
+
+        // internet butonu
+        TextView web = Theme.text(this, "İnternetten bilgileri bul", 15, Color.WHITE, true);
+        web.setGravity(Gravity.CENTER);
+        web.setBackground(Theme.ripple(Theme.accentGradient(16), 16));
+        web.setCompoundDrawablePadding(Theme.dp(8));
+        web.setOnClickListener(v -> openOnline());
+        LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(-1, Theme.dp(52));
+        wp.topMargin = Theme.dp(16);
+        content.addView(web, wp);
+
+        // araçlar
+        HorizontalScrollView hs = new HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        LinearLayout tools = new LinearLayout(this);
+        String[][] tl = {
+                {"Türkçe karakter düzelt", "tr"}, {"Başlık Düzeni", "case"}, {"Dosya adından doldur", "fromname"},
+                {"Dosya adını etiketten yap", "toname"}, {"Boşlukları temizle", "trim"}, {"Hepsini temizle", "clear"}};
+        for (String[] t : tl) {
+            TextView ch = Theme.text(this, t[0], 13, Theme.TEXT2, true);
+            ch.setPadding(Theme.dp(14), Theme.dp(9), Theme.dp(14), Theme.dp(9));
+            ch.setBackground(Theme.ripple(Theme.outline(Color.TRANSPARENT, Theme.SURFACE3, 18), 18));
+            ch.setOnClickListener(v -> tool(t[1]));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+            lp.rightMargin = Theme.dp(8);
+            tools.addView(ch, lp);
+        }
+        hs.addView(tools);
+        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
+        hp.topMargin = Theme.dp(14);
+        content.addView(hs, hp);
+
+        // alanlar
+        String[] genres = new String[Id3.GENRES_V1.length + EXTRA_GENRES.length];
+        System.arraycopy(EXTRA_GENRES, 0, genres, 0, EXTRA_GENRES.length);
+        System.arraycopy(Id3.GENRES_V1, 0, genres, EXTRA_GENRES.length, Id3.GENRES_V1.length);
+
+        fTitle = field("Başlık", false, null);
+        fArtist = field("Sanatçı", false, null);
+        fAlbum = field("Albüm / EP", false, null);
+        fAlbumArtist = field("Albüm sanatçısı", false, null);
+        fDate = field("Yıl / Tarih", false, null);
+        fTrack = field("Parça no", false, null);
+        fDisc = field("Disk no", false, null);
+        fGenre = field("Tür", false, genres);
+        fLabel = field("Yayıncı (label)", false, null);
+        fBpm = field("BPM", false, null);
+        fKey = field("Anahtar (key)", false, null);
+        fComposer = field("Besteci", false, null);
+        fIsrc = field("ISRC", false, null);
+        fCopy = field("Telif", false, null);
+        fComment = field("Yorum", true, null);
+        fLyrics = field("Söz", true, null);
+
+        section("Temel bilgiler");
+        addField(fTitle);
+        addField(fArtist);
+        addField(fAlbum);
+        addField(fAlbumArtist);
+        section("Ayrıntılar");
+        addRow(fDate, fTrack, fDisc);
+        addField(fGenre);
+        addField(fLabel);
+        addRow(fBpm, fKey);
+        addField(fComposer);
+        addRow(fIsrc, fCopy);
+        section("Notlar");
+        addField(fComment);
+        addField(fLyrics);
+
+        // alt çubuk
+        LinearLayout bottom = new LinearLayout(this);
+        bottom.setGravity(Gravity.CENTER_VERTICAL);
+        bottom.setBackgroundColor(Theme.SURFACE);
+        bottom.setPadding(Theme.dp(10), Theme.dp(8), Theme.dp(10), Theme.dp(8));
+        prevBtn = pill("‹ Önceki", false);
+        prevBtn.setOnClickListener(v -> go(-1));
+        nextBtn = pill("Sonraki ›", false);
+        nextBtn.setOnClickListener(v -> go(1));
+        saveNextBtn = pill("Kaydet ve sonraki ›", true);
+        saveNextBtn.setOnClickListener(v -> save(() -> {
+            if (index + 1 < paths.length) loadFile(index + 1); else finish();
+        }));
+        bottom.addView(prevBtn, new LinearLayout.LayoutParams(-2, -2));
+        bottom.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+        if (paths.length > 1) {
+            bottom.addView(nextBtn, new LinearLayout.LayoutParams(-2, -2));
+            LinearLayout.LayoutParams snp = new LinearLayout.LayoutParams(-2, -2);
+            snp.leftMargin = Theme.dp(8);
+            bottom.addView(saveNextBtn, snp);
+        } else {
+            prevBtn.setVisibility(View.GONE);
+        }
+        root.addView(bottom, new LinearLayout.LayoutParams(-1, -2));
+        setContentView(root);
+    }
+
+    private TextView pill(String s, boolean primary) {
+        TextView t = Theme.text(this, s, 14, primary ? Color.WHITE : Theme.TEXT2, true);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(Theme.dp(16), Theme.dp(10), Theme.dp(16), Theme.dp(10));
+        t.setBackground(primary ? Theme.ripple(Theme.accentGradient(18), 18) : Theme.rippleRound(Theme.SURFACE2, 18));
+        return t;
+    }
+
+    private Field field(String label, boolean multi, String[] sugg) {
+        Field f = new Field(this, label, multi, sugg);
+        f.onChange(() -> { if (!loading) dirty = true; });
+        return f;
+    }
+
+    private void section(String s) {
+        TextView t = Theme.text(this, s.toUpperCase(), 11, Theme.ACCENT, true);
+        t.setLetterSpacing(0.1f);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.topMargin = Theme.dp(22);
+        lp.bottomMargin = Theme.dp(2);
+        content.addView(t, lp);
+    }
+
+    private void addField(Field f) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = Theme.dp(12);
+        content.addView(f, lp);
+    }
+
+    private void addRow(Field... fs) {
+        LinearLayout row = new LinearLayout(this);
+        for (int i = 0; i < fs.length; i++) {
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
+            if (i > 0) lp.leftMargin = Theme.dp(10);
+            row.addView(fs[i], lp);
+        }
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
+        rp.topMargin = Theme.dp(12);
+        content.addView(row, rp);
+    }
+
+    // ------------------------------------------------------------ yükleme
+
+    private void loadFile(int i) {
+        index = i;
+        file = new File(paths[i]);
+        titleView.setText(file.getName());
+        subView.setText(paths.length > 1 ? (i + 1) + " / " + paths.length : file.getParent());
+        prevBtn.setEnabled(i > 0);
+        prevBtn.setAlpha(i > 0 ? 1f : 0.4f);
+        nextBtn.setEnabled(i + 1 < paths.length);
+        nextBtn.setAlpha(i + 1 < paths.length ? 1f : 0.4f);
+        saveNextBtn.setText(i + 1 < paths.length ? "Kaydet ve sonraki ›" : "Kaydet ve bitir");
+        editable = Utils.isMp3(file);
+        saveBtn.setVisibility(editable ? View.VISIBLE : View.GONE);
+        saveNextBtn.setVisibility(editable ? View.VISIBLE : View.GONE);
+        final File f = file;
+        loading = true;
+        techView.setText("Okunuyor…");
+        new Thread(() -> {
+            Id3.Tag t = null;
+            String err = null;
+            try {
+                t = Utils.isMp3(f) ? Id3.read(f) : Patterns.tagOf(f);
+            } catch (Exception e) {
+                err = e.getMessage();
+                t = new Id3.Tag();
+            }
+            final String tech = techInfo(f, t);
+            final Id3.Tag ft = t;
+            final String ferr = err;
+            main.post(() -> {
+                if (!f.equals(file)) return;
+                tag = ft;
+                loading = true;
+                fTitle.set(ft.title);
+                fArtist.set(ft.artist);
+                fAlbum.set(ft.album);
+                fAlbumArtist.set(ft.albumArtist);
+                fDate.set(ft.date);
+                fTrack.set(ft.track);
+                fDisc.set(ft.disc);
+                fGenre.set(ft.genre);
+                fComposer.set(ft.composer);
+                fLabel.set(ft.publisher);
+                fBpm.set(ft.bpm);
+                fKey.set(ft.key);
+                fIsrc.set(ft.isrc);
+                fCopy.set(ft.copyright);
+                fComment.set(ft.comment);
+                fLyrics.set(ft.lyrics);
+                coverBytes = ft.cover;
+                coverMime = ft.coverMime;
+                showCover();
+                for (Field x : new Field[]{fTitle, fArtist, fAlbum, fAlbumArtist, fDate, fTrack, fDisc, fGenre, fComposer, fLabel, fBpm, fKey, fIsrc, fCopy, fComment, fLyrics}) {
+                    x.edit.setEnabled(editable);
+                }
+                techView.setText(tech + (editable ? "" : "\nBu biçimin etiketleri yalnızca görüntülenebilir; düzenleme MP3 için."));
+                if (ferr != null) Utils.toastLong(TagEditorActivity.this, "Etiket okunamadı: " + ferr);
+                loading = false;
+                dirty = false;
+            });
+        }, "etiket-oku").start();
+    }
+
+    private String techInfo(File f, Id3.Tag t) {
+        StringBuilder sb = new StringBuilder();
+        sb.append(Utils.ext(f.getName()).toUpperCase());
+        if (t.version > 0) sb.append(" · ID3v2.").append(t.version);
+        if (t.hasV1) sb.append(" + v1");
+        MediaMetadataRetriever r = new MediaMetadataRetriever();
+        try {
+            r.setDataSource(f.getAbsolutePath());
+            String br = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_BITRATE);
+            String d = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
+            String sr = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_SAMPLERATE);
+            if (br != null) sb.append(" · ").append(Integer.parseInt(br) / 1000).append(" kbps");
+            if (sr != null) sb.append(" · ").append(String.format("%.1f", Integer.parseInt(sr) / 1000.0)).append(" kHz");
+            if (d != null) sb.append(" · ").append(Utils.dur(Long.parseLong(d)));
+        } catch (Throwable ignored) {
+        } finally {
+            try { r.release(); } catch (Throwable ignored) { }
+        }
+        sb.append(" · ").append(Utils.size(f.length()));
+        sb.append("\n").append(Utils.dateTime(f.lastModified()));
+        return sb.toString();
+    }
+
+    private void showCover() {
+        if (coverBytes == null) {
+            coverView.setImageDrawable(null);
+            coverView.setImageBitmap(null);
+            coverInfo.setText("Kapak resmi yok");
+            coverView.setBackground(Theme.outline(Theme.SURFACE2, Theme.SURFACE3, 18));
+            return;
+        }
+        Bitmap b = Thumbs.decode(coverBytes, 600);
+        coverView.setImageBitmap(b);
+        coverView.setBackground(Theme.rounded(Theme.SURFACE2, 18));
+        coverInfo.setText(CoverUtil.describe(coverBytes));
+    }
+
+    // ------------------------------------------------------------ kapak
+
+    private void coverMenu() {
+        if (!editable) return;
+        Sheet s = new Sheet(this).title("Kapak resmi");
+        s.item(IconView.GLOBE, "İnternetten kapak ara", () -> openOnlineCover());
+        s.item(IconView.IMAGE, "Galeriden / dosyalardan seç", () -> {
+            Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+            i.setType("image/*");
+            startActivityForResult(i, REQ_IMAGE);
+        });
+        File dirCover = findFolderCover();
+        if (dirCover != null) s.item(IconView.FOLDER, "Klasördeki resmi kullan (" + dirCover.getName() + ")", () -> readCoverFile(dirCover));
+        if (coverBytes != null) s.item(IconView.TRASH, "Kapağı kaldır", Theme.DANGER, () -> {
+            coverBytes = null;
+            dirty = true;
+            showCover();
+        });
+        s.show();
+    }
+
+    private File findFolderCover() {
+        File d = file.getParentFile();
+        if (d == null) return null;
+        String[] names = {"cover.jpg", "cover.png", "folder.jpg", "folder.png", "front.jpg", "front.png", "albumart.jpg", "Cover.jpg", "Folder.jpg"};
+        for (String n : names) {
+            File c = new File(d, n);
+            if (c.isFile()) return c;
+        }
+        return null;
+    }
+
+    private void readCoverFile(File f) {
+        new Thread(() -> {
+            try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {
+                byte[] raw = readAll(in);
+                Object[] c = CoverUtil.prepare(raw);
+                main.post(() -> setCover(c));
+            } catch (Exception e) {
+                main.post(() -> Utils.toast(this, "Resim okunamadı"));
+            }
+        }).start();
+    }
+
+    private static byte[] readAll(InputStream in) throws java.io.IOException {
+        ByteArrayOutputStream o = new ByteArrayOutputStream();
+        byte[] buf = new byte[16384];
+        int n;
+        while ((n = in.read(buf)) > 0) {
+            o.write(buf, 0, n);
+            if (o.size() > 30 * 1024 * 1024) throw new java.io.IOException("çok büyük");
+        }
+        return o.toByteArray();
+    }
+
+    private void setCover(Object[] c) {
+        if (c == null) { Utils.toast(this, "Bu resim kullanılamadı"); return; }
+        coverBytes = (byte[]) c[0];
+        coverMime = (String) c[1];
+        dirty = true;
+        showCover();
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req == REQ_IMAGE && res == RESULT_OK && data != null && data.getData() != null) {
+            final Uri u = data.getData();
+            new Thread(() -> {
+                try (InputStream in = getContentResolver().openInputStream(u)) {
+                    byte[] raw = readAll(in);
+                    Object[] c = CoverUtil.prepare(raw);
+                    main.post(() -> setCover(c));
+                } catch (Exception e) {
+                    main.post(() -> Utils.toast(this, "Resim okunamadı"));
+                }
+            }).start();
+        }
+    }
+
+    // ------------------------------------------------------------ internet
+
+    private String searchQuery() {
+        String a = fArtist.text().trim(), t = fTitle.text().trim();
+        if (!a.isEmpty() && !t.isEmpty()) return a + " " + t;
+        if (!t.isEmpty()) return t;
+        String[] p = TextFix.parseFileName(Utils.baseName(file.getName()));
+        return (p[1].isEmpty() ? "" : p[1] + " ") + p[2];
+    }
+
+    private void openOnline() {
+        if (!editable) { Utils.toast(this, "Düzenleme yalnızca MP3 için"); return; }
+        new OnlineSearchDialog(this, searchQuery(), false, (r, cover) -> {
+            applyResult(r);
+            if (cover != null) setCover(cover);
+            Utils.toast(this, "Bilgiler forma yazıldı. Kaydet’e basınca dosyaya işlenir.");
+        }).show();
+    }
+
+    private void openOnlineCover() {
+        new OnlineSearchDialog(this, searchQuery(), true, (r, cover) -> setCover(cover)).show();
+    }
+
+    private void applyResult(Online.Result r) {
+        if (!r.title.isEmpty()) fTitle.set(r.title);
+        if (!r.artist.isEmpty()) fArtist.set(r.artist);
+        if (!r.album.isEmpty()) fAlbum.set(r.album);
+        if (!r.albumArtist.isEmpty()) fAlbumArtist.set(r.albumArtist);
+        if (!r.date.isEmpty()) fDate.set(r.date);
+        if (!r.track.isEmpty()) fTrack.set(r.track);
+        if (!r.disc.isEmpty()) fDisc.set(r.disc);
+        if (!r.genre.isEmpty()) fGenre.set(r.genre);
+        if (!r.publisher.isEmpty()) fLabel.set(r.publisher);
+        if (!r.isrc.isEmpty()) fIsrc.set(r.isrc);
+        if (!r.bpm.isEmpty()) fBpm.set(r.bpm);
+        dirty = true;
+    }
+
+    // ------------------------------------------------------------ araçlar
+
+    private Field[] textFields() {
+        return new Field[]{fTitle, fArtist, fAlbum, fAlbumArtist, fGenre, fComposer, fLabel, fComment, fLyrics};
+    }
+
+    private void tool(String id) {
+        if (!editable) return;
+        switch (id) {
+            case "tr":
+                for (Field f : textFields()) f.set(TextFix.fixTurkish(f.text()));
+                dirty = true;
+                Utils.toast(this, "Türkçe karakterler onarıldı");
+                break;
+            case "case":
+                fTitle.set(TextFix.titleCase(fTitle.text()));
+                fArtist.set(TextFix.titleCase(fArtist.text()));
+                fAlbum.set(TextFix.titleCase(fAlbum.text()));
+                dirty = true;
+                break;
+            case "trim":
+                for (Field f : textFields()) if (f != fLyrics && f != fComment) f.set(TextFix.clean(f.text()));
+                dirty = true;
+                break;
+            case "fromname": {
+                String[] p = TextFix.parseFileName(Utils.baseName(file.getName()));
+                if (!p[0].isEmpty()) fTrack.set(p[0]);
+                if (!p[1].isEmpty()) fArtist.set(p[1]);
+                fTitle.set(p[2]);
+                dirty = true;
+                break;
+            }
+            case "toname":
+                renameFromTags();
+                break;
+            case "clear":
+                Sheet.confirm(this, "Tüm alanlar silinsin mi?", "Kaydet’e basana kadar dosya değişmez.", "Temizle", true, () -> {
+                    for (Field f : new Field[]{fTitle, fArtist, fAlbum, fAlbumArtist, fDate, fTrack, fDisc, fGenre, fComposer, fLabel, fBpm, fKey, fIsrc, fCopy, fComment, fLyrics}) f.set("");
+                    coverBytes = null;
+                    showCover();
+                    dirty = true;
+                });
+                break;
+            default: break;
+        }
+    }
+
+    private Id3.Tag collect() {
+        Id3.Tag t = tag.copy();
+        t.title = fTitle.text().trim();
+        t.artist = fArtist.text().trim();
+        t.album = fAlbum.text().trim();
+        t.albumArtist = fAlbumArtist.text().trim();
+        t.date = fDate.text().trim();
+        t.track = fTrack.text().trim();
+        t.disc = fDisc.text().trim();
+        t.genre = fGenre.text().trim();
+        t.composer = fComposer.text().trim();
+        t.publisher = fLabel.text().trim();
+        t.bpm = fBpm.text().trim();
+        t.key = fKey.text().trim();
+        t.isrc = fIsrc.text().trim();
+        t.copyright = fCopy.text().trim();
+        t.comment = fComment.text();
+        t.lyrics = fLyrics.text();
+        t.cover = coverBytes;
+        t.coverMime = coverMime;
+        return t;
+    }
+
+    private void renameFromTags() {
+        final Id3.Tag t = collect();
+        final String pattern = Prefs.get("name_pattern", "{artist} - {title}");
+        final File target = Patterns.target(file, pattern, t, index);
+        if (target.equals(file)) { Utils.toast(this, "Dosya adı zaten böyle"); return; }
+        Sheet s = new Sheet(this, false).title("Dosya adı değişsin mi?");
+        s.message("Yeni ad:\n" + target.getName());
+        s.button("Vazgeç", false, null);
+        s.button("Yeniden adlandır", true, () -> {
+            File dst = Utils.uniqueFile(target.getParentFile(), target.getName());
+            dst.getParentFile().mkdirs();
+            File old = file;
+            if (old.renameTo(dst)) {
+                paths[index] = dst.getAbsolutePath();
+                file = dst;
+                titleView.setText(dst.getName());
+                Thumbs.get().invalidate(old);
+                FileOps.scan(this, old, dst);
+                setResult(RESULT_OK);
+                Utils.toast(this, "Ad değişti");
+            } else {
+                Utils.toast(this, "Dosya yeniden adlandırılamadı");
+            }
+        });
+        s.show();
+    }
+
+    // ------------------------------------------------------------ kaydet
+
+    private void save(Runnable after) {
+        if (!editable) { if (after != null) after.run(); return; }
+        final Id3.Tag t = collect();
+        final File f = file;
+        final boolean renameOnSave = Prefs.flag("rename_on_save", false);
+        saveBtn.setEnabled(false);
+        saveBtn.setText("…");
+        new Thread(() -> {
+            String err = null;
+            File result = f;
+            try {
+                Id3.write(f, t, true);
+                if (renameOnSave) {
+                    File target = Patterns.target(f, Prefs.get("name_pattern", "{artist} - {title}"), t, index);
+                    if (!target.equals(f)) {
+                        File dst = Utils.uniqueFile(target.getParentFile(), target.getName());
+                        dst.getParentFile().mkdirs();
+                        if (f.renameTo(dst)) result = dst;
+                    }
+                }
+            } catch (Exception e) {
+                err = e.getMessage() == null ? e.toString() : e.getMessage();
+            }
+            final String ferr = err;
+            final File fres = result;
+            main.post(() -> {
+                saveBtn.setEnabled(true);
+                saveBtn.setText("Kaydet");
+                if (ferr != null) {
+                    Sheet.info(this, "Kaydedilemedi", ferr);
+                    return;
+                }
+                Thumbs.get().invalidate(f);
+                FileOps.scan(this, f, fres);
+                paths[index] = fres.getAbsolutePath();
+                file = fres;
+                titleView.setText(fres.getName());
+                dirty = false;
+                setResult(RESULT_OK);
+                Utils.toast(this, "Etiketler kaydedildi");
+                if (after != null) after.run();
+            });
+        }, "etiket-yaz").start();
+    }
+
+    private void go(int delta) {
+        final int n = index + delta;
+        if (n < 0 || n >= paths.length) return;
+        leaveCheck(() -> loadFile(n));
+    }
+
+    private void leaveCheck(Runnable proceed) {
+        if (!dirty || !editable) { proceed.run(); return; }
+        Sheet s = new Sheet(this, false).title("Değişiklikler kaydedilsin mi?");
+        s.message(file.getName());
+        s.button("Vazgeç", false, null);
+        s.button("Kaydetme", false, () -> { dirty = false; proceed.run(); });
+        s.button("Kaydet", true, () -> save(proceed));
+        s.show();
+    }
+
+    @Override
+    public void onBackPressed() {
+        leaveCheck(this::finish);
+    }
+}
