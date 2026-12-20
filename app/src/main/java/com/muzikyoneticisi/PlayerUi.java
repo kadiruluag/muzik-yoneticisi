@@ -51,6 +51,15 @@ public final class PlayerUi implements Player.Listener {
     private final TextView shuffleChip, repeatChip;
     private boolean dragging;
     private boolean popupShown;
+    // dik (yan) çalar
+    private int mode = 0; // 0 üst, 1 sol, 2 sağ
+    private View scrimView;
+    private LinearLayout side;
+    private ImageView sCover;
+    private TextView sTitle, sArtist, sPos, sDur;
+    private VSeek sSeek;
+    private IconView sPlay;
+    private boolean sDragging;
     private String loadedPath = "";
     private String curTitle = "", curArtist = "";
 
@@ -145,9 +154,11 @@ public final class PlayerUi implements Player.Listener {
         View scrim = new View(a);
         scrim.setBackgroundColor(0x99000000);
         scrim.setOnClickListener(v -> hidePopup());
+        scrimView = scrim;
         popup.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
 
-        card = new LinearLayout(a);
+        Swipe swCard = new Swipe(a);
+        card = swCard;
         card.setOrientation(LinearLayout.VERTICAL);
         GradientBg bg = new GradientBg();
         card.setBackground(bg.make());
@@ -255,12 +266,199 @@ public final class PlayerUi implements Player.Listener {
         card.addView(stop, new LinearLayout.LayoutParams(-1, -2));
         card.addView(pQueue, new LinearLayout.LayoutParams(-1, -2));
 
+        swCard.excl = new View[]{seekRow, wrap};
+        swCard.cb = dx -> {
+            if (dx < -Theme.dp(70)) dock(1);
+            else if (dx > Theme.dp(70)) dock(2);
+            else card.animate().translationX(0).setDuration(150).start();
+        };
         FrameLayout.LayoutParams cardLp = new FrameLayout.LayoutParams(-1, -2, Gravity.TOP);
         popup.addView(card, cardLp);
+        buildSide(a);
 
         pl.addListener(this);
         refresh();
         h.post(ticker);
+    }
+
+    // ------------------------------------------------------------ dik çalar
+
+    private interface SwipeCb { void done(float dx); }
+
+    /** Yatay sürüklemeyi yakalayan kart. */
+    private static final class Swipe extends LinearLayout {
+        View[] excl = new View[0];
+        SwipeCb cb;
+        private float x0, y0;
+        private boolean drag, blocked;
+        private final int slop;
+
+        Swipe(android.content.Context c) {
+            super(c);
+            slop = android.view.ViewConfiguration.get(c).getScaledTouchSlop();
+        }
+
+        private boolean inExcl(MotionEvent e) {
+            int[] loc = new int[2];
+            for (View v : excl) {
+                if (v == null || v.getVisibility() != View.VISIBLE) continue;
+                v.getLocationOnScreen(loc);
+                if (e.getRawX() >= loc[0] && e.getRawX() <= loc[0] + v.getWidth()
+                        && e.getRawY() >= loc[1] && e.getRawY() <= loc[1] + v.getHeight()) return true;
+            }
+            return false;
+        }
+
+        @Override
+        public boolean onInterceptTouchEvent(MotionEvent e) {
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    x0 = e.getRawX(); y0 = e.getRawY(); drag = false; blocked = inExcl(e);
+                    break;
+                case MotionEvent.ACTION_MOVE:
+                    if (!blocked && !drag) {
+                        float dx = e.getRawX() - x0, dy = e.getRawY() - y0;
+                        if (Math.abs(dx) > slop * 2 && Math.abs(dx) > Math.abs(dy) * 1.4f) {
+                            drag = true;
+                            return true;
+                        }
+                    }
+                    break;
+            }
+            return false;
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent e) {
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    x0 = e.getRawX(); y0 = e.getRawY();
+                    return true;
+                case MotionEvent.ACTION_MOVE:
+                    if (!drag && !blocked && Math.abs(e.getRawX() - x0) > slop * 2
+                            && Math.abs(e.getRawX() - x0) > Math.abs(e.getRawY() - y0) * 1.4f) drag = true;
+                    if (drag) setTranslationX(e.getRawX() - x0);
+                    return true;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    if (drag) {
+                        drag = false;
+                        if (cb != null) cb.done(e.getRawX() - x0);
+                    }
+                    return true;
+            }
+            return super.onTouchEvent(e);
+        }
+    }
+
+    private void buildSide(Activity a) {
+        Swipe sw = new Swipe(a);
+        side = sw;
+        side.setOrientation(LinearLayout.VERTICAL);
+        side.setGravity(Gravity.CENTER_HORIZONTAL);
+        side.setPadding(Theme.dp(6), Theme.dp(8), Theme.dp(6), Theme.dp(8));
+        side.setClickable(true);
+        side.setVisibility(View.GONE);
+        android.graphics.drawable.GradientDrawable bgd = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{Theme.SURFACE2, Theme.SURFACE});
+        bgd.setCornerRadius(Theme.dp(26));
+        bgd.setStroke(Theme.dp(1), Theme.SURFACE3);
+        side.setBackground(bgd);
+        side.setElevation(Theme.dp(10));
+
+        side.addView(btn(IconView.UP, 34, 20, () -> dock(0)), new LinearLayout.LayoutParams(Theme.dp(34), Theme.dp(34)));
+        sCover = new ImageView(a);
+        sCover.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        sCover.setBackground(Theme.rounded(Theme.SURFACE3, 14));
+        sCover.setClipToOutline(true);
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(Theme.dp(60), Theme.dp(60));
+        cp.topMargin = Theme.dp(4);
+        side.addView(sCover, cp);
+        sTitle = Theme.text(a, "", 10, Theme.TEXT, true);
+        sTitle.setGravity(Gravity.CENTER);
+        sTitle.setMaxLines(3);
+        sTitle.setEllipsize(TextUtils.TruncateAt.END);
+        side.addView(sTitle, mt(6));
+        sArtist = Theme.text(a, "", 9, Theme.ACCENT2, false);
+        sArtist.setGravity(Gravity.CENTER);
+        sArtist.setMaxLines(2);
+        sArtist.setEllipsize(TextUtils.TruncateAt.END);
+        side.addView(sArtist, mt(2));
+        sPos = Theme.text(a, "0:00", 10, Theme.TEXT2, false);
+        side.addView(sPos, mt(6));
+        sSeek = new VSeek(a);
+        sSeek.setListener(new VSeek.Listener() {
+            @Override public void onChange(int p, boolean u) { if (u && pl.dur() > 0) sPos.setText(Utils.dur((long) pl.dur() * p / 1000)); }
+            @Override public void onStart() { sDragging = true; }
+            @Override public void onStop(int p) { sDragging = false; if (pl.dur() > 0) pl.seekTo((int) ((long) pl.dur() * p / 1000)); }
+        });
+        side.addView(sSeek, new LinearLayout.LayoutParams(Theme.dp(40), 0, 1f));
+        sDur = Theme.text(a, "0:00", 10, Theme.TEXT2, false);
+        side.addView(sDur, new LinearLayout.LayoutParams(-2, -2));
+
+        side.addView(btn(IconView.PREV, 36, 20, () -> pl.prev()), new LinearLayout.LayoutParams(Theme.dp(36), Theme.dp(36)));
+        side.addView(skip(IconView.SKIP_BACK, -10000), new LinearLayout.LayoutParams(Theme.dp(40), Theme.dp(40)));
+        FrameLayout big = new FrameLayout(a);
+        big.setBackground(Theme.rippleCircle(Theme.ACCENT));
+        sPlay = new IconView(a, IconView.PLAY, Color.WHITE);
+        big.addView(sPlay, new FrameLayout.LayoutParams(Theme.dp(26), Theme.dp(26), Gravity.CENTER));
+        big.setOnClickListener(v -> pl.toggle());
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(Theme.dp(54), Theme.dp(54));
+        bp.topMargin = Theme.dp(2); bp.bottomMargin = Theme.dp(2);
+        side.addView(big, bp);
+        side.addView(skip(IconView.SKIP_FWD, 10000), new LinearLayout.LayoutParams(Theme.dp(40), Theme.dp(40)));
+        side.addView(btn(IconView.NEXT, 36, 20, () -> pl.next(false)), new LinearLayout.LayoutParams(Theme.dp(36), Theme.dp(36)));
+        FrameLayout stop = new FrameLayout(a);
+        stop.setBackground(Theme.rippleCircle(0));
+        stop.addView(new IconView(a, IconView.STOP, Theme.DANGER), new FrameLayout.LayoutParams(Theme.dp(20), Theme.dp(20), Gravity.CENTER));
+        stop.setOnClickListener(v -> { hidePopup(); pl.stop(); });
+        side.addView(stop, new LinearLayout.LayoutParams(Theme.dp(36), Theme.dp(36)));
+
+        sw.excl = new View[]{sSeek};
+        sw.cb = dx -> {
+            // karşı kenara iterse o tarafa geç; aksi halde yerine dön
+            if (mode == 1 && dx > Theme.dp(70)) dock(2);
+            else if (mode == 2 && dx < -Theme.dp(70)) dock(1);
+            else side.animate().translationX(0).setDuration(150).start();
+        };
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Theme.dp(88), -1, Gravity.START);
+        lp.topMargin = Theme.dp(52);
+        lp.bottomMargin = Theme.dp(24);
+        lp.leftMargin = Theme.dp(6);
+        lp.rightMargin = Theme.dp(6);
+        popup.addView(side, lp);
+    }
+
+    /** 0 üstte, 1 solda, 2 sağda dik çalar. */
+    private void dock(int m) {
+        int old = mode;
+        mode = m;
+        applyMode(old);
+    }
+
+    private void applyMode(int from) {
+        if (mode == 0) {
+            side.setVisibility(View.GONE);
+            scrimView.setVisibility(View.VISIBLE);
+            card.setVisibility(View.VISIBLE);
+            card.setTranslationX(0);
+            if (from != 0) {
+                card.setTranslationY(-Theme.dp(60));
+                card.animate().translationY(0).setDuration(200).start();
+            }
+        } else {
+            card.setVisibility(View.GONE);
+            card.setTranslationX(0);
+            scrimView.setVisibility(View.GONE);   // yan çalar açıkken arkadaki uygulama kullanılabilir
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) side.getLayoutParams();
+            lp.gravity = mode == 1 ? Gravity.START : Gravity.END;
+            side.setLayoutParams(lp);
+            side.setVisibility(View.VISIBLE);
+            float startX = (mode == 1 ? -1 : 1) * Theme.dp(110);
+            side.setTranslationX(startX);
+            side.animate().translationX(0).setDuration(200).start();
+        }
+        refresh();
     }
 
     private static final class GradientBg {
@@ -340,19 +538,28 @@ public final class PlayerUi implements Player.Listener {
 
     public void showPopup() {
         if (!pl.hasTrack()) return;
+        if (popupShown) { refresh(); return; }   // zaten açık: yeniden animasyon yapma
         popupShown = true;
         popup.setVisibility(View.VISIBLE);
         popup.setAlpha(0f);
         popup.animate().alpha(1f).setDuration(160).start();
-        card.setTranslationY(-Theme.dp(60));
-        card.animate().translationY(0).setDuration(220).start();
+        if (mode == 0) {
+            card.setVisibility(View.VISIBLE);
+            side.setVisibility(View.GONE);
+            scrimView.setVisibility(View.VISIBLE);
+            card.setTranslationX(0);
+            card.setTranslationY(-Theme.dp(60));
+            card.animate().translationY(0).setDuration(220).start();
+        } else {
+            applyMode(0);
+        }
         refresh();
     }
 
     public void hidePopup() {
         if (!popupShown) return;
         popupShown = false;
-        card.animate().translationY(-Theme.dp(60)).setDuration(160).start();
+        if (mode == 0) card.animate().translationY(-Theme.dp(60)).setDuration(160).start();
         popup.animate().alpha(0f).setDuration(160).withEndAction(() -> popup.setVisibility(View.GONE)).start();
         refresh();
     }
@@ -370,7 +577,8 @@ public final class PlayerUi implements Player.Listener {
 
     private void refresh() {
         boolean has = pl.hasTrack();
-        compact.setVisibility(has && !popupShown ? View.VISIBLE : View.GONE);
+        // pop-up açıkken şerit yerini korur (INVISIBLE) ki arkadaki liste aşağı/yukarı kaymasın
+        compact.setVisibility(!has ? View.GONE : (!popupShown ? View.VISIBLE : (mode == 0 ? View.INVISIBLE : View.GONE)));
         if (!has) {
             if (popupShown) { popupShown = false; popup.setVisibility(View.GONE); }
             loadedPath = "";
@@ -381,6 +589,7 @@ public final class PlayerUi implements Player.Listener {
         boolean playing = pl.isPlaying();
         cPlay.set(playing ? IconView.PAUSE : IconView.PLAY);
         pPlay.set(playing ? IconView.PAUSE : IconView.PLAY);
+        sPlay.set(playing ? IconView.PAUSE : IconView.PLAY);
         shuffleChip.setTextColor(pl.shuffle() ? Color.WHITE : Theme.TEXT2);
         shuffleChip.setBackground(pl.shuffle() ? Theme.rippleRound(Theme.ACCENT, 16) : Theme.rippleRound(Theme.SURFACE3, 16));
         String[] rep = {"Tekrar: kapalı", "Tekrar: liste", "Tekrar: tek şarkı"};
@@ -399,6 +608,7 @@ public final class PlayerUi implements Player.Listener {
             setTexts(base, "", Utils.ext(f.getName()).toUpperCase() + " · " + Utils.size(f.length()));
             cCover.setImageDrawable(null);
             pCover.setImageDrawable(null);
+            sCover.setImageDrawable(null);
             Thumbs.get().loadAudio(f, (m, b) -> {
                 if (!path.equals(loadedPath)) return;
                 String t = m.title.isEmpty() ? Utils.baseName(f.getName()) : m.title;
@@ -411,7 +621,7 @@ public final class PlayerUi implements Player.Listener {
                 info.append(" · ").append(Utils.size(f.length()));
                 setTexts(t, m.artist, info.toString());
                 Bitmap cb = m.cover;
-                if (cb != null) { cCover.setImageBitmap(cb); pCover.setImageBitmap(cb); }
+                if (cb != null) { cCover.setImageBitmap(cb); pCover.setImageBitmap(cb); sCover.setImageBitmap(cb); }
             });
         }
     }
@@ -422,6 +632,8 @@ public final class PlayerUi implements Player.Listener {
         pTitle.setText(title);
         pArtist.setText(artist.isEmpty() ? "Bilinmeyen sanatçı" : artist);
         pInfo.setText(info);
+        sTitle.setText(title);
+        sArtist.setText(artist);
     }
 
     private void tick() {
@@ -437,5 +649,10 @@ public final class PlayerUi implements Player.Listener {
             cPos.setText(Utils.dur(pos));
         }
         cDur.setText(Utils.dur(dur));
+        if (!sDragging) {
+            sSeek.setProgress(dur > 0 ? (int) ((long) pos * 1000 / dur) : 0);
+            sPos.setText(Utils.dur(pos));
+        }
+        sDur.setText(Utils.dur(dur));
     }
 }
