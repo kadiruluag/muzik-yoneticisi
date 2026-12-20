@@ -59,10 +59,9 @@ public class TagEditorActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        Theme.init(this);
         Prefs.init(this);
-        getWindow().setStatusBarColor(Theme.BG);
-        getWindow().setNavigationBarColor(Theme.BG);
+        Theme.init(this);
+        Theme.styleWindow(this);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         paths = getIntent().getStringArrayExtra("paths");
         index = getIntent().getIntExtra("index", 0);

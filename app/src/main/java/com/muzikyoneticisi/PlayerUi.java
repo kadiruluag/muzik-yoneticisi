@@ -39,7 +39,9 @@ public final class PlayerUi implements Player.Listener {
     private final ImageView cCover;
     private final TextView cTitle, cSub;
     private final IconView cPlay;
-    private final View cProgress, cProgressBg;
+    private final SeekBar cSeek;
+    private final TextView cPos, cDur;
+    private boolean cDragging;
     // pop-up
     private final LinearLayout card;
     private final ImageView pCover;
@@ -106,14 +108,36 @@ public final class PlayerUi implements Player.Listener {
         row.addView(btn(IconView.CLOSE, 36, 18, () -> pl.stop()), new LinearLayout.LayoutParams(Theme.dp(36), Theme.dp(40)));
         row.setOnClickListener(v -> showPopup());
         compact.addView(row, new LinearLayout.LayoutParams(-1, -2));
-        FrameLayout pg = new FrameLayout(a);
-        cProgressBg = new View(a);
-        cProgressBg.setBackgroundColor(Theme.SURFACE3);
-        pg.addView(cProgressBg, new FrameLayout.LayoutParams(-1, -1));
-        cProgress = new View(a);
-        cProgress.setBackgroundColor(Theme.ACCENT);
-        pg.addView(cProgress, new FrameLayout.LayoutParams(0, -1));
-        compact.addView(pg, new LinearLayout.LayoutParams(-1, Theme.dp(2)));
+        // şeritte doğrudan ilerletme: -10 sn · süre · çubuk · süre · +10 sn
+        LinearLayout srow = new LinearLayout(a);
+        srow.setGravity(Gravity.CENTER_VERTICAL);
+        srow.setPadding(Theme.dp(8), 0, Theme.dp(8), Theme.dp(4));
+        srow.addView(smallSkip(IconView.SKIP_BACK, -10000), new LinearLayout.LayoutParams(Theme.dp(32), Theme.dp(32)));
+        cPos = Theme.text(a, "0:00", 11, Theme.TEXT2, false);
+        cPos.setGravity(Gravity.CENTER);
+        srow.addView(cPos, new LinearLayout.LayoutParams(Theme.dp(36), -2));
+        cSeek = new SeekBar(a);
+        cSeek.setMax(1000);
+        cSeek.setProgressTintList(ColorStateList.valueOf(Theme.ACCENT));
+        cSeek.setThumbTintList(ColorStateList.valueOf(Theme.ACCENT));
+        cSeek.setProgressBackgroundTintList(ColorStateList.valueOf(Theme.SURFACE3));
+        cSeek.setPadding(Theme.dp(10), 0, Theme.dp(10), 0);
+        cSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar sb, int p, boolean fromUser) {
+                if (fromUser && pl.dur() > 0) cPos.setText(Utils.dur((long) pl.dur() * p / 1000));
+            }
+            @Override public void onStartTrackingTouch(SeekBar sb) { cDragging = true; }
+            @Override public void onStopTrackingTouch(SeekBar sb) {
+                cDragging = false;
+                if (pl.dur() > 0) pl.seekTo((int) ((long) pl.dur() * sb.getProgress() / 1000));
+            }
+        });
+        srow.addView(cSeek, new LinearLayout.LayoutParams(0, Theme.dp(30), 1f));
+        cDur = Theme.text(a, "0:00", 11, Theme.TEXT2, false);
+        cDur.setGravity(Gravity.CENTER);
+        srow.addView(cDur, new LinearLayout.LayoutParams(Theme.dp(36), -2));
+        srow.addView(smallSkip(IconView.SKIP_FWD, 10000), new LinearLayout.LayoutParams(Theme.dp(32), Theme.dp(32)));
+        compact.addView(srow, new LinearLayout.LayoutParams(-1, -2));
 
         // ---------- pop-up ----------
         popup = new FrameLayout(a);
@@ -165,7 +189,7 @@ public final class PlayerUi implements Player.Listener {
         seek = new SeekBar(a);
         seek.setMax(1000);
         seek.setProgressTintList(ColorStateList.valueOf(Theme.ACCENT));
-        seek.setThumbTintList(ColorStateList.valueOf(Color.WHITE));
+        seek.setThumbTintList(ColorStateList.valueOf(Theme.ACCENT));
         seek.setProgressBackgroundTintList(ColorStateList.valueOf(Theme.SURFACE3));
         seek.setPadding(Theme.dp(14), 0, Theme.dp(14), 0);
         seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
@@ -243,7 +267,7 @@ public final class PlayerUi implements Player.Listener {
         android.graphics.drawable.Drawable make() {
             android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                    new int[]{0xFF232638, 0xFF15171D});
+                    new int[]{Theme.SURFACE2, Theme.SURFACE});
             float r = Theme.dp(26);
             d.setCornerRadii(new float[]{0, 0, 0, 0, r, r, r, r});
             return d;
@@ -276,6 +300,17 @@ public final class PlayerUi implements Player.Listener {
         f.setBackground(Theme.rippleCircle(0));
         f.addView(new IconView(act, icon, Theme.TEXT), new FrameLayout.LayoutParams(Theme.dp(iconDp), Theme.dp(iconDp), Gravity.CENTER));
         f.setOnClickListener(v -> r.run());
+        return f;
+    }
+
+    private View smallSkip(int icon, int deltaMs) {
+        FrameLayout f = new FrameLayout(act);
+        f.setBackground(Theme.rippleCircle(0));
+        f.addView(new IconView(act, icon, Theme.TEXT2), new FrameLayout.LayoutParams(Theme.dp(24), Theme.dp(24), Gravity.CENTER));
+        TextView t = Theme.text(act, "10", 7, Theme.TEXT2, true);
+        f.addView(t, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+        f.setOnClickListener(v -> pl.seekBy(deltaMs));
+        f.setOnLongClickListener(v -> { pl.seekBy(deltaMs * 3); return true; });
         return f;
     }
 
@@ -397,11 +432,10 @@ public final class PlayerUi implements Player.Listener {
             pPos.setText(Utils.dur(pos));
         }
         pDur.setText(Utils.dur(dur));
-        int w = compact.getWidth();
-        if (w > 0 && dur > 0) {
-            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) cProgress.getLayoutParams();
-            int nw = (int) ((long) w * pos / dur);
-            if (lp.width != nw) { lp.width = nw; cProgress.setLayoutParams(lp); }
+        if (!cDragging) {
+            cSeek.setProgress(dur > 0 ? (int) ((long) pos * 1000 / dur) : 0);
+            cPos.setText(Utils.dur(pos));
         }
+        cDur.setText(Utils.dur(dur));
     }
 }

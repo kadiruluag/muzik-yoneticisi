@@ -405,7 +405,7 @@ public class PaneView extends LinearLayout {
                 IconView ch = new IconView(c, IconView.CHEVRON, Theme.TEXT3);
                 crumbRow.addView(ch, new LayoutParams(Theme.dp(16), Theme.dp(16)));
             }
-            TextView t = Theme.text(c, (String) cr.get(i)[0], 14, last ? Color.WHITE : Theme.TEXT2, last);
+            TextView t = Theme.text(c, (String) cr.get(i)[0], 14, last ? Theme.TEXT : Theme.TEXT2, last);
             t.setPadding(Theme.dp(11), Theme.dp(7), Theme.dp(11), Theme.dp(7));
             t.setBackground(last ? Theme.rippleRound(Theme.SURFACE3, 16) : Theme.ripple(Theme.rounded(Color.TRANSPARENT, 16), 16));
             t.setOnClickListener(v -> { if (!target.equals(dir)) open(target); });

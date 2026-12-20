@@ -65,10 +65,9 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        Theme.init(this);
         Prefs.init(this);
-        getWindow().setStatusBarColor(Theme.BG);
-        getWindow().setNavigationBarColor(Theme.BG);
+        Theme.init(this);
+        Theme.styleWindow(this);
         rootFrame = new FrameLayout(this);
         rootFrame.setBackgroundColor(Theme.BG);
         setContentView(rootFrame);
@@ -528,6 +527,10 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         }
         drawerHeader("Araçlar");
         drawerItem(IconView.COPY, "Kopya müzikleri bul", () -> findDuplicates(), null);
+        drawerItem(IconView.EYE, (Prefs.flag("light", false) ? "✓ " : "") + "Beyaz tema", () -> {
+            Prefs.putFlag("light", !Prefs.flag("light", false));
+            recreate();
+        }, null);
         drawerItem(IconView.EYE, (Prefs.flag("hidden", false) ? "✓ " : "") + "Gizli dosyaları göster", () -> {
             Prefs.putFlag("hidden", !Prefs.flag("hidden", false));
             for (PaneView p : panes) p.reload();

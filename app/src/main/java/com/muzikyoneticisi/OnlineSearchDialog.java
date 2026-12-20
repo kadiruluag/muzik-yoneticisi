@@ -222,6 +222,7 @@ public class OnlineSearchDialog extends Dialog {
             w.setBackgroundDrawable(new ColorDrawable(Theme.BG));
             w.setStatusBarColor(Theme.BG);
             w.setNavigationBarColor(Theme.BG);
+            w.getDecorView().setSystemUiVisibility(Theme.light ? (View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR) : 0);
             w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         }
         if (input.getText().length() > 0) search();

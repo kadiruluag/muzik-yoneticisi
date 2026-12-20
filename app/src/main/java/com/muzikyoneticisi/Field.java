@@ -25,7 +25,13 @@ public class Field extends LinearLayout {
         addView(label);
         if (suggestions != null) {
             AutoCompleteTextView ac = new AutoCompleteTextView(c);
-            ac.setAdapter(new ArrayAdapter<>(c, android.R.layout.simple_dropdown_item_1line, suggestions));
+            ac.setAdapter(new ArrayAdapter<String>(c, android.R.layout.simple_dropdown_item_1line, suggestions) {
+                @Override public android.view.View getView(int pos, android.view.View cv, android.view.ViewGroup parent) {
+                    android.view.View v = super.getView(pos, cv, parent);
+                    if (v instanceof TextView) ((TextView) v).setTextColor(Theme.TEXT);
+                    return v;
+                }
+            });
             ac.setThreshold(1);
             ac.setDropDownBackgroundDrawable(Theme.rounded(Theme.SURFACE3, 12));
             edit = ac;
