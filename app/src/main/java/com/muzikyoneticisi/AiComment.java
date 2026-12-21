@@ -23,33 +23,22 @@ import org.json.JSONObject;
 public final class AiComment {
     private AiComment() {}
 
-    /** Şarkı bilgisiyle hazır bir istem oluşturup Claude sohbetini açar (istem panoya da kopyalanır). */
-    public static void openClaude(Activity a, String title, String artist, String album, String genre, String year,
-                                  String label, String bpm, String fileName) {
-        StringBuilder info = new StringBuilder();
-        info.append("Şarkı: ").append(artist.isEmpty() ? "" : artist + " - ").append(title);
-        if (!album.isEmpty()) info.append("\nAlbüm/EP: ").append(album);
-        if (!genre.isEmpty()) info.append("\nTür: ").append(genre);
-        if (!year.isEmpty()) info.append("\nYıl: ").append(year);
-        if (!label.isEmpty()) info.append("\nPlak şirketi: ").append(label);
-        if (!bpm.isEmpty()) info.append("\nBPM: ").append(bpm);
-        if (info.indexOf("Şarkı: ") < 0 || title.isEmpty()) info.append("\nDosya adı: ").append(fileName);
-        String prompt = "Aşağıdaki şarkı için Türkçe, şarkının hikâyesini anlatan tek bir yorum yaz. Önce web'de araştır: sanatçıyı, plak şirketini, parçanın çıkış bağlamını. "
-                + "Yorum 5-7 cümle, en çok 900 karakter olsun; sanatçının ve etiketin sahnedeki yeri, parçanın nasıl ortaya çıktığı, BPM, "
-                + "ritim-bas-synth-vokal yapısı, ses karakteri ve atmosferi akıcı bir anlatıda birleşsin. "
-                + "Doğrulayamadığın bilgiyi uydurma, bilmediğini atla. Müzikal anahtarı (Do Majör gibi) yazma. "
-                + "\"bekleniyor\" gibi tahmin kalıpları kullanma, net yaz. Kaynak ya da site adı verme. Başlık, madde işareti ya da markdown kullanma. "
-                + "Yalnızca yorum metnini ver, başka açıklama ekleme.\n\n" + info;
+    private static final String CHAT_URL = "https://claude.ai/share/62dd70f2-7b07-4472-878e-3547b1f08d71";
+
+    /** Dosya adını (uzantısız, "Sanatçı - Şarkı") panoya kopyalar ve belirlenen Claude sohbetini açar. */
+    public static void openClaude(Activity a, String fileName) {
+        String n = fileName;
+        int d = n.lastIndexOf('.');
+        if (d > 0) n = n.substring(0, d);
         try {
             android.content.ClipboardManager cm = (android.content.ClipboardManager) a.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
-            cm.setPrimaryClip(android.content.ClipData.newPlainText("istem", prompt));
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("dosya adı", n));
         } catch (Exception ignored) { }
         try {
-            String url = "https://claude.ai/new?q=" + java.net.URLEncoder.encode(prompt, "UTF-8");
-            a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)));
-            Utils.toast(a, "Claude açılıyor · istem panoya da kopyalandı");
+            a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(CHAT_URL)));
+            Utils.toast(a, "Kopyalandı: " + n + " · sohbete yapıştır");
         } catch (Exception e) {
-            Utils.toast(a, "Claude açılamadı · istem panoya kopyalandı, elle yapıştır");
+            Utils.toast(a, "Sohbet açılamadı · ad panoya kopyalandı");
         }
     }
 
