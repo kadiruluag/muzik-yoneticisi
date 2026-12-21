@@ -620,6 +620,11 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             Prefs.putFlag("light", !Prefs.flag("light", false));
             recreate();
         }, null);
+        drawerItem(IconView.NOTE, (Prefs.flag("music_only", true) ? "✓ " : "") + "Yalnızca müzikleri göster", () -> {
+            Prefs.putFlag("music_only", !Prefs.flag("music_only", true));
+            reloadAll();
+            rebuildDrawer();
+        }, null);
         drawerItem(IconView.EYE, (Prefs.flag("hidden", false) ? "✓ " : "") + "Gizli dosyaları göster", () -> {
             Prefs.putFlag("hidden", !Prefs.flag("hidden", false));
             for (PaneView p : panes) p.reload();

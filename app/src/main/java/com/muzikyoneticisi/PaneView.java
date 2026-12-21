@@ -250,8 +250,10 @@ public class PaneView extends LinearLayout {
             boolean bad = l == null;
             if (l != null) {
                 boolean hidden = Prefs.flag("hidden", false);
+                boolean musicOnly = Prefs.flag("music_only", true) && !FileOps.inTrash(d);
                 for (File f : l) {
                     if (!hidden && f.getName().startsWith(".")) continue;
+                    if (musicOnly && !f.isDirectory() && Utils.kindOf(f) != Utils.K_AUDIO) continue;
                     out.add(makeEntry(f));
                 }
             }
@@ -316,7 +318,8 @@ public class PaneView extends LinearLayout {
         for (File f : l) {
             if (my != gen.get()) return;
             if (!hidden && f.getName().startsWith(".")) continue;
-            if (f.getName().toLowerCase(Locale.ROOT).contains(needle)) out.add(makeEntry(f));
+            boolean musicOnly = Prefs.flag("music_only", true);
+            if (f.getName().toLowerCase(Locale.ROOT).contains(needle) && (!musicOnly || f.isDirectory() || Utils.kindOf(f) == Utils.K_AUDIO)) out.add(makeEntry(f));
             if (f.isDirectory()) search(f, needle, out, my, hidden);
         }
     }
