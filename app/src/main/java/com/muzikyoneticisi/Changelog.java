@@ -6,7 +6,7 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.46 — Yeni görselleştiriciler, kalp",
-            "YouTube albüm videosu özelliği tamamen kaldırıldı. Albüm resmine uzun basınca çalan şarkı YouTube’da aranır; görselleştirici ve çalar teması menüsü ⋮ düğmesinde.\n"
+            "YouTube albüm videosu özelliği tamamen kaldırıldı. Bir müziğe uzun basınca menüde “YouTube’da ara” var. Albüm resmine uzun basınca çalan şarkı YouTube’da aranır; görselleştirici ve çalar teması menüsü ⋮ düğmesinde.\n"
           + "Görselleştiriciler baştan tasarlandı: Neon Çubuk, Ayna Dalga, Parçacık, Radar, Gökkuşağı Halka, Kalp Atışı ve Işık Tüneli. Telefon ses verisini vermezse otomatik yedek hareket devreye girer. Seçince efekt yakınlaşarak belirir.\n"
           + "Favori simgesi kalp oldu. Favoriye alınca içi kıpkırmızı dolar, sıçrar ve etrafa küçük kalpler uçar.\n"
           + "Tema ya da renk seçince Ayarlar’daki açık kart kapanmaz, özelleştirmeye kaldığın yerden devam edersin; seçtiğin örnek küçük bir animasyonla büyür.\n"

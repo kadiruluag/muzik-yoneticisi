@@ -74,6 +74,19 @@ public final class Utils {
     }
 
     /** Dosya adını uzantısız ve ortadaki " - " olmadan panoya kopyalar. */
+    /** Dosya adından (uzantısız) YouTube araması açar. */
+    public static void youtubeSearch(android.content.Context c, File f) {
+        String n = f.getName();
+        int d = n.lastIndexOf('.');
+        if (d > 0) n = n.substring(0, d);
+        try {
+            android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                    android.net.Uri.parse("https://www.youtube.com/results?search_query=" + android.net.Uri.encode(n)));
+            i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+            c.startActivity(i);
+        } catch (Exception e) { toast(c, "YouTube açılamadı"); }
+    }
+
     public static void copyName(android.content.Context c, File f) {
         String n = f.getName();
         int d = n.lastIndexOf('.');

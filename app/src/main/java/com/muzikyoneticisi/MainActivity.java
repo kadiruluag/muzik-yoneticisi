@@ -1066,6 +1066,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         m.item(IconView.MOVE, "Klasöre taşı…", () -> pickAndTransfer(one, true));
         m.item(IconView.EDIT, "Yeniden adlandır", () -> rename(f));
         m.item(IconView.COPY, "Dosya adını kopyala", () -> Utils.copyName(this, f));
+        if (audio) m.item(IconView.SEARCH, "YouTube’da ara", () -> Utils.youtubeSearch(this, f));
         if (audio) {
             m.item(IconView.STAR, Playlists.isFav(f.getAbsolutePath()) ? "Favorilerden çıkar" : "Favorilere ekle", () -> PlaylistView.toggleFav(this, f));
             m.item(IconView.LIST, "Çalma listesine ekle…", () -> PlaylistView.pickAndAdd(this, new ArrayList<>(one)));
