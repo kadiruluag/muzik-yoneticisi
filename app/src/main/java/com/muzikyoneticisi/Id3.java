@@ -92,6 +92,16 @@ public final class Id3 {
 
     // ------------------------------------------------------------------ OKUMA
 
+    /** MP3 veya FLAC'i uzantıya göre okur. */
+    public static Tag readAny(File f) throws IOException {
+        return Utils.isFlac(f) ? Flac.read(f) : read(f);
+    }
+
+    /** MP3 veya FLAC'e uzantıya göre yazar. */
+    public static void writeAny(File f, Tag t, boolean keepDate) throws IOException {
+        if (Utils.isFlac(f)) Flac.write(f, t, keepDate); else write(f, t, keepDate);
+    }
+
     public static Tag read(File f) throws IOException {
         Tag t = new Tag();
         try (RandomAccessFile r = new RandomAccessFile(f, "r")) {

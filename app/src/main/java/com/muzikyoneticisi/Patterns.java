@@ -21,8 +21,8 @@ public final class Patterns {
 
     /** MP3 için ID3, diğerleri için sistem okuyucusundan etiket. */
     public static Id3.Tag tagOf(File f) {
-        if (Utils.isMp3(f)) {
-            try { return Id3.read(f); } catch (Exception ignored) { }
+        if (Utils.isTaggable(f)) {
+            try { return Id3.readAny(f); } catch (Exception ignored) { }
         }
         Id3.Tag t = new Id3.Tag();
         MediaMetadataRetriever r = new MediaMetadataRetriever();

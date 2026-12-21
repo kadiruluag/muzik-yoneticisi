@@ -293,7 +293,7 @@ public class TagEditorActivity extends Activity {
         nextBtn.setEnabled(i + 1 < paths.length);
         nextBtn.setAlpha(i + 1 < paths.length ? 1f : 0.4f);
         saveNextBtn.setText(i + 1 < paths.length ? "Kaydet ve sonraki ›" : "Kaydet ve bitir");
-        editable = Utils.isMp3(file);
+        editable = Utils.isTaggable(file);
         saveBtn.setVisibility(editable ? View.VISIBLE : View.GONE);
         saveNextBtn.setVisibility(editable ? View.VISIBLE : View.GONE);
         final File f = file;
@@ -303,7 +303,7 @@ public class TagEditorActivity extends Activity {
             Id3.Tag t = null;
             String err = null;
             try {
-                t = Utils.isMp3(f) ? Id3.read(f) : Patterns.tagOf(f);
+                t = Utils.isTaggable(f) ? Id3.readAny(f) : Patterns.tagOf(f);
             } catch (Exception e) {
                 err = e.getMessage();
                 t = new Id3.Tag();
@@ -610,7 +610,7 @@ public class TagEditorActivity extends Activity {
             String err = null;
             File result = f;
             try {
-                Id3.write(f, t, true);
+                Id3.writeAny(f, t, true);
                 if (renameOnSave) {
                     File target = Patterns.target(f, Prefs.get("name_pattern", "{artist} - {title}"), t, index);
                     if (!target.equals(f)) {

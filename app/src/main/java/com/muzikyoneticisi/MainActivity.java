@@ -401,7 +401,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         final List<File> sel = p.selectedFiles();
         boolean anyMp3 = false, anyAudio = false, single = sel.size() == 1;
         for (File f : sel) {
-            if (Utils.isMp3(f)) anyMp3 = true;
+            if (Utils.isTaggable(f)) anyMp3 = true;
             if (Utils.kindOf(f) == Utils.K_AUDIO) anyAudio = true;
         }
         boolean inTrash = FileOps.inTrash(p.dir());
@@ -1017,10 +1017,10 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
 
     private void tagAction() {
         final List<File> mp3 = new ArrayList<>();
-        for (File f : active().selectedFiles()) if (Utils.isMp3(f)) mp3.add(f);
+        for (File f : active().selectedFiles()) if (Utils.isTaggable(f)) mp3.add(f);
         if (mp3.isEmpty()) return;
         if (mp3.size() == 1) { openTagEditor(mp3, 0); return; }
-        Sheet s = new Sheet(this).title(mp3.size() + " MP3 seçili");
+        Sheet s = new Sheet(this).title(mp3.size() + " dosya seçili");
         s.item(IconView.EDIT, "Tek tek düzenle (sırayla)", () -> openTagEditor(mp3, 0));
         s.item(IconView.TAG, "Toplu düzenle (hepsine aynı bilgi)", () -> BatchTools.tagDialog(this, mp3, () -> { active().clearSelection(); reloadAll(); }));
         s.item(IconView.WAND, "Toplu yeniden adlandır / klasörle", () -> BatchTools.renameDialog(this, mp3, () -> { active().clearSelection(); reloadAll(); }));

@@ -55,6 +55,15 @@ public final class Utils {
         return K_OTHER;
     }
 
+    public static boolean isFlac(File f) {
+        return ext(f.getName()).equals("flac");
+    }
+
+    /** Etiketi düzenlenebilen biçimler: MP3 ve FLAC. */
+    public static boolean isTaggable(File f) {
+        return isMp3(f) || isFlac(f);
+    }
+
     public static boolean isMp3(File f) {
         return ext(f.getName()).equals("mp3");
     }

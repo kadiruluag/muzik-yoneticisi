@@ -136,7 +136,7 @@ public final class BatchTools {
 
     public static void tagDialog(Activity act, List<File> input, Runnable onDone) {
         final List<File> files = new ArrayList<>();
-        for (File f : input) if (f.isFile() && Utils.isMp3(f)) files.add(f);
+        for (File f : input) if (f.isFile() && Utils.isTaggable(f)) files.add(f);
         if (files.isEmpty()) { Utils.toast(act, "Seçimde MP3 dosyası yok"); return; }
         Sheet s = new Sheet(act).title("Toplu etiket düzenle");
         s.message(files.size() + " MP3. Boş bıraktığın alanlar değiştirilmez.");
@@ -195,7 +195,7 @@ public final class BatchTools {
                     File f = files.get(i);
                     prog.text(f.getName());
                     try {
-                        Id3.Tag t = Id3.read(f);
+                        Id3.Tag t = Id3.readAny(f);
                         if (name) {
                             String[] p = TextFix.parseFileName(Utils.baseName(f.getName()));
                             if (t.title.isEmpty()) t.title = p[2];
@@ -229,7 +229,7 @@ public final class BatchTools {
                             t.cover = (byte[]) cov[0];
                             t.coverMime = (String) cov[1];
                         }
-                        Id3.write(f, t, true);
+                        Id3.writeAny(f, t, true);
                         prog.touch(f);
                         Thumbs.get().invalidate(f);
                         cnt[0]++;
