@@ -126,6 +126,7 @@ public class TagEditorActivity extends Activity {
         bar.addView(tcol, tp);
         saveBtn = pill("Kaydet", true);
         saveBtn.setOnClickListener(v -> save(null));
+        LongPress.on(saveBtn, 450, this::onBackPressed);   // uzun bas: çık (kaydedilmemiş değişiklik varsa sorar)
         bar.addView(saveBtn, new LinearLayout.LayoutParams(-2, -2));
         root.addView(bar, new LinearLayout.LayoutParams(-1, -2));
 
