@@ -516,17 +516,17 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         rebuildDrawer();
         drawerOpen = true;
         drawerHost.setVisibility(View.VISIBLE);
-        drawerHost.setAlpha(0f);
-        drawerHost.animate().alpha(1f).setDuration(160).start();
-        drawerPanel.setTranslationX(-Theme.dp(300));
-        drawerPanel.animate().translationX(0).setDuration(200).start();
+        drawerHost.animate().cancel();
+        drawerHost.setAlpha(Anim.style() == 0 ? 1f : 0f);
+        if (Anim.style() != 0) drawerHost.animate().alpha(1f).setDuration(Anim.dur(160)).start();
+        Anim.enter(drawerPanel, Anim.LEFT, Theme.dp(300));
     }
 
     private void closeDrawer() {
         if (!drawerOpen) return;
         drawerOpen = false;
-        drawerPanel.animate().translationX(-Theme.dp(300)).setDuration(160).start();
-        drawerHost.animate().alpha(0f).setDuration(160).withEndAction(() -> drawerHost.setVisibility(View.GONE)).start();
+        Anim.exit(drawerPanel, Anim.LEFT, Theme.dp(300), null);
+        drawerHost.animate().alpha(0f).setDuration(Anim.style() == 0 ? 0 : Anim.dur(170)).withEndAction(() -> drawerHost.setVisibility(View.GONE)).start();
     }
 
     private void drawerHeader(String s) {
@@ -683,12 +683,14 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             @Override public void close() { closeSettings(); }
         });
         rootFrame.addView(settingsView, new FrameLayout.LayoutParams(-1, -1));
+        Anim.enter(settingsView, Anim.RIGHT, Theme.dp(120));
     }
 
     private void closeSettings() {
         if (settingsView == null) return;
-        rootFrame.removeView(settingsView);
+        final SettingsView sv = settingsView;
         settingsView = null;
+        Anim.exit(sv, Anim.RIGHT, Theme.dp(120), () -> rootFrame.removeView(sv));
     }
 
     private void drawerItem(int icon, String label, Runnable r, Runnable longPress) {

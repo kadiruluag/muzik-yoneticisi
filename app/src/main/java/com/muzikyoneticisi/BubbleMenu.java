@@ -77,8 +77,7 @@ public final class BubbleMenu {
         y = Math.max(Theme.dp(30), y);
         card.setPivotX(rawX - x);
         card.setPivotY(y < rawY ? h : 0);
-        card.setScaleX(0.7f); card.setScaleY(0.7f); card.setAlpha(0f);
         pw[0].showAtLocation(a.getWindow().getDecorView(), Gravity.TOP | Gravity.START, x, y);
-        card.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(130).start();
+        Anim.enter(card, Anim.CENTER, 0);
     }
 }

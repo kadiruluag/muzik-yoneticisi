@@ -48,12 +48,14 @@ public class Pager extends FrameLayout {
         boolean changed = p != page;
         page = p;
         if (anim != null) anim.cancel();
-        if (!animate) {
+        if (!animate || Anim.style() == 0) {
             pos = p;
             apply();
         } else {
             anim = ValueAnimator.ofFloat(pos, p);
-            anim.setDuration(220);
+            anim.setDuration(Anim.dur(220));
+            if (Anim.style() == 4) anim.setInterpolator(new android.view.animation.OvershootInterpolator(0.8f));
+            else if (Anim.style() == 2) anim.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
             anim.addUpdateListener(a -> { pos = (Float) a.getAnimatedValue(); apply(); });
             anim.start();
         }

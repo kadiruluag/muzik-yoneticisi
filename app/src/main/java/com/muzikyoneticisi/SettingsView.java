@@ -74,6 +74,7 @@ public final class SettingsView extends FrameLayout {
         toggle(DemoView.RENAME, "Etiket kaydedince dosya adını güncelle", "rename_on_save", false,
                 "Etiketi kaydettiğinde dosya adı otomatik “Sanatçı - Şarkı” olarak güncellenir.", null);
         vizCard();
+        animCard();
     }
 
     private String currentLangLabel() {
@@ -180,6 +181,71 @@ public final class SettingsView extends FrameLayout {
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
         hp.topMargin = Theme.dp(12);
         c.addView(hs, 2, hp);
+    }
+
+    private void animCard() {
+        TextView name = Theme.text(a, Anim.NAMES[Anim.style()], 13, Theme.ACCENT, true);
+        LinearLayout c = card(DemoView.ANIM, "Geçiş animasyonları", name,
+                "Menülerin, pencerelerin, çekmecenin, Ayarlar’ın, player’ın ve sayfa geçişlerinin açılış-kapanış efektini belirler. Dokunduğun stil önizlemede hemen oynar ve sonrasında uygulamanın her yerinde onunla devam eder. Kapalı seçersen her şey anında açılır.");
+        final DemoView demo = (DemoView) c.getChildAt(1);
+        demo.setStyle(Anim.style());
+        final List<TextView> chips = new ArrayList<>();
+        final List<TextView> speeds = new ArrayList<>();
+        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(a);
+        hs.setHorizontalScrollBarEnabled(false);
+        LinearLayout row = new LinearLayout(a);
+        for (int i = 0; i < Anim.NAMES.length; i++) {
+            final int k = i;
+            TextView ch = Theme.text(a, Anim.NAMES[i], 13, Theme.TEXT2, true);
+            ch.setPadding(Theme.dp(14), Theme.dp(8), Theme.dp(14), Theme.dp(8));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+            lp.rightMargin = Theme.dp(8);
+            row.addView(ch, lp);
+            chips.add(ch);
+            ch.setOnClickListener(v -> {
+                Anim.setStyle(k);
+                demo.setStyle(k);
+                name.setText(Anim.NAMES[k]);
+                paintAnim(chips, speeds);
+            });
+        }
+        hs.addView(row);
+        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
+        hp.topMargin = Theme.dp(12);
+        c.addView(hs, 2, hp);
+        LinearLayout sr = new LinearLayout(a);
+        sr.setGravity(Gravity.CENTER_VERTICAL);
+        TextView lbl = Theme.text(a, "Hız", 13, Theme.TEXT3, true);
+        LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(-2, -2);
+        ll.rightMargin = Theme.dp(12);
+        sr.addView(lbl, ll);
+        for (int i = 0; i < Anim.SPEEDS.length; i++) {
+            final int k = i;
+            TextView ch = Theme.text(a, Anim.SPEEDS[i], 13, Theme.TEXT2, true);
+            ch.setPadding(Theme.dp(14), Theme.dp(8), Theme.dp(14), Theme.dp(8));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+            lp.rightMargin = Theme.dp(8);
+            sr.addView(ch, lp);
+            speeds.add(ch);
+            ch.setOnClickListener(v -> { Anim.setSpeed(k); paintAnim(chips, speeds); });
+        }
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, -2);
+        sp.topMargin = Theme.dp(8);
+        c.addView(sr, 3, sp);
+        paintAnim(chips, speeds);
+    }
+
+    private void paintAnim(List<TextView> chips, List<TextView> speeds) {
+        for (int i = 0; i < chips.size(); i++) {
+            boolean on = i == Anim.style();
+            chips.get(i).setBackground(Theme.rounded(on ? Theme.ACCENT : Theme.SURFACE3, 16));
+            chips.get(i).setTextColor(on ? Color.WHITE : Theme.TEXT2);
+        }
+        for (int i = 0; i < speeds.size(); i++) {
+            boolean on = i == Anim.speed();
+            speeds.get(i).setBackground(Theme.rounded(on ? Theme.ACCENT : Theme.SURFACE3, 16));
+            speeds.get(i).setTextColor(on ? Color.WHITE : Theme.TEXT2);
+        }
     }
 
     private void paintChips(List<TextView> chips) {

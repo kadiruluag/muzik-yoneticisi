@@ -11,7 +11,7 @@ import android.view.animation.LinearInterpolator;
 
 /** Ayarların ne işe yaradığını gösteren, döngüde çalışan küçük animasyonlar. */
 public class DemoView extends View {
-    public static final int LANG = 0, THEME = 1, MUSIC_ONLY = 2, HIDDEN = 3, RENAME = 4, VIZ = 5;
+    public static final int LANG = 0, THEME = 1, MUSIC_ONLY = 2, HIDDEN = 3, RENAME = 4, VIZ = 5, ANIM = 6;
 
     private final int type;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -78,6 +78,7 @@ public class DemoView extends View {
             case HIDDEN: hidden(c, w, h); break;
             case RENAME: rename(c, w, h); break;
             case VIZ: viz(c, w, h); break;
+            case ANIM: anim(c, w, h); break;
         }
     }
 
@@ -189,6 +190,45 @@ public class DemoView extends View {
     }
 
     private int style = 1;
+
+    private void anim(Canvas c, int w, int h) {
+        float e, ex;
+        if (t < 0.3f) { e = t / 0.3f; ex = 0; }
+        else if (t < 0.65f) { e = 1; ex = 0; }
+        else if (t < 0.85f) { e = 1; ex = (t - 0.65f) / 0.2f; }
+        else { e = 1; ex = 1; }
+        float d = e < 1 ? 1f - (float) Math.pow(1f - e, 3) : 1f;
+        if (style == 4 && e < 1) { float u = e - 1f; d = 1f + 2.4f * u * u * u + 1.4f * u * u; }
+        float prog = d * (1f - ex);
+        float cw = Theme.dp(120), ch = Theme.dp(78);
+        float cx = w / 2f, cy = h / 2f;
+        float tx = 0, ty = 0, sc = 1, rot = 0, al = Math.min(1f, Math.max(0f, prog));
+        float inv = 1f - prog;
+        if (style == 0) { al = (t > 0.1f && t < 0.75f) ? 1f : 0f; }
+        else if (style == 1 || style == 4) ty = inv * Theme.dp(60);
+        else if (style == 3) { sc = 0.8f + 0.2f * prog; }
+        else if (style == 5) { sc = 0.85f + 0.15f * prog; rot = inv * 7f; }
+        if (style == 4) al = Math.min(1f, Math.max(0f, e * 2f)) * (1f - ex);
+        c.save();
+        c.translate(cx + tx, cy + ty);
+        c.rotate(rot);
+        c.scale(sc, sc);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor((Theme.SURFACE & 0x00FFFFFF) | ((int) (255 * al) << 24));
+        rf.set(-cw / 2, -ch / 2, cw / 2, ch / 2);
+        c.drawRoundRect(rf, Theme.dp(12), Theme.dp(12), p);
+        p.setColor((Theme.ACCENT & 0x00FFFFFF) | ((int) (255 * al) << 24));
+        rf.set(-cw / 2 + Theme.dp(10), -ch / 2 + Theme.dp(10), -cw / 2 + Theme.dp(30), -ch / 2 + Theme.dp(30));
+        c.drawRoundRect(rf, Theme.dp(6), Theme.dp(6), p);
+        p.setColor((Theme.TEXT3 & 0x00FFFFFF) | ((int) (255 * al) << 24));
+        rf.set(-cw / 2 + Theme.dp(38), -ch / 2 + Theme.dp(13), cw / 2 - Theme.dp(10), -ch / 2 + Theme.dp(19));
+        c.drawRoundRect(rf, Theme.dp(3), Theme.dp(3), p);
+        rf.set(-cw / 2 + Theme.dp(38), -ch / 2 + Theme.dp(23), cw / 2 - Theme.dp(40), -ch / 2 + Theme.dp(28));
+        c.drawRoundRect(rf, Theme.dp(3), Theme.dp(3), p);
+        rf.set(-cw / 2 + Theme.dp(10), ch / 2 - Theme.dp(26), cw / 2 - Theme.dp(10), ch / 2 - Theme.dp(12));
+        c.drawRoundRect(rf, Theme.dp(7), Theme.dp(7), p);
+        c.restore();
+    }
 
     public void setStyle(int st) { style = st; invalidate(); }
 

@@ -928,15 +928,14 @@ public final class PlayerUi implements Player.Listener {
         popupShown = true;
         popup.setVisibility(View.VISIBLE);
         card.setScaleX(1f); card.setScaleY(1f); card.setAlpha(1f);
-        popup.setAlpha(0f);
-        popup.animate().alpha(1f).setDuration(160).start();
+        popup.setAlpha(Anim.style() == 0 ? 1f : 0f);
+        if (Anim.style() != 0) popup.animate().alpha(1f).setDuration(Anim.dur(160)).start();
         if (mode == 0) {
             card.setVisibility(View.VISIBLE);
             side.setVisibility(View.GONE);
             scrimView.setVisibility(View.VISIBLE);
             card.setTranslationX(0);
-            card.setTranslationY(-Theme.dp(60));
-            card.animate().translationY(0).setDuration(220).start();
+            Anim.enter(card, Anim.TOP, Theme.dp(60));
         } else {
             applyMode(0);
         }

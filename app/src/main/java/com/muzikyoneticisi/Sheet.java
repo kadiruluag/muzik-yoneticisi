@@ -84,13 +84,9 @@ public class Sheet extends Dialog {
             if (root.getMeasuredHeight() > max) w.setLayout(width, max);
         }
         if (bottom) {
-            root.setTranslationY(Theme.dp(260));
-            root.animate().translationY(0).setDuration(200).start();
+            Anim.enter(root, Anim.BOTTOM, Theme.dp(260));
         } else {
-            root.setAlpha(0f);
-            root.setScaleX(0.94f);
-            root.setScaleY(0.94f);
-            root.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(160).start();
+            Anim.enter(root, Anim.CENTER, 0);
         }
     }
 

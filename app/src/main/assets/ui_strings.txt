@@ -57,7 +57,8 @@ Afro House
 Akustik
 Albüm
 Albüm / EP
-Albüm resminin üstünde müzikle birlikte hareket eden efekt. SoundCloud dalgası, hoparlör, spektrum ve daha fazlası. Kapatırsan albüm resmi sade görünür.
+Albüm resmi sade görünür
+Albüm resminin üstünde müzikle birlikte hareket eden efekt. Aşağıdan bir tanesine dokununca hemen önizlemesi görünür ve o seçilir. Kapalı seçersen albüm resmi sade kalır.
 Albüm sanatçısı
 Albüm videosu açık (sessiz)
 Albüm videosu kapalı
@@ -215,6 +216,7 @@ Drum & Bass
 Dubstep
 Duraklat
 Durdur ve kapat
+Dönerek
 Düz
 Düzenleme yalnızca MP3 için
 Eesti
@@ -223,6 +225,7 @@ Electro House
 Electronic
 Elektronik
 English
+Esnek
 Esperanto
 Ethnic
 Etiket
@@ -257,6 +260,7 @@ Game
 Gangsta
 Gerçek yapay zekâ için API anahtarı gir
 Geçerli bir YouTube linki değil
+Geçiş animasyonları
 Gizli dosyaları göster
 Google
 Gospel
@@ -288,6 +292,8 @@ Hola
 Hoparlör
 House
 Hrvatski
+Hız
+Hızlı
 Hızlı erişim
 Igbo
 Indie Dance
@@ -319,6 +325,7 @@ Kaydet ve devam et
 Kaydet ve sonraki ›
 Kaydetme
 Kaydet’e basana kadar dosya değişmez.
+Kayma
 Kaynak, site, Wikipedia ya da dinleyici yorumuna atıf yapma; kendi sesinle doğrudan anlat. Madde işareti ve markdown kullanma. 
 Kayıtlar
 Kinyarwanda
@@ -360,6 +367,7 @@ Mağaza: TR
 Meditative
 Melodic House & Techno
 Menü
+Menülerin, pencerelerin, çekmecenin, Ayarlar’ın, player’ın ve sayfa geçişlerinin açılış-kapanış efektini belirler. Dokunduğun stil önizlemede hemen oynar ve sonrasında uygulamanın her yerinde onunla devam eder. Kapalı seçersen her şey anında açılır.
 Merhaba
 Metal
 Mini player
@@ -380,6 +388,7 @@ Netlik
 New Age
 New Wave
 Noise
+Normal
 Norsk
 Notlar
 Nu Disco / Indie Dance
@@ -437,6 +446,7 @@ Silinsin mi?
 Ska
 Slap House
 Sohbet açılamadı · ad panoya kopyalandı
+Solma
 Sonraki
 Sonraki ›
 Sonuç bulunamadı
@@ -521,7 +531,9 @@ Videoyu aç
 Videoyu kapat (fotoğraf)
 Vocal
 Vokal
+Yakınlaşma
 Yalnızca müzikleri göster
+Yavaş
 Yayıncı (label)
 Yeni ad
 Yeni ad: 
