@@ -21,6 +21,7 @@ public final class SettingsView extends FrameLayout {
         void recreateUi();
         void refresh();
         void close();
+        void applyTemplate();
     }
 
     static final java.util.Set<String> OPEN = new java.util.HashSet<>();
@@ -94,11 +95,52 @@ public final class SettingsView extends FrameLayout {
         toggle(DemoView.RENAME, "Etiket kaydedince dosya adını güncelle", "rename_on_save", false,
                 "Etiketi kaydettiğinde dosya adı otomatik “Sanatçı - Şarkı” olarak güncellenir.", null);
         startGroup("Çalar");
+        templateCard();
         animCard();
         startGroup("Ses kesme");
         cutCard();
         startGroup("Hakkında");
         changelogCard();
+    }
+
+    private void templateCard() {
+        final List<String> all = Templates.list(a);
+        final String cur = Templates.selected(a);
+        TextView val = Theme.text(a, cur.isEmpty() ? "Kapalı" : cur, 13, Theme.ACCENT, true);
+        val.setSingleLine(true);
+        val.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        val.setMaxWidth(Theme.dp(150));
+        LinearLayout c = card(DemoView.VIZ, "Görselleştirici şablonları", val,
+                "Avee Player’ın .viz şablonlarını (.viz veya .viz.zip) uygulamaya ekleyip çalarda müzikle çalıştırır. Dosyayı buradan ya da dosya yöneticisinde dosyaya uzun basıp ekleyebilirsin. Seçtiğin şablon albüm kutusunda ve albüm resmine dokununca tam ekranda oynar. Şablonlar telefonda yavaş çalışabilir; pil harcar.");
+        c.removeViewAt(1);
+        LinearLayout.LayoutParams rl;
+        for (int i = -1; i < all.size(); i++) {
+            final String nm = i < 0 ? "" : all.get(i);
+            boolean on = nm.equals(cur);
+            LinearLayout row = new LinearLayout(a);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            TextView t = pill(i < 0 ? "Kapalı" : nm, on ? TEAL : Theme.SURFACE3, () -> { Templates.select(nm); host.applyTemplate(); host.refresh(); });
+            t.setSingleLine(true);
+            t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            row.addView(t, new LinearLayout.LayoutParams(0, Theme.dp(44), 1f));
+            if (i >= 0) {
+                TextView del = pill("Sil", 0xFFE5484D, () -> { Templates.remove(a, nm); host.applyTemplate(); host.refresh(); });
+                LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(Theme.dp(64), Theme.dp(44));
+                dl.leftMargin = Theme.dp(8);
+                row.addView(del, dl);
+            }
+            rl = new LinearLayout.LayoutParams(-1, -2);
+            rl.topMargin = Theme.dp(8);
+            c.addView(row, rl);
+        }
+        TextView add = pill("Şablon ekle (.viz)", TEAL, () -> {
+            Intent in = new Intent(Intent.ACTION_GET_CONTENT);
+            in.setType("*/*");
+            a.startActivityForResult(Intent.createChooser(in, "Avee Player şablonu"), 7702);
+        });
+        rl = new LinearLayout.LayoutParams(-1, Theme.dp(44));
+        rl.topMargin = Theme.dp(14);
+        c.addView(add, rl);
     }
 
     private String currentLangLabel() {

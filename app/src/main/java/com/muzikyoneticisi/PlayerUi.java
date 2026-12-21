@@ -47,6 +47,7 @@ public final class PlayerUi implements Player.Listener {
     // pop-up
     private final LinearLayout card;
     private final ImageView pCover;
+    private TemplateView tplView;
     private final TextView pTitle, pArtist, pInfo, pPos, pDur, pQueue;
     private final SeekBar seek;
     private final IconView pPlay;
@@ -246,6 +247,9 @@ public final class PlayerUi implements Player.Listener {
         coverBox.setBackground(Theme.rounded(Theme.SURFACE3, 16));
         coverBox.setClipToOutline(true);
         coverBox.addView(pCover, new FrameLayout.LayoutParams(-1, -1));
+        tplView = new TemplateView(a, false);
+        tplView.setVisibility(View.GONE);
+        coverBox.addView(tplView, new FrameLayout.LayoutParams(-1, -1));
         coverBox.setOnClickListener(v -> showPhoto());
         LongPress.on(coverBox, 380, this::coverMenu);
         top.addView(coverBox, new LinearLayout.LayoutParams(Theme.dp(84), Theme.dp(84)));
@@ -363,6 +367,7 @@ public final class PlayerUi implements Player.Listener {
 
         swCard.excl = new View[]{seekRow, wrap, eqScroll};
         h.post(this::applyPlayerTheme);
+        h.post(this::applyTemplate);
         swCard.cbUp = dy -> {
             if (dy < -Theme.dp(60)) collapseToStrip();
             else card.animate().translationY(0).setDuration(150).start();
@@ -629,9 +634,18 @@ public final class PlayerUi implements Player.Listener {
         }
     }
 
+    /** Seçili Avee şablonunu albüm kutusuna uygular (boşsa albüm resmi görünür). */
+    public void applyTemplate() {
+        String n = Templates.selected(act);
+        if (n.isEmpty()) { tplView.setVisibility(View.GONE); tplView.setTemplate(""); return; }
+        tplView.setVisibility(View.VISIBLE);
+        tplView.setTemplate(n);
+    }
+
     /** Tek dokunuş: albüm fotoğrafı büyük; büyük ekranda dokununca görselleştirici değişir. */
     private void showPhoto() {
-        if (curCover == null) { Utils.toast(act, "Bu şarkıda albüm resmi yok"); return; }
+        final String tn = Templates.selected(act);
+        if (curCover == null && tn.isEmpty()) { Utils.toast(act, "Bu şarkıda albüm resmi yok"); return; }
         android.app.Dialog d = new android.app.Dialog(act, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
         FrameLayout root = new FrameLayout(act);
         root.setBackgroundColor(Color.BLACK);
@@ -639,6 +653,12 @@ public final class PlayerUi implements Player.Listener {
         iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
         if (curCover != null) iv.setImageBitmap(curCover);
         root.addView(iv, new FrameLayout.LayoutParams(-1, -1));
+        if (!tn.isEmpty()) {
+            TemplateView big = new TemplateView(act, true);
+            root.addView(big, new FrameLayout.LayoutParams(-1, -1));
+            big.setTemplate(tn);
+            tplView.setVisibility(View.GONE);
+        }
         FrameLayout x = new FrameLayout(act);
         x.setBackground(Theme.rounded(0x99000000, 22));
         x.addView(new IconView(act, IconView.CLOSE, Color.WHITE), new FrameLayout.LayoutParams(Theme.dp(20), Theme.dp(20), Gravity.CENTER));
@@ -647,6 +667,7 @@ public final class PlayerUi implements Player.Listener {
         xp.topMargin = Theme.dp(36); xp.rightMargin = Theme.dp(14);
         root.addView(x, xp);
         root.setOnClickListener(v -> d.dismiss());
+        d.setOnDismissListener(di -> applyTemplate());
         d.setContentView(root);
         d.show();
     }
@@ -670,6 +691,13 @@ public final class PlayerUi implements Player.Listener {
         Sheet sh = new Sheet(act).title("Seçenekler");
         sh.item(IconView.SEARCH, "YouTube’da ara", this::searchYoutube);
         sh.item(IconView.GEAR, "Ayarlar", () -> host.openSettings());
+        sh.item(IconView.VOLUME, "Görselleştirici şablonu: " + (Templates.selected(act).isEmpty() ? "Kapalı" : Templates.selected(act)), () -> {
+            final java.util.List<String> all = Templates.list(act);
+            final java.util.List<String> labels = new java.util.ArrayList<>();
+            labels.add("Kapalı");
+            labels.addAll(all);
+            Sheet.choose(act, "Görselleştirici şablonu", labels, i -> { Templates.select(i == 0 ? "" : all.get(i - 1)); applyTemplate(); });
+        });
         sh.item(IconView.WAND, "Tam ekran çalar teması", () -> Sheet.choose(act, "Tam ekran çalar teması",
                 java.util.Arrays.asList("Klasik", "Yüzen kart", "Neon çerçeve", "Gün batımı", "Cam"), i -> {
                     Prefs.put("ptheme", String.valueOf(i));

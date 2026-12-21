@@ -787,6 +787,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             @Override public void refresh() { refreshSettingsInPlace(); }
             @Override public void recreateUi() { keepSettings(); recreate(); }
             @Override public void close() { closeSettings(); }
+            @Override public void applyTemplate() { if (playerUi != null) playerUi.applyTemplate(); }
         };
     }
 
@@ -1215,6 +1216,18 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         m.item(IconView.EDIT, "Yeniden adlandır", () -> rename(f));
         m.item(IconView.COPY, "Dosya adını kopyala", () -> Utils.copyName(this, f));
         if (audio) m.item(IconView.SEARCH, "YouTube’da ara", () -> Utils.youtubeSearch(this, f));
+        if (!dir && Templates.looksLikeTemplate(f)) m.item(IconView.WAND, "Görselleştirici şablonu olarak ekle", () -> {
+            Utils.toast(this, "Şablon ekleniyor…");
+            new Thread(() -> {
+                final String n = Templates.importFile(this, f);
+                runOnUiThread(() -> {
+                    if (n == null) { Utils.toastLong(this, "Bu dosya geçerli bir Avee Player şablonu değil."); return; }
+                    Templates.select(n);
+                    if (playerUi != null) playerUi.applyTemplate();
+                    Utils.toast(this, "Şablon eklendi: " + n);
+                });
+            }).start();
+        });
         if (audio) {
             m.item(IconView.STAR, Playlists.isFav(f.getAbsolutePath()) ? "Favorilerden çıkar" : "Favorilere ekle", () -> PlaylistView.toggleFav(this, f));
             m.item(IconView.LIST, "Çalma listesine ekle…", () -> PlaylistView.pickAndAdd(this, new ArrayList<>(one)));
@@ -1407,6 +1420,21 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         if (req == 7701 && res == RESULT_OK && data != null && data.getData() != null) {
             if (PhotoBg.save(this, data.getData())) refreshSettingsInPlace();
             else Utils.toastLong(this, "Fotoğraf okunamadı.");
+            return;
+        }
+        if (req == 7702 && res == RESULT_OK && data != null && data.getData() != null) {
+            final android.net.Uri u = data.getData();
+            Utils.toast(this, "Şablon ekleniyor…");
+            new Thread(() -> {
+                final String n = Templates.importUri(this, u);
+                runOnUiThread(() -> {
+                    if (n == null) { Utils.toastLong(this, "Bu dosya geçerli bir Avee Player şablonu değil."); return; }
+                    Templates.select(n);
+                    if (playerUi != null) playerUi.applyTemplate();
+                    Utils.toast(this, "Şablon eklendi: " + n);
+                    refreshSettingsInPlace();
+                });
+            }).start();
             return;
         }
         if (req == REQ_TAG && uiBuilt) {

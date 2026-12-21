@@ -6,7 +6,7 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Görselleştiriciler tamamen kaldırıldı (çalar, Ayarlar ve tam ekran fotoğraf ekranından).\n"
+            "Eski görselleştiriciler kaldırıldı. Yerine Avee Player şablonları (.viz) geldi: Ayarlar > Çalar > Görselleştirici şablonları’ndan ya da dosya yöneticisinde .viz/.zip dosyasına uzun basıp “Görselleştirici şablonu olarak ekle” ile eklenir; çalarda ve albüm resmine dokununca tam ekranda müzikle oynar. Resim, GIF, çubuklar, ayna, bulanıklık, hareket bulanıklığı, RGB kayması ve parçacıklar desteklenir; yazı katmanları çizilmez.\n"
           + "Geçiş animasyonları 5’ten 20’ye çıktı: Kayma, Solma, Yakınlaşma, Esnek, Dönerek, Zıplama, Büyüteç, Çevirme Y, Çevirme X, Kart, Düşme, Yaylanma, Süzülme, Patlama, Spiral, Sallanma, Perde, Açılma, Mıknatıs, Dalga. Önizleme her biri için ayrı oynar.\n"
           + "AMOLED siyah yalnızca Karanlık modda açılabilir.\n"
           + "Bass titreşimi (Ayarlar > Görünüm): bas vurdukça arka plan fotoğrafı sarsılıp yakınlaşır, uygulamadaki simgeler titrer. Şiddet Tema bölümünden ayarlanır.\n"
