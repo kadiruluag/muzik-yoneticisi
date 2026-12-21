@@ -633,6 +633,11 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             drawerPanel.addView(c);
         }
 
+        drawerHeader("Canlı Radyo");
+        drawerItem2(IconView.VOLUME, "Canlı Radyo", RadioPlayer.active() ? RadioPlayer.name() + " çalıyor" : "İnternet radyo kanalları", this::openRadio, null);
+        drawerHeader("Müzik");
+        drawerItem2(IconView.LIST, "Müzik kütüphanesi", "Şarkılar, albümler, sanatçılar, listeler", this::openLibrary, null);
+
         List<Storage.Place> places = Storage.places();
         if (!places.isEmpty()) {
             drawerHeader("Hızlı erişim");
@@ -672,10 +677,6 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             bmenus.add(() -> bookmarkMenu(p));
         }
         attachReorder(brow, bkeys, order -> Prefs.saveBookmarks(order), bmenus);
-        drawerHeader("Müzik");
-        drawerItem2(IconView.LIST, "Müzik kütüphanesi", "Şarkılar, albümler, sanatçılar, listeler", this::openLibrary, null);
-        drawerHeader("Canlı Radyo");
-        drawerItem2(IconView.VOLUME, "Canlı Radyo", RadioPlayer.active() ? RadioPlayer.name() + " çalıyor" : "İnternet radyo kanalları", this::openRadio, null);
         drawerHeader("Çalma listeleri");
         drawerItem2(IconView.STAR, "Favoriler", Playlists.count(Playlists.FAV) + " parça", () -> openPlaylists(Playlists.FAV), null);
         drawerItem2(IconView.LIST, "Çalma listelerim", (Playlists.names().size() - 1) + " liste", () -> openPlaylists(null), null);

@@ -10,7 +10,10 @@ import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
+import android.widget.BaseAdapter;
+import android.widget.ImageView;
+import android.widget.ListView;
+import android.view.ViewGroup;
 import android.widget.TextView;
 import java.io.File;
 import java.net.URLEncoder;
@@ -25,13 +28,13 @@ import org.json.JSONObject;
 public final class RadioView extends FrameLayout implements RadioPlayer.Listener {
     public interface Host { void close(); }
 
-    private static final class St { String name, url, info; }
+    private static final class St { String name, url, url2, info, icon; }
 
     private static final String[] HOSTS = {"all.api.radio-browser.info", "de1.api.radio-browser.info", "nl1.api.radio-browser.info", "at1.api.radio-browser.info"};
 
     private final Activity a;
     private final Host host;
-    private final LinearLayout list;
+    private final ListView list;
     private final EditText search;
     private final TextView status, nowName, nowSub;
     private final LinearLayout nowBar;
@@ -41,6 +44,9 @@ public final class RadioView extends FrameLayout implements RadioPlayer.Listener
     private int gen;
     private final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
     private List<St> cur = new ArrayList<>();
+    private final Adapter adapter = new Adapter();
+    private static final java.util.concurrent.ExecutorService ICO = java.util.concurrent.Executors.newFixedThreadPool(4);
+    private static final android.util.LruCache<String, android.graphics.Bitmap> MEM = new android.util.LruCache<>(150);
 
     public RadioView(Activity a, Host host) {
         super(a);
@@ -97,13 +103,15 @@ public final class RadioView extends FrameLayout implements RadioPlayer.Listener
         status.setPadding(Theme.dp(20), Theme.dp(4), Theme.dp(20), Theme.dp(4));
         col.addView(status, new LinearLayout.LayoutParams(-1, -2));
 
-        ScrollView sv = new ScrollView(a);
-        sv.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        list = new LinearLayout(a);
-        list.setOrientation(LinearLayout.VERTICAL);
-        list.setPadding(Theme.dp(16), Theme.dp(4), Theme.dp(16), Theme.dp(16));
-        sv.addView(list);
-        col.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
+        list = new ListView(a);
+        list.setDivider(null);
+        list.setSelector(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+        list.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        list.setClipToPadding(false);
+        list.setPadding(Theme.dp(12), Theme.dp(4), Theme.dp(12), Theme.dp(16));
+        list.setAdapter(adapter);
+        list.setOnItemClickListener((p, v, pos, id) -> { St s = cur.get(pos); RadioPlayer.play(a, s.name, s.url, s.url2); });
+        col.addView(list, new LinearLayout.LayoutParams(-1, 0, 1f));
 
         nowBar = new LinearLayout(a);
         nowBar.setGravity(Gravity.CENTER_VERTICAL);
@@ -170,42 +178,73 @@ public final class RadioView extends FrameLayout implements RadioPlayer.Listener
 
     private File cacheFile() { return new File(a.getFilesDir(), "radyo_" + country + "_" + Math.abs(query.hashCode()) + ".json"); }
 
+    private static String fetch(String u) throws java.io.IOException {
+        java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(u).openConnection();
+        c.setConnectTimeout(4000);
+        c.setReadTimeout(8000);
+        c.setRequestProperty("User-Agent", "MuzikYoneticisi/1.0");
+        if (c.getResponseCode() != 200) { c.disconnect(); throw new java.io.IOException("HTTP"); }
+        try (java.io.InputStream in = c.getInputStream()) {
+            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+            byte[] b = new byte[16384]; int n;
+            while ((n = in.read(b)) > 0) { bo.write(b, 0, n); if (bo.size() > 8 * 1024 * 1024) break; }
+            return bo.toString("UTF-8");
+        } finally { c.disconnect(); }
+    }
+
+    private static String readFile(File f) {
+        try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {
+            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+            byte[] b = new byte[16384]; int n;
+            while ((n = in.read(b)) > 0) bo.write(b, 0, n);
+            return bo.toString("UTF-8");
+        } catch (Throwable t) { return null; }
+    }
+
     private void load() {
         final int my = ++gen;
-        status.setText("Kanallar yükleniyor…");
         final String q = query;
         final int ct = country;
         final File cf = cacheFile();
-        new Thread(() -> {
-            String json = null;
-            for (String hst : HOSTS) {
-                try {
-                    String u = "https://" + hst + "/json/stations/search?hidebroken=true&lastcheckok=1&order=clickcount&reverse=true&limit=300"
-                            + (ct == 0 ? "&countrycode=TR" : "") + (q.isEmpty() ? "" : "&name=" + enc(q));
-                    json = new String(Online.getBytes(u, 6 * 1024 * 1024), "UTF-8");
-                    break;
-                } catch (Throwable ignored) { }
-            }
-            boolean cached = false;
-            if (json != null) { try (java.io.FileOutputStream o = new java.io.FileOutputStream(cf)) { o.write(json.getBytes("UTF-8")); } catch (Throwable ignored) { } }
-            else if (cf.exists()) {
-                try (java.io.FileInputStream in = new java.io.FileInputStream(cf)) {
-                    java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
-                    byte[] b = new byte[8192]; int n;
-                    while ((n = in.read(b)) > 0) bo.write(b, 0, n);
-                    json = bo.toString("UTF-8"); cached = true;
-                } catch (Throwable ignored) { }
-            }
-            final List<St> res = parse(json);
-            final boolean fromCache = cached, fail = json == null;
-            a.runOnUiThread(() -> {
-                if (my != gen) return;
-                cur = res;
-                status.setText(fail ? "Kanal listesi alınamadı. İnternet bağlantını kontrol et."
-                        : res.isEmpty() ? "Sonuç yok." : res.size() + " kanal" + (fromCache ? " (çevrimdışı kayıt)" : ""));
-                render();
-            });
-        }).start();
+        // 1) önbellek varsa hemen göster
+        final String cachedJson = cf.exists() ? readFile(cf) : null;
+        if (cachedJson != null) {
+            cur = parse(cachedJson);
+            status.setText(cur.size() + " kanal — güncelleniyor…");
+            adapter.notifyDataSetChanged();
+            list.setSelection(0);
+        } else {
+            cur = new ArrayList<>();
+            adapter.notifyDataSetChanged();
+            status.setText("Kanallar yükleniyor…");
+        }
+        // 2) tüm sunuculara aynı anda sor, ilk gelen kazanır
+        final java.util.concurrent.atomic.AtomicBoolean done = new java.util.concurrent.atomic.AtomicBoolean(false);
+        final java.util.concurrent.atomic.AtomicInteger fails = new java.util.concurrent.atomic.AtomicInteger(0);
+        final String path = "/json/stations/search?hidebroken=true&lastcheckok=1&order=clickcount&reverse=true&limit=250"
+                + (ct == 0 ? "&countrycode=TR" : "") + (q.isEmpty() ? "" : "&name=" + enc(q));
+        for (final String hst : HOSTS) {
+            new Thread(() -> {
+                String json = null;
+                try { json = fetch("https://" + hst + path); } catch (Throwable ignored) { }
+                if (json != null && done.compareAndSet(false, true)) {
+                    try (java.io.FileOutputStream o = new java.io.FileOutputStream(cf)) { o.write(json.getBytes("UTF-8")); } catch (Throwable ignored) { }
+                    final List<St> res = parse(json);
+                    a.runOnUiThread(() -> {
+                        if (my != gen) return;
+                        cur = res;
+                        status.setText(res.isEmpty() ? "Sonuç yok." : res.size() + " kanal");
+                        adapter.notifyDataSetChanged();
+                        if (cachedJson == null) list.setSelection(0);
+                    });
+                } else if (json == null && fails.incrementAndGet() == HOSTS.length && !done.get()) {
+                    a.runOnUiThread(() -> {
+                        if (my != gen) return;
+                        status.setText(cachedJson != null ? cur.size() + " kanal (çevrimdışı kayıt)" : "Kanal listesi alınamadı. İnternet bağlantını kontrol et.");
+                    });
+                }
+            }).start();
+        }
     }
 
     private static List<St> parse(String json) {
@@ -217,12 +256,14 @@ public final class RadioView extends FrameLayout implements RadioPlayer.Listener
             for (int i = 0; i < arr.length(); i++) {
                 JSONObject o = arr.getJSONObject(i);
                 String url = o.optString("url_resolved", "").trim();
-                if (url.isEmpty()) url = o.optString("url", "").trim();
+                String url2 = o.optString("url", "").trim();
+                if (url.isEmpty()) { url = url2; url2 = ""; }
                 String nm = o.optString("name", "").trim().replaceAll("\\s+", " ");
                 if (url.isEmpty() || nm.isEmpty() || !url.startsWith("http")) continue;
                 if (!seen.add(nm.toLowerCase())) continue;
                 St s = new St();
-                s.name = nm; s.url = url;
+                s.name = nm; s.url = url; s.url2 = url2.equals(url) ? "" : url2;
+                s.icon = o.optString("favicon", "").trim();
                 StringBuilder sb = new StringBuilder();
                 String tags = o.optString("tags", "");
                 if (!tags.isEmpty()) { String[] tg = tags.split(","); for (int k = 0; k < Math.min(3, tg.length); k++) { if (sb.length() > 0) sb.append(", "); sb.append(tg[k].trim()); } }
@@ -239,48 +280,110 @@ public final class RadioView extends FrameLayout implements RadioPlayer.Listener
 
     // ------------------------------------------------------------------ liste
 
-    private void render() {
-        list.removeAllViews();
-        LinearLayout g = new LinearLayout(a);
-        g.setOrientation(LinearLayout.VERTICAL);
-        g.setBackground(Theme.rounded(Theme.SURFACE, 26));
-        if (cur.isEmpty()) return;
-        list.addView(g, new LinearLayout.LayoutParams(-1, -2));
-        boolean first = true;
-        for (final St s : cur) {
-            if (!first) {
-                View d = new View(a);
-                d.setBackgroundColor(Theme.SURFACE3);
-                d.setAlpha(0.6f);
-                LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(-1, 1);
-                dl.leftMargin = Theme.dp(18);
-                g.addView(d, dl);
-            }
-            first = false;
-            boolean on = RadioPlayer.active() && s.url.equals(RadioPlayer.url());
-            LinearLayout row = new LinearLayout(a);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setMinimumHeight(Theme.dp(60));
-            row.setPadding(Theme.dp(18), Theme.dp(8), Theme.dp(14), Theme.dp(8));
-            row.setBackground(Theme.ripple(Theme.rounded(Color.TRANSPARENT, 0), 0));
-            row.addView(new IconView(a, on ? IconView.VOLUME : IconView.PLAY, on ? Theme.ACCENT : Theme.TEXT3), new LinearLayout.LayoutParams(Theme.dp(24), Theme.dp(24)));
-            LinearLayout tx = new LinearLayout(a);
-            tx.setOrientation(LinearLayout.VERTICAL);
-            TextView n = Theme.text(a, s.name, 16, on ? Theme.ACCENT : Theme.TEXT, on);
-            n.setSingleLine(true);
-            n.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            tx.addView(n);
-            if (!s.info.isEmpty()) {
-                TextView i = Theme.text(a, s.info, 12, Theme.TEXT3, false);
+    private void render() { adapter.notifyDataSetChanged(); }
+
+    private static String hash(String s) { return Integer.toHexString(s.hashCode()); }
+
+    private void loadIcon(final ImageView iv, final St s, final TextView ph) {
+        final String key = s.icon;
+        iv.setTag(key);
+        iv.setImageDrawable(null);
+        ph.setVisibility(VISIBLE);
+        if (key == null || !key.startsWith("http")) return;
+        android.graphics.Bitmap m = MEM.get(key);
+        if (m != null) { iv.setImageBitmap(m); ph.setVisibility(GONE); return; }
+        ICO.execute(() -> {
+            android.graphics.Bitmap bm = null;
+            File dir = new File(a.getFilesDir(), "radyo_ico");
+            dir.mkdirs();
+            File f = new File(dir, hash(key) + ".png");
+            File bad = new File(dir, hash(key) + ".bad");
+            if (bad.exists()) return;
+            try {
+                if (f.exists()) bm = android.graphics.BitmapFactory.decodeFile(f.getAbsolutePath());
+                if (bm == null) {
+                    java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(key).openConnection();
+                    c.setConnectTimeout(4000); c.setReadTimeout(6000);
+                    c.setRequestProperty("User-Agent", "MuzikYoneticisi/1.0");
+                    if (c.getResponseCode() == 200) {
+                        java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                        try (java.io.InputStream in = c.getInputStream()) {
+                            byte[] b = new byte[8192]; int n;
+                            while ((n = in.read(b)) > 0) { bo.write(b, 0, n); if (bo.size() > 400 * 1024) { bo.reset(); break; } }
+                        }
+                        byte[] d = bo.toByteArray();
+                        if (d.length > 0) {
+                            android.graphics.BitmapFactory.Options op = new android.graphics.BitmapFactory.Options();
+                            op.inJustDecodeBounds = true;
+                            android.graphics.BitmapFactory.decodeByteArray(d, 0, d.length, op);
+                            int sm = 1;
+                            while (op.outWidth / sm > 192) sm *= 2;
+                            op = new android.graphics.BitmapFactory.Options();
+                            op.inSampleSize = sm;
+                            bm = android.graphics.BitmapFactory.decodeByteArray(d, 0, d.length, op);
+                            if (bm != null) try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) { bm.compress(android.graphics.Bitmap.CompressFormat.PNG, 90, o); } catch (Throwable ignored) { }
+                        }
+                    }
+                    c.disconnect();
+                }
+            } catch (Throwable ignored) { }
+            if (bm == null) { try { bad.createNewFile(); } catch (Throwable ignored) { } return; }
+            final android.graphics.Bitmap fb = bm;
+            MEM.put(key, fb);
+            a.runOnUiThread(() -> { if (key.equals(iv.getTag())) { iv.setImageBitmap(fb); ph.setVisibility(GONE); } });
+        });
+    }
+
+    private final class Adapter extends BaseAdapter {
+        @Override public int getCount() { return cur.size(); }
+        @Override public Object getItem(int i) { return cur.get(i); }
+        @Override public long getItemId(int i) { return i; }
+
+        @Override public View getView(int pos, View cv, ViewGroup parent) {
+            LinearLayout row;
+            if (cv == null) {
+                row = new LinearLayout(a);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setPadding(Theme.dp(12), Theme.dp(7), Theme.dp(14), Theme.dp(7));
+                FrameLayout ib = new FrameLayout(a);
+                ib.setBackground(Theme.rounded(Theme.SURFACE3, 14));
+                ImageView iv = new ImageView(a);
+                iv.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+                iv.setPadding(Theme.dp(4), Theme.dp(4), Theme.dp(4), Theme.dp(4));
+                TextView ph = Theme.text(a, "", 18, Theme.ACCENT, true);
+                ph.setGravity(Gravity.CENTER);
+                ib.addView(ph, new FrameLayout.LayoutParams(-1, -1));
+                ib.addView(iv, new FrameLayout.LayoutParams(-1, -1));
+                row.addView(ib, new LinearLayout.LayoutParams(Theme.dp(52), Theme.dp(52)));
+                LinearLayout tx = new LinearLayout(a);
+                tx.setOrientation(LinearLayout.VERTICAL);
+                TextView n = Theme.text(a, "", 16, Theme.TEXT, false);
+                n.setSingleLine(true);
+                n.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                TextView i = Theme.text(a, "", 12, Theme.TEXT3, false);
                 i.setSingleLine(true);
                 i.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                tx.addView(n);
                 tx.addView(i);
-            }
-            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1f);
-            tl.leftMargin = Theme.dp(16);
-            row.addView(tx, tl);
-            row.setOnClickListener(v -> RadioPlayer.play(a, s.name, s.url));
-            g.addView(row);
+                LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1f);
+                tl.leftMargin = Theme.dp(14);
+                row.addView(tx, tl);
+                row.addView(new IconView(a, IconView.PLAY, Theme.TEXT3), new LinearLayout.LayoutParams(Theme.dp(22), Theme.dp(22)));
+                row.setTag(new Object[]{iv, ph, n, i});
+                row.setBackground(Theme.ripple(Theme.rounded(Color.TRANSPARENT, 0), 0));
+            } else row = (LinearLayout) cv;
+            Object[] hs = (Object[]) row.getTag();
+            ImageView iv = (ImageView) hs[0]; TextView ph = (TextView) hs[1], n = (TextView) hs[2], i = (TextView) hs[3];
+            St s = cur.get(pos);
+            boolean on = RadioPlayer.active() && s.url.equals(RadioPlayer.url());
+            n.setText(s.name);
+            n.setTextColor(on ? Theme.ACCENT : Theme.TEXT);
+            n.setTypeface(null, on ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+            i.setText(s.info);
+            i.setVisibility(s.info.isEmpty() ? GONE : VISIBLE);
+            ph.setText(s.name.isEmpty() ? "♪" : s.name.substring(0, 1).toUpperCase(new java.util.Locale("tr", "TR")));
+            loadIcon(iv, s, ph);
+            return row;
         }
     }
 }
