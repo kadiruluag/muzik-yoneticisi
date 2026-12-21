@@ -84,6 +84,7 @@ public final class SettingsView extends FrameLayout {
         photoCard();
         toggle(DemoView.VIZ, "Bass titreşimi", "bass_fx", false,
                 "Müzikte bas vurdukça arka plandaki fotoğraf sarsılıp yakınlaşır ve uygulamadaki simgeler titrer. Kendi fotoğrafını koyduysan etkisi en güzel görünür. Pil harcamasını artırır.", host::refresh);
+        guard = () -> Theme.light ? "AMOLED için önce Karanlık modu aç" : null;
         toggle(DemoView.THEME, "AMOLED siyah (koyu temada)", "amoled", false,
                 "Arka planı tam siyah yapar; OLED ekranlarda pil tasarrufu sağlar ve siyahlar derinleşir.", host::refresh);
         startGroup("Dosyalar");
@@ -233,10 +234,13 @@ public final class SettingsView extends FrameLayout {
     }
 
     private String[] lbl;
+    private java.util.function.Supplier<String> guard;
 
     private void toggle(int demo, String title, String key, boolean def, String desc, Runnable after) {
         final String[] labels = lbl;
         lbl = null;
+        final java.util.function.Supplier<String> gd = guard;
+        guard = null;
         LinearLayout sw = new LinearLayout(a);
         sw.setTag("sw");
         sw.setGravity(Gravity.CENTER_VERTICAL);
@@ -261,6 +265,8 @@ public final class SettingsView extends FrameLayout {
         paint.run();
         card(demo, title, sw, desc);
         sw.setOnClickListener(v -> {
+            String block = gd == null ? null : gd.get();
+            if (block != null && !Prefs.flag(key, def)) { Utils.toast(a, block); return; }
             Prefs.putFlag(key, !Prefs.flag(key, def));
             paint.run();
             if (after != null) after.run();

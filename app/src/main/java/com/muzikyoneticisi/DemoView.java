@@ -197,22 +197,29 @@ public class DemoView extends View {
         else if (t < 0.65f) { e = 1; ex = 0; }
         else if (t < 0.85f) { e = 1; ex = (t - 0.65f) / 0.2f; }
         else { e = 1; ex = 1; }
-        float d = e < 1 ? 1f - (float) Math.pow(1f - e, 3) : 1f;
-        if (style == 4 && e < 1) { float u = e - 1f; d = 1f + 2.4f * u * u * u + 1.4f * u * u; }
+        float[] sp = Anim.SPECS[Math.min(style, Anim.SPECS.length - 1)];
+        float d = e < 1 ? (sp == null ? e : Anim.interp((int) sp[8]).getInterpolation(e)) : 1f;
         float prog = d * (1f - ex);
         float cw = Theme.dp(120), ch = Theme.dp(78);
         float cx = w / 2f, cy = h / 2f;
-        float tx = 0, ty = 0, sc = 1, rot = 0, al = Math.min(1f, Math.max(0f, prog));
+        float tx = 0, ty = 0, sx = 1, sy = 1, rot = 0, al = Math.min(1f, Math.max(0f, prog));
         float inv = 1f - prog;
-        if (style == 0) { al = (t > 0.1f && t < 0.75f) ? 1f : 0f; }
-        else if (style == 1 || style == 4) ty = inv * Theme.dp(60);
-        else if (style == 3) { sc = 0.8f + 0.2f * prog; }
-        else if (style == 5) { sc = 0.85f + 0.15f * prog; rot = inv * 7f; }
-        if (style == 4) al = Math.min(1f, Math.max(0f, e * 2f)) * (1f - ex);
+        if (sp == null) { al = (t > 0.1f && t < 0.75f) ? 1f : 0f; }
+        else {
+            float d0 = Theme.dp(60);
+            ty = sp[0] < 0 ? -inv * d0 * 1.4f : inv * d0 * sp[0];
+            float sc = 1f + (sp[2] - 1f) * inv;
+            sx = sc * (1f + (sp[3] - 1f) * inv); sy = sc * (1f + (sp[4] - 1f) * inv);
+            rot = inv * sp[5];
+            if (sp[7] != 0f) sx *= Math.max(0.02f, (float) Math.cos(Math.toRadians(sp[7] * inv)));
+            if (sp[6] != 0f) sy *= Math.max(0.02f, (float) Math.cos(Math.toRadians(sp[6] * inv)));
+            al = Math.min(1f, Math.max(0f, e * (e < 1 ? 2f : 1f))) * (1f - ex);
+        }
+        float sc = 1;
         c.save();
         c.translate(cx + tx, cy + ty);
         c.rotate(rot);
-        c.scale(sc, sc);
+        c.scale(sx, sy);
         p.setStyle(Paint.Style.FILL);
         p.setColor((Theme.SURFACE & 0x00FFFFFF) | ((int) (255 * al) << 24));
         rf.set(-cw / 2, -ch / 2, cw / 2, ch / 2);
