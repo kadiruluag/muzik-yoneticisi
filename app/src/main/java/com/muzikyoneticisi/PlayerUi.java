@@ -209,7 +209,7 @@ public final class PlayerUi implements Player.Listener {
         favHolder.setBackground(Theme.rippleCircle(0));
         favIcon = new IconView(a, IconView.HEART, Theme.TEXT2);
         favHolder.addView(favIcon, new FrameLayout.LayoutParams(Theme.dp(22), Theme.dp(22), Gravity.CENTER));
-        favHolder.setOnClickListener(v -> { File cf = pl.current(); if (cf != null) { PlaylistView.toggleFav(act, cf); updateFav(); popHeart(); } });
+        favHolder.setOnClickListener(v -> { File cf = pl.current(); if (cf != null) { PlaylistView.toggleFavQuiet(act, cf); updateFav(); popHeart(); } });
         LongPress.on(favHolder, 400, () -> { File cf = pl.current(); if (cf != null) PlaylistView.pickAndAdd(act, java.util.Collections.singletonList(cf)); });
         srow.addView(favHolder, new LinearLayout.LayoutParams(Theme.dp(34), Theme.dp(32)));
         cShufHolder = new FrameLayout(a);
@@ -740,7 +740,7 @@ public final class PlayerUi implements Player.Listener {
         final IconView heart = new IconView(act, IconView.HEART, Theme.TEXT2);
         final IconView shuf = new IconView(act, IconView.SHUFFLE, Theme.TEXT2);
         final IconView rep = new IconView(act, IconView.REPEAT, Theme.TEXT2);
-        acts.addView(actCell(heart, () -> { File cf = pl.current(); if (cf != null) { PlaylistView.toggleFav(act, cf); updateFav(); } }), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
+        acts.addView(actCell(heart, () -> { File cf = pl.current(); if (cf != null) { boolean nf = PlaylistView.toggleFavQuiet(act, cf); updateFav(); HeartFx.pop(heart, nf); } }), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
         acts.addView(actCell(new IconView(act, IconView.INFO, Theme.TEXT2), () -> { d.dismiss(); File cf = pl.current(); if (cf != null) host.reveal(cf, true); }), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
         acts.addView(actCell(new IconView(act, IconView.LIST, Theme.TEXT2), () -> { d.dismiss(); host.openLibrary(); }), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
         acts.addView(actCell(new IconView(act, IconView.SEARCH, Theme.TEXT2), this::searchYoutube), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));

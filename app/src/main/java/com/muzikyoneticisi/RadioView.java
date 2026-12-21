@@ -42,6 +42,7 @@ public final class RadioView extends FrameLayout implements RadioPlayer.Listener
     private volatile boolean scanning;
     private Ctl cPrev, cPlay, cNext, cRec, cStop;
     private TextView cFav, cPlayLbl, cRecLbl;
+    private final Runnable this_load = () -> load();
     private final List<View> ctlViews = new ArrayList<>();
     private final LinearLayout nowBar;
     private final List<TextView> chips = new ArrayList<>();
@@ -197,7 +198,9 @@ public final class RadioView extends FrameLayout implements RadioPlayer.Listener
         cFav.setOnClickListener(v -> {
             String[] c = RadioPlayer.current();
             if (c == null) { c = new String[]{RadioPlayer.name(), RadioPlayer.url(), "", ""}; }
+            boolean was = isFav(c[1]);
             toggleFav(c);
+            HeartFx.pop(cFav, !was);
             onRadioChanged();
             if (country == 2) load();
         });
@@ -569,8 +572,13 @@ public final class RadioView extends FrameLayout implements RadioPlayer.Listener
             hb.setText(fav ? "♥" : "♡");
             hb.setTextColor(fav ? 0xFFFF2D55 : Theme.TEXT3);
             hb.setOnClickListener(v -> {
+                boolean was = isFav(s.url);
                 toggleFav(new String[]{s.name, s.url, s.url2 == null ? "" : s.url2, s.icon == null ? "" : s.icon});
-                if (country == 2) load(); else adapter.notifyDataSetChanged();
+                boolean nowFav = !was;
+                hb.setText(nowFav ? "♥" : "♡");
+                hb.setTextColor(nowFav ? 0xFFFF2D55 : Theme.TEXT3);
+                HeartFx.pop(hb, nowFav);
+                if (country == 2 && !nowFav) hb.postDelayed(this_load, 450);
                 onRadioChanged();
             });
             boolean on = RadioPlayer.active() && s.url.equals(RadioPlayer.url());

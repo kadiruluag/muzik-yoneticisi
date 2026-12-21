@@ -6,7 +6,9 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Şablon gösteriminde (albüm kutusu ve tam ekran) sağa/sola kaydırınca şablonlar arasında gezilir; en başta “Kapalı” da var.\n"
+            "Favoriye alma animasyonu (sıçrayan ve uçuşan kalpler) artık her yerde: çalar, tam ekran çalar, radyo listesi ve radyo çubuğu; menüden favoriye alınca ekranın ortasında kalp belirir.\n"
+          + "Sayfa geçişleri ekran kartıyla çiziliyor, daha akıcı; ayarlarda seçim yapınca liste başa dönmüyor.\n"
+          + "Şablon gösteriminde (albüm kutusu ve tam ekran) sağa/sola kaydırınca şablonlar arasında gezilir; en başta “Kapalı” da var.\n"
           + "Şablon seçimi artık tek parça bir liste: seçince ekran başa kaymaz, seçili şablon ✓ ile görünür, silerken onay sorar.\n"
           + "Etiketlerde “• Single •” gibi bozuk görünen karakterler (â€¢) düzeltildi. Durdur düğmesi kırmızı çerçeve yerine sade oldu.\n"
           + "Çalardaki albüm resmine dokununca tam ekran “Şimdi çalıyor” penceresi açılır: büyük kapak, ad/sanatçı/albüm, favori, bilgi, kütüphane, YouTube, karışık, tekrar, ilerleme çubuğu ve kontroller. Kapağa tekrar dokunursan fotoğraf büyür, uzun basarsan Şarkı dünyası açılır.\n"

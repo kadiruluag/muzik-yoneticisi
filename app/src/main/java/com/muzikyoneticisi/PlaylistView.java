@@ -440,8 +440,14 @@ public final class PlaylistView extends FrameLayout {
     }
 
     public static void toggleFav(Activity a, File f) {
+        if (toggleFavQuiet(a, f)) HeartFx.screen(a, true);
+    }
+
+    /** Animasyonsuz (çağıran kendi kalp animasyonunu oynatır). Favoriye alındıysa true döner. */
+    public static boolean toggleFavQuiet(Activity a, File f) {
         Playlists.init(a);
         boolean now = Playlists.toggleFav(f.getAbsolutePath());
         Utils.toast(a, now ? "Favorilere eklendi" : "Favorilerden çıkarıldı");
+        return now;
     }
 }

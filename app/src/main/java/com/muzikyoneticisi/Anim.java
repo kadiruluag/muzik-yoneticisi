@@ -96,8 +96,10 @@ public final class Anim {
         v.setScaleX(sp[2] * sp[3]); v.setScaleY(sp[2] * sp[4]);
         v.setRotation(from == LEFT || from == TOP ? -sp[5] : sp[5]);
         v.setRotationX(sp[6]); v.setRotationY(sp[7]);
+        v.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         v.animate().alpha(1f).scaleX(1f).scaleY(1f).translationX(0).translationY(0).rotation(0).rotationX(0).rotationY(0)
-                .setDuration(dur((long) sp[9])).setInterpolator(interp((int) sp[8])).start();
+                .setDuration(dur((long) sp[9])).setInterpolator(interp((int) sp[8]))
+                .withEndAction(() -> v.setLayerType(View.LAYER_TYPE_NONE, null)).start();
     }
 
     /** Görünüm dışarı çıkar; bitince end çalışır. */
@@ -120,6 +122,7 @@ public final class Anim {
         if (sp[7] != 0f) a.rotationY(sp[7] * 0.6f);
         if (sp[3] != 1f) a.scaleX(0.4f);
         if (sp[4] != 1f) a.scaleY(0.4f);
-        a.withEndAction(() -> { if (end != null) end.run(); }).start();
+        v.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+        a.withEndAction(() -> { v.setLayerType(View.LAYER_TYPE_NONE, null); if (end != null) end.run(); }).start();
     }
 }
