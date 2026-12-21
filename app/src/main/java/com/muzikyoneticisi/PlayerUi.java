@@ -268,7 +268,7 @@ public final class PlayerUi implements Player.Listener {
         tplView = new TemplateView(a, false);
         tplView.setVisibility(View.GONE);
         coverBox.addView(tplView, new FrameLayout.LayoutParams(-1, -1));
-        coverBox.setOnClickListener(v -> showPhoto());
+        coverBox.setOnClickListener(v -> showNowPlaying());
         LongPress.on(coverBox, 380, this::coverMenu);
         top.addView(coverBox, new LinearLayout.LayoutParams(Theme.dp(84), Theme.dp(84)));
         LinearLayout tc = new LinearLayout(a);
@@ -683,6 +683,159 @@ public final class PlayerUi implements Player.Listener {
         if (n.isEmpty()) { tplView.setVisibility(View.GONE); tplView.setTemplate(""); return; }
         tplView.setVisibility(View.VISIBLE);
         tplView.setTemplate(n);
+    }
+
+    /** Albüm resmine dokununca açılan tam ekran "Şimdi çalıyor" penceresi. */
+    public void showNowPlaying() {
+        if (!pl.hasTrack()) { Utils.toast(act, "Çalan şarkı yok"); return; }
+        final android.app.Dialog d = new android.app.Dialog(act, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        final Handler h = new Handler(Looper.getMainLooper());
+        LinearLayout root = new LinearLayout(act);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(Theme.BG);
+        root.setPadding(Theme.dp(18), Theme.dp(34), Theme.dp(18), Theme.dp(18));
+
+        FrameLayout top = new FrameLayout(act);
+        FrameLayout closeBtn = new FrameLayout(act);
+        closeBtn.setBackground(Theme.rippleCircle(0));
+        closeBtn.addView(new IconView(act, IconView.CHEVRON, Theme.TEXT), new FrameLayout.LayoutParams(Theme.dp(22), Theme.dp(22), Gravity.CENTER));
+        closeBtn.setRotation(90f);
+        closeBtn.setOnClickListener(v -> d.dismiss());
+        top.addView(closeBtn, new FrameLayout.LayoutParams(Theme.dp(44), Theme.dp(44), Gravity.START));
+        root.addView(top, new LinearLayout.LayoutParams(-1, Theme.dp(44)));
+
+        FrameLayout artBox = new FrameLayout(act);
+        artBox.setBackground(Theme.rounded(Theme.SURFACE3, 12));
+        artBox.setClipToOutline(true);
+        final ImageView art = new ImageView(act);
+        art.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        artBox.addView(art, new FrameLayout.LayoutParams(-1, -1));
+        String tn = Templates.selected(act);
+        TemplateView tv = null;
+        if (!tn.isEmpty()) { tv = new TemplateView(act, false); artBox.addView(tv, new FrameLayout.LayoutParams(-1, -1)); tv.setTemplate(tn); tplView.setVisibility(View.GONE); }
+        artBox.setOnClickListener(v -> showPhoto());
+        LongPress.on(artBox, 380, () -> { d.dismiss(); coverMenu(); });
+        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(-1, 0, 1f);
+        ap.topMargin = Theme.dp(8); ap.bottomMargin = Theme.dp(16); ap.gravity = Gravity.CENTER_HORIZONTAL;
+        root.addView(artBox, ap);
+        artBox.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, orr, ob) -> {
+            int side = Math.min(r - l, b - t);
+            android.view.ViewGroup.LayoutParams lp = v.getLayoutParams();
+            if (lp.width != side && side > 0 && (r - l) > side) { lp.width = side; v.post(() -> v.setLayoutParams(lp)); }
+        });
+
+        final TextView title = Theme.text(act, "", 22, Theme.TEXT, true);
+        title.setGravity(Gravity.CENTER); title.setSingleLine(true); title.setEllipsize(android.text.TextUtils.TruncateAt.MARQUEE); title.setSelected(true);
+        final TextView artist = Theme.text(act, "", 16, Theme.TEXT2, false);
+        artist.setGravity(Gravity.CENTER); artist.setSingleLine(true); artist.setEllipsize(android.text.TextUtils.TruncateAt.MARQUEE); artist.setSelected(true);
+        final TextView album = Theme.text(act, "", 14, Theme.TEXT3, false);
+        album.setGravity(Gravity.CENTER); album.setSingleLine(true); album.setEllipsize(android.text.TextUtils.TruncateAt.MARQUEE); album.setSelected(true);
+        root.addView(title, new LinearLayout.LayoutParams(-1, -2));
+        root.addView(artist, new LinearLayout.LayoutParams(-1, -2));
+        root.addView(album, new LinearLayout.LayoutParams(-1, -2));
+
+        // eylem sırası
+        LinearLayout acts = new LinearLayout(act);
+        acts.setGravity(Gravity.CENTER);
+        final IconView heart = new IconView(act, IconView.HEART, Theme.TEXT2);
+        final IconView shuf = new IconView(act, IconView.SHUFFLE, Theme.TEXT2);
+        final IconView rep = new IconView(act, IconView.REPEAT, Theme.TEXT2);
+        acts.addView(actCell(heart, () -> { File cf = pl.current(); if (cf != null) { PlaylistView.toggleFav(act, cf); updateFav(); } }), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
+        acts.addView(actCell(new IconView(act, IconView.INFO, Theme.TEXT2), () -> { d.dismiss(); File cf = pl.current(); if (cf != null) host.reveal(cf, true); }), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
+        acts.addView(actCell(new IconView(act, IconView.LIST, Theme.TEXT2), () -> { d.dismiss(); host.openLibrary(); }), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
+        acts.addView(actCell(new IconView(act, IconView.SEARCH, Theme.TEXT2), this::searchYoutube), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
+        acts.addView(actCell(shuf, () -> pl.toggleShuffle()), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
+        acts.addView(actCell(rep, () -> pl.cycleRepeat()), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
+        LinearLayout.LayoutParams acp = new LinearLayout.LayoutParams(-1, -2);
+        acp.topMargin = Theme.dp(10);
+        root.addView(acts, acp);
+
+        // ilerleme
+        LinearLayout seekRow = new LinearLayout(act);
+        seekRow.setGravity(Gravity.CENTER_VERTICAL);
+        final TextView tp = Theme.text(act, "0:00", 12, Theme.TEXT2, false);
+        final TextView td = Theme.text(act, "0:00", 12, Theme.TEXT2, false);
+        td.setGravity(Gravity.END);
+        final boolean[] drag = {false};
+        final SeekBar sb = new SeekBar(act);
+        sb.setMax(1000);
+        sb.setProgressTintList(ColorStateList.valueOf(Theme.ACCENT));
+        sb.setThumbTintList(ColorStateList.valueOf(Theme.ACCENT));
+        sb.setProgressBackgroundTintList(ColorStateList.valueOf(Theme.SURFACE3));
+        sb.setPadding(Theme.dp(14), 0, Theme.dp(14), 0);
+        sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar s2, int p, boolean u) { if (u && pl.dur() > 0) tp.setText(Utils.dur((long) pl.dur() * p / 1000)); }
+            @Override public void onStartTrackingTouch(SeekBar s2) { drag[0] = true; }
+            @Override public void onStopTrackingTouch(SeekBar s2) { drag[0] = false; if (pl.dur() > 0) pl.seekTo((int) ((long) pl.dur() * s2.getProgress() / 1000)); }
+        });
+        seekRow.addView(tp, new LinearLayout.LayoutParams(Theme.dp(42), -2));
+        seekRow.addView(sb, new LinearLayout.LayoutParams(0, Theme.dp(36), 1f));
+        seekRow.addView(td, new LinearLayout.LayoutParams(Theme.dp(42), -2));
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, -2);
+        sp.topMargin = Theme.dp(8);
+        root.addView(seekRow, sp);
+
+        // kontroller
+        LinearLayout ctl = new LinearLayout(act);
+        ctl.setGravity(Gravity.CENTER_VERTICAL);
+        final android.media.AudioManager am = (android.media.AudioManager) act.getSystemService(android.content.Context.AUDIO_SERVICE);
+        ctl.addView(btn(IconView.VOLUME, 48, 24, () -> {
+            if (am != null) am.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.ADJUST_SAME, android.media.AudioManager.FLAG_SHOW_UI);
+        }), new LinearLayout.LayoutParams(0, Theme.dp(56), 1f));
+        ctl.addView(btn(IconView.PREV, 56, 30, () -> pl.prev()), new LinearLayout.LayoutParams(0, Theme.dp(56), 1f));
+        FrameLayout big = new FrameLayout(act);
+        big.setBackground(Theme.rippleCircle(Theme.ACCENT));
+        final IconView bp = new IconView(act, IconView.PLAY, Color.WHITE);
+        big.addView(bp, new FrameLayout.LayoutParams(Theme.dp(34), Theme.dp(34), Gravity.CENTER));
+        big.setOnClickListener(v -> pl.toggle());
+        ctl.addView(big, new LinearLayout.LayoutParams(Theme.dp(72), Theme.dp(72)));
+        ctl.addView(btn(IconView.NEXT, 56, 30, () -> pl.next(false)), new LinearLayout.LayoutParams(0, Theme.dp(56), 1f));
+        ctl.addView(btn(IconView.STOP, 48, 22, () -> { d.dismiss(); pl.stop(); }), new LinearLayout.LayoutParams(0, Theme.dp(56), 1f));
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, -2);
+        cp.topMargin = Theme.dp(6);
+        root.addView(ctl, cp);
+
+        final Runnable fill = () -> {
+            File cf = pl.current();
+            title.setText(curTitle != null && !curTitle.isEmpty() ? curTitle : (cf != null ? cf.getName().replaceAll("\\.[^.]+$", "") : ""));
+            artist.setText(curArtist == null ? "" : curArtist);
+            artist.setVisibility(curArtist == null || curArtist.isEmpty() ? View.GONE : View.VISIBLE);
+            album.setText(curAlbum == null ? "" : curAlbum);
+            album.setVisibility(curAlbum == null || curAlbum.isEmpty() ? View.GONE : View.VISIBLE);
+            if (curCover != null) art.setImageBitmap(curCover); else art.setImageDrawable(new IconDrawable(IconView.NOTE, Theme.TEXT3));
+            boolean fv = cf != null && Playlists.isFav(cf.getAbsolutePath());
+            heart.set(fv ? IconView.HEART_FILL : IconView.HEART).tint(fv ? 0xFFFF1133 : Theme.TEXT2);
+            shuf.tint(pl.shuffle() ? Theme.ACCENT : Theme.TEXT2);
+            rep.tint(pl.repeat() != 0 ? Theme.ACCENT : Theme.TEXT2);
+            bp.set(pl.isPlaying() ? IconView.PAUSE : IconView.PLAY);
+        };
+        final Player.Listener ls = () -> h.post(fill);
+        pl.addListener(ls);
+        final Runnable tick = new Runnable() {
+            @Override public void run() {
+                if (!d.isShowing()) return;
+                int du = pl.dur();
+                if (!drag[0]) {
+                    sb.setProgress(du > 0 ? (int) ((long) pl.pos() * 1000 / du) : 0);
+                    tp.setText(Utils.dur(pl.pos()));
+                }
+                td.setText(Utils.dur(du));
+                h.postDelayed(this, 250);
+            }
+        };
+        fill.run();
+        tick.run();
+        d.setOnDismissListener(di -> { pl.removeListener(ls); h.removeCallbacksAndMessages(null); applyTemplate(); });
+        d.setContentView(root);
+        d.show();
+    }
+
+    private View actCell(IconView ic, Runnable r) {
+        FrameLayout f = new FrameLayout(act);
+        f.setBackground(Theme.rippleCircle(0));
+        f.addView(ic, new FrameLayout.LayoutParams(Theme.dp(24), Theme.dp(24), Gravity.CENTER));
+        f.setOnClickListener(v -> r.run());
+        return f;
     }
 
     /** Tek dokunuş: albüm fotoğrafı büyük; büyük ekranda dokununca görselleştirici değişir. */
