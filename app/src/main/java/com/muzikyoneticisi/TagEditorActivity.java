@@ -188,6 +188,7 @@ public class TagEditorActivity extends Activity {
         fTrack = field("Parça no", false, null);
         fDisc = field("Disk no", false, null);
         fGenre = field("Tür", false, genres);
+        fGenre.addAction("🌐 Diğer yerlere bak", () -> GenreLookup.show(this, fArtist.text(), fTitle.text(), g -> { fGenre.set(g); dirty = true; }), null);
         fLabel = field("Yayıncı (label)", false, null);
         fBpm = field("BPM", false, null);
         fKey = field("Anahtar (key)", false, null);
@@ -196,7 +197,7 @@ public class TagEditorActivity extends Activity {
         fCopy = field("Telif", false, null);
         fComment = field("Yorum", true, null);
         fComment.addAction("✨ Yapay zekâ yorumu", () -> AiComment.run(this, fTitle.text().trim(), fArtist.text().trim(),
-                fAlbum.text().trim(), fGenre.text().trim(), fDate.text().trim(), fLabel.text().trim(), fBpm.text().trim(),
+                fAlbum.text().trim(), fGenre.text().trim(), fDate.text().trim(), fLabel.text().trim(), fBpm.text().trim(), file == null ? "" : file.getName(),
                 c -> { fComment.set(c); dirty = true; }), () -> AiComment.askKey(this));
         fLyrics = field("Söz", true, null);
 

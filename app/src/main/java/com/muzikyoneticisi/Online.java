@@ -31,34 +31,56 @@ public final class Online {
     // ------------------------------------------------------------ HTTP
 
     public static byte[] getBytes(String url, int maxBytes) throws IOException {
-        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-        c.setConnectTimeout(12000);
-        c.setReadTimeout(20000);
-        c.setInstanceFollowRedirects(true);
-        c.setRequestProperty("User-Agent", UA);
-        c.setRequestProperty("Accept", "*/*");
-        int code = c.getResponseCode();
-        if (code >= 300 && code < 400) {
-            String loc = c.getHeaderField("Location");
-            c.disconnect();
-            if (loc != null) return getBytes(loc, maxBytes);
-        }
-        if (code != 200) {
-            c.disconnect();
-            throw new IOException("HTTP " + code);
-        }
-        try (InputStream in = c.getInputStream()) {
-            ByteArrayOutputStream o = new ByteArrayOutputStream();
-            byte[] buf = new byte[16384];
-            int n;
-            while ((n = in.read(buf)) > 0) {
-                o.write(buf, 0, n);
-                if (o.size() > maxBytes) throw new IOException("Dosya çok büyük");
+        IOException last = null;
+        for (int attempt = 0; attempt < 3; attempt++) {
+            try {
+                return getOnce(url, maxBytes);
+            } catch (IOException e) {
+                last = e;
+                String m = String.valueOf(e.getMessage());
+                if (m.contains("HTTP 404") || m.contains("HTTP 400") || m.contains("çok büyük")) break;
+                try { Thread.sleep(attempt == 0 ? 1200 : 2500); } catch (InterruptedException ie) { break; }
             }
-            return o.toByteArray();
-        } finally {
-            c.disconnect();
         }
+        throw last;
+    }
+
+    /** Yönlendirmeleri (http/https ve farklı sunucular arası) elle izler. */
+    private static byte[] getOnce(String url, int maxBytes) throws IOException {
+        String cur = url;
+        for (int hop = 0; hop < 8; hop++) {
+            HttpURLConnection c = (HttpURLConnection) new URL(cur).openConnection();
+            c.setConnectTimeout(15000);
+            c.setReadTimeout(25000);
+            c.setInstanceFollowRedirects(false);
+            c.setRequestProperty("User-Agent", UA);
+            c.setRequestProperty("Accept", "*/*");
+            int code = c.getResponseCode();
+            if (code >= 300 && code < 400) {
+                String loc = c.getHeaderField("Location");
+                c.disconnect();
+                if (loc == null) throw new IOException("HTTP " + code);
+                cur = new URL(new URL(cur), loc).toString();
+                continue;
+            }
+            if (code != 200) {
+                c.disconnect();
+                throw new IOException("HTTP " + code);
+            }
+            try (InputStream in = c.getInputStream()) {
+                ByteArrayOutputStream o = new ByteArrayOutputStream();
+                byte[] buf = new byte[16384];
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    o.write(buf, 0, n);
+                    if (o.size() > maxBytes) throw new IOException("Dosya çok büyük");
+                }
+                return o.toByteArray();
+            } finally {
+                c.disconnect();
+            }
+        }
+        throw new IOException("Çok fazla yönlendirme");
     }
 
     private static JSONObject getJson(String url) throws Exception {
@@ -276,12 +298,24 @@ public final class Online {
 
     /** Kapak resmini indirir; yüksek çözünürlük olmazsa küçüğüne düşer. */
     public static byte[] fetchCover(Result r) {
-        String[] urls;
-        if (r.source.equals("MusicBrainz") && r.coverUrl.contains("front-500")) {
-            urls = new String[]{r.coverUrl.replace("front-500", "front-1200"), r.coverUrl, r.thumbUrl};
+        java.util.List<String> urls = new java.util.ArrayList<>();
+        if (r.source.equals("MusicBrainz") && !r.id.isEmpty()) {
+            String base = "https://coverartarchive.org/release/" + r.id;
+            urls.add(base + "/front-1200");
+            urls.add(base + "/front-500");
+            urls.add(base + "/front");
+            try {
+                JSONObject j = getJson("https://musicbrainz.org/ws/2/release/" + r.id + "?fmt=json&inc=release-groups");
+                String rg = opt(j.optJSONObject("release-group"), "id");
+                if (!rg.isEmpty()) {
+                    urls.add("https://coverartarchive.org/release-group/" + rg + "/front-500");
+                    urls.add("https://coverartarchive.org/release-group/" + rg + "/front");
+                }
+            } catch (Exception ignored) { }
         } else {
-            urls = new String[]{r.coverUrl, r.thumbUrl};
+            urls.add(r.coverUrl);
         }
+        urls.add(r.thumbUrl);
         for (String u : urls) {
             if (u == null || u.isEmpty()) continue;
             try {
