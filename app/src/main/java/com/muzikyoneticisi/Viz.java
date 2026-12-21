@@ -20,7 +20,7 @@ public final class Viz {
     private static int session = -1;
 
     public static int style() {
-        try { return Math.max(0, Math.min(NAMES.length - 1, Integer.parseInt(Prefs.get("viz", "0")))); } catch (Exception e) { return 0; }
+        try { return Math.max(0, Math.min(NAMES.length - 1, Integer.parseInt(Prefs.get("viz", "1")))); } catch (Exception e) { return 0; }
     }
 
     public static void setStyle(int s) { Prefs.put("viz", "" + s); }

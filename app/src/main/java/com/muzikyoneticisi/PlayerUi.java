@@ -99,6 +99,7 @@ public final class PlayerUi implements Player.Listener {
         cCover.setScaleType(ImageView.ScaleType.CENTER_CROP);
         cCover.setBackground(Theme.rounded(Theme.SURFACE3, 10));
         cCover.setClipToOutline(true);
+        cCover.setOnClickListener(v -> showPopup());
         row.addView(cCover, new LinearLayout.LayoutParams(Theme.dp(42), Theme.dp(42)));
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -127,13 +128,12 @@ public final class PlayerUi implements Player.Listener {
         row.addView(playHolder, php);
         row.addView(btn(IconView.NEXT, 40, 20, () -> pl.next(false)), new LinearLayout.LayoutParams(Theme.dp(40), Theme.dp(40)));
         row.addView(btn(IconView.CLOSE, 36, 18, () -> pl.stop()), new LinearLayout.LayoutParams(Theme.dp(36), Theme.dp(40)));
-        row.setOnClickListener(v -> showPopup());
         compact.addView(row, new LinearLayout.LayoutParams(-1, -2));
         // şeritte doğrudan ilerletme: -10 sn · süre · çubuk · süre · +10 sn
         LinearLayout srow = new LinearLayout(a);
         srow.setGravity(Gravity.CENTER_VERTICAL);
         srow.setPadding(Theme.dp(8), 0, Theme.dp(8), Theme.dp(4));
-        srow.addView(smallSkip(IconView.SKIP_BACK, -10000), new LinearLayout.LayoutParams(Theme.dp(32), Theme.dp(32)));
+        srow.addView(smallSkip(IconView.REWIND, -10000), new LinearLayout.LayoutParams(Theme.dp(32), Theme.dp(32)));
         cPos = Theme.text(a, "0:00", 11, Theme.TEXT2, false);
         cPos.setGravity(Gravity.CENTER);
         srow.addView(cPos, new LinearLayout.LayoutParams(Theme.dp(36), -2));
@@ -157,7 +157,7 @@ public final class PlayerUi implements Player.Listener {
         cDur = Theme.text(a, "0:00", 11, Theme.TEXT2, false);
         cDur.setGravity(Gravity.CENTER);
         srow.addView(cDur, new LinearLayout.LayoutParams(Theme.dp(36), -2));
-        srow.addView(smallSkip(IconView.SKIP_FWD, 10000), new LinearLayout.LayoutParams(Theme.dp(32), Theme.dp(32)));
+        srow.addView(smallSkip(IconView.FORWARD, 10000), new LinearLayout.LayoutParams(Theme.dp(32), Theme.dp(32)));
         compact.addView(srow, new LinearLayout.LayoutParams(-1, -2));
 
         // ---------- pop-up ----------
@@ -841,8 +841,6 @@ public final class PlayerUi implements Player.Listener {
         FrameLayout f = new FrameLayout(act);
         f.setBackground(Theme.rippleCircle(0));
         f.addView(new IconView(act, icon, Theme.TEXT2), new FrameLayout.LayoutParams(Theme.dp(24), Theme.dp(24), Gravity.CENTER));
-        TextView t = Theme.text(act, "10", 7, Theme.TEXT2, true);
-        f.addView(t, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
         f.setOnClickListener(v -> pl.seekBy(deltaMs));
         f.setOnLongClickListener(v -> { pl.seekBy(deltaMs * 3); return true; });
         return f;
