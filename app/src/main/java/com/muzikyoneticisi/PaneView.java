@@ -333,6 +333,32 @@ public class PaneView extends LinearLayout {
 
     // ------------------------------------------------------------ liste
 
+    private String revealPath;
+    private String highlightPath;
+    private long highlightUntil;
+
+    /** Yeniden adlandırılan/taşınan dosyayı listede bulur, oraya kaydırır ve birkaç saniye vurgular. */
+    public void markReveal(File f) {
+        revealPath = f.getAbsolutePath();
+        tryReveal();
+    }
+
+    private void tryReveal() {
+        if (revealPath == null) return;
+        for (int i = 0; i < shown.size(); i++) {
+            if (shown.get(i).f.getAbsolutePath().equals(revealPath)) {
+                highlightPath = revealPath;
+                highlightUntil = android.os.SystemClock.uptimeMillis() + 3500;
+                final int idx = i;
+                list.post(() -> list.setSelectionFromTop(idx, Theme.dp(140)));
+                adapter.notifyDataSetChanged();
+                list.postDelayed(() -> adapter.notifyDataSetChanged(), 3600);
+                revealPath = null;
+                return;
+            }
+        }
+    }
+
     private void applyView(boolean restoreScroll) {
         shown.clear();
         for (Entry e : all) {
@@ -353,6 +379,7 @@ public class PaneView extends LinearLayout {
         } else if (restoreScroll) {
             list.setSelection(0);
         }
+        tryReveal();
         host.onSelectionChanged(this);
     }
 
@@ -584,7 +611,8 @@ public class PaneView extends LinearLayout {
                 File cur = Player.get(r.getContext()).current();
                 playing = cur != null && cur.getAbsolutePath().equals(path);
             }
-            r.setBackground(sel ? Theme.ripple(Theme.rounded(0x338B6CFF, 0), 0)
+            boolean flash = path.equals(highlightPath) && android.os.SystemClock.uptimeMillis() < highlightUntil;
+            r.setBackground(flash ? Theme.ripple(Theme.rounded((Theme.ACCENT & 0x00FFFFFF) | 0x66000000, 0), 0) : sel ? Theme.ripple(Theme.rounded(0x338B6CFF, 0), 0)
                     : (playing ? Theme.ripple(Theme.rounded(0x1A22D3EE, 0), 0) : Theme.ripple(Theme.rounded(Color.TRANSPARENT, 0), 0)));
             r.title.setText(e.name);
             r.title.setTextColor(playing ? Theme.ACCENT2 : Theme.TEXT);

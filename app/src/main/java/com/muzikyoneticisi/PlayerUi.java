@@ -61,6 +61,9 @@ public final class PlayerUi implements Player.Listener {
     private VSeek sSeek;
     private IconView sPlay;
     private boolean sDragging;
+    private FrameLayout sideHandle;
+    private boolean sideCollapsed;
+    private final Runnable autoHide = this::collapseSide;
     // albüm videosu
     private FrameLayout coverBox;
     private android.webkit.WebView vw;
@@ -329,6 +332,7 @@ public final class PlayerUi implements Player.Listener {
     private static final class Swipe extends LinearLayout {
         View[] excl = new View[0];
         SwipeCb cb, cbUp;
+        Runnable touch;
         private float x0, y0;
         private boolean drag, dragV, blocked;
         private final int slop;
@@ -347,6 +351,12 @@ public final class PlayerUi implements Player.Listener {
                         && e.getRawY() >= loc[1] && e.getRawY() <= loc[1] + v.getHeight()) return true;
             }
             return false;
+        }
+
+        @Override
+        public boolean dispatchTouchEvent(MotionEvent e) {
+            if (touch != null) touch.run();
+            return super.dispatchTouchEvent(e);
         }
 
         @Override
@@ -407,7 +417,7 @@ public final class PlayerUi implements Player.Listener {
         side = sw;
         side.setOrientation(LinearLayout.VERTICAL);
         side.setGravity(Gravity.CENTER_HORIZONTAL);
-        side.setPadding(Theme.dp(6), Theme.dp(8), Theme.dp(6), Theme.dp(8));
+        side.setPadding(Theme.dp(4), Theme.dp(6), Theme.dp(4), Theme.dp(6));
         side.setClickable(true);
         side.setVisibility(View.GONE);
         android.graphics.drawable.GradientDrawable bgd = new android.graphics.drawable.GradientDrawable(
@@ -417,24 +427,24 @@ public final class PlayerUi implements Player.Listener {
         side.setBackground(bgd);
         side.setElevation(Theme.dp(10));
 
-        side.addView(btn(IconView.UP, 34, 20, () -> dock(0)), new LinearLayout.LayoutParams(Theme.dp(34), Theme.dp(34)));
+        side.addView(btn(IconView.UP, 30, 18, () -> dock(0)), new LinearLayout.LayoutParams(Theme.dp(30), Theme.dp(30)));
         sCover = new ImageView(a);
         sCover.setScaleType(ImageView.ScaleType.CENTER_CROP);
         sCover.setBackground(Theme.rounded(Theme.SURFACE3, 14));
         sCover.setClipToOutline(true);
-        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(Theme.dp(60), Theme.dp(60));
-        cp.topMargin = Theme.dp(4);
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(Theme.dp(42), Theme.dp(42));
+        cp.topMargin = Theme.dp(2);
         side.addView(sCover, cp);
         sTitle = Theme.text(a, "", 10, Theme.TEXT, true);
         sTitle.setGravity(Gravity.CENTER);
         sTitle.setMaxLines(3);
         sTitle.setEllipsize(TextUtils.TruncateAt.END);
-        side.addView(sTitle, mt(6));
+
         sArtist = Theme.text(a, "", 9, Theme.ACCENT2, false);
         sArtist.setGravity(Gravity.CENTER);
         sArtist.setMaxLines(2);
         sArtist.setEllipsize(TextUtils.TruncateAt.END);
-        side.addView(sArtist, mt(2));
+
         sPos = Theme.text(a, "0:00", 10, Theme.TEXT2, false);
         side.addView(sPos, mt(6));
         sSeek = new VSeek(a);
@@ -443,27 +453,27 @@ public final class PlayerUi implements Player.Listener {
             @Override public void onStart() { sDragging = true; }
             @Override public void onStop(int p) { sDragging = false; if (pl.dur() > 0) pl.seekTo((int) ((long) pl.dur() * p / 1000)); }
         });
-        side.addView(sSeek, new LinearLayout.LayoutParams(Theme.dp(40), 0, 1f));
+        side.addView(sSeek, new LinearLayout.LayoutParams(Theme.dp(34), 0, 1f));
         sDur = Theme.text(a, "0:00", 10, Theme.TEXT2, false);
         side.addView(sDur, new LinearLayout.LayoutParams(-2, -2));
 
-        side.addView(btn(IconView.PREV, 36, 20, () -> pl.prev()), new LinearLayout.LayoutParams(Theme.dp(36), Theme.dp(36)));
-        side.addView(skip(IconView.SKIP_BACK, -10000), new LinearLayout.LayoutParams(Theme.dp(40), Theme.dp(40)));
+        side.addView(btn(IconView.PREV, 32, 18, () -> pl.prev()), new LinearLayout.LayoutParams(Theme.dp(32), Theme.dp(32)));
+        side.addView(skip(IconView.SKIP_BACK, -10000), new LinearLayout.LayoutParams(Theme.dp(36), Theme.dp(36)));
         FrameLayout big = new FrameLayout(a);
         big.setBackground(Theme.rippleCircle(Theme.ACCENT));
         sPlay = new IconView(a, IconView.PLAY, Color.WHITE);
         big.addView(sPlay, new FrameLayout.LayoutParams(Theme.dp(26), Theme.dp(26), Gravity.CENTER));
         big.setOnClickListener(v -> pl.toggle());
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(Theme.dp(54), Theme.dp(54));
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(Theme.dp(46), Theme.dp(46));
         bp.topMargin = Theme.dp(2); bp.bottomMargin = Theme.dp(2);
         side.addView(big, bp);
-        side.addView(skip(IconView.SKIP_FWD, 10000), new LinearLayout.LayoutParams(Theme.dp(40), Theme.dp(40)));
-        side.addView(btn(IconView.NEXT, 36, 20, () -> pl.next(false)), new LinearLayout.LayoutParams(Theme.dp(36), Theme.dp(36)));
+        side.addView(skip(IconView.SKIP_FWD, 10000), new LinearLayout.LayoutParams(Theme.dp(36), Theme.dp(36)));
+        side.addView(btn(IconView.NEXT, 32, 18, () -> pl.next(false)), new LinearLayout.LayoutParams(Theme.dp(32), Theme.dp(32)));
         FrameLayout stop = new FrameLayout(a);
         stop.setBackground(Theme.rippleCircle(0));
         stop.addView(new IconView(a, IconView.STOP, Theme.DANGER), new FrameLayout.LayoutParams(Theme.dp(20), Theme.dp(20), Gravity.CENTER));
         stop.setOnClickListener(v -> { hidePopup(); pl.stop(); });
-        side.addView(stop, new LinearLayout.LayoutParams(Theme.dp(36), Theme.dp(36)));
+        side.addView(stop, new LinearLayout.LayoutParams(Theme.dp(32), Theme.dp(32)));
 
         sw.excl = new View[]{sSeek};
         sw.cb = dx -> {
@@ -472,11 +482,19 @@ public final class PlayerUi implements Player.Listener {
             else if (mode == 2 && dx < -Theme.dp(70)) dock(1);
             else side.animate().translationX(0).setDuration(150).start();
         };
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Theme.dp(88), -1, Gravity.START);
-        lp.topMargin = Theme.dp(52);
-        lp.bottomMargin = Theme.dp(24);
-        lp.leftMargin = Theme.dp(6);
-        lp.rightMargin = Theme.dp(6);
+        sw.touch = this::scheduleAutoHide;
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Theme.dp(62),
+                (int) (a.getResources().getDisplayMetrics().heightPixels * 0.62f), Gravity.START | Gravity.CENTER_VERTICAL);
+        lp.leftMargin = Theme.dp(4);
+        lp.rightMargin = Theme.dp(4);
+        // otomatik gizlenince kenarda kalan küçük tutamak
+        sideHandle = new FrameLayout(a);
+        sideHandle.setBackground(Theme.rounded((Theme.ACCENT & 0x00FFFFFF) | 0xCC000000, 12));
+        sideHandle.addView(new IconView(a, IconView.CHEVRON, Color.WHITE), new FrameLayout.LayoutParams(Theme.dp(14), Theme.dp(14), Gravity.CENTER));
+        sideHandle.setVisibility(View.GONE);
+        sideHandle.setOnClickListener(v -> expandSide());
+        FrameLayout.LayoutParams hlp = new FrameLayout.LayoutParams(Theme.dp(18), Theme.dp(64), Gravity.START | Gravity.CENTER_VERTICAL);
+        popup.addView(sideHandle, hlp);
         popup.addView(side, lp);
     }
 
@@ -614,6 +632,7 @@ public final class PlayerUi implements Player.Listener {
         if (curCover != null) iv.setImageBitmap(curCover);
         root.addView(iv, new FrameLayout.LayoutParams(-1, -1));
         VizView big = new VizView(act);
+        big.setCover(curCover);
         big.setStyle(Math.max(1, Viz.style()));
         big.setVisibility(Viz.style() > 0 ? View.VISIBLE : View.GONE);
         root.addView(big, new FrameLayout.LayoutParams(-1, -1));
@@ -714,6 +733,30 @@ public final class PlayerUi implements Player.Listener {
                 .setInterpolator(new android.view.animation.OvershootInterpolator(1.1f)).start();
     }
 
+    private void scheduleAutoHide() {
+        h.removeCallbacks(autoHide);
+        if (mode != 0 && popupShown && !sideCollapsed) h.postDelayed(autoHide, 4000);
+    }
+
+    /** Dik çalar bir süre dokunulmazsa kenara çekilir, geriye küçük bir tutamak kalır. */
+    private void collapseSide() {
+        if (mode == 0 || !popupShown || sideCollapsed) return;
+        sideCollapsed = true;
+        float off = (mode == 1 ? -1 : 1) * (side.getWidth() + Theme.dp(16));
+        side.animate().translationX(off).setDuration(220).withEndAction(() -> {
+            if (sideCollapsed) { side.setVisibility(View.GONE); sideHandle.setVisibility(View.VISIBLE); }
+        }).start();
+    }
+
+    private void expandSide() {
+        if (mode == 0) return;
+        sideCollapsed = false;
+        sideHandle.setVisibility(View.GONE);
+        side.setVisibility(View.VISIBLE);
+        side.animate().translationX(0).setDuration(200).start();
+        scheduleAutoHide();
+    }
+
     /** 0 üstte, 1 solda, 2 sağda dik çalar. */
     private void dock(int m) {
         int old = mode;
@@ -722,6 +765,9 @@ public final class PlayerUi implements Player.Listener {
     }
 
     private void applyMode(int from) {
+        h.removeCallbacks(autoHide);
+        sideHandle.setVisibility(View.GONE);
+        sideCollapsed = false;
         if (mode == 0) {
             side.setVisibility(View.GONE);
             scrimView.setVisibility(View.VISIBLE);
@@ -736,12 +782,17 @@ public final class PlayerUi implements Player.Listener {
             card.setTranslationX(0);
             scrimView.setVisibility(View.GONE);   // yan çalar açıkken arkadaki uygulama kullanılabilir
             FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) side.getLayoutParams();
-            lp.gravity = mode == 1 ? Gravity.START : Gravity.END;
+            lp.gravity = (mode == 1 ? Gravity.START : Gravity.END) | Gravity.CENTER_VERTICAL;
             side.setLayoutParams(lp);
             side.setVisibility(View.VISIBLE);
             float startX = (mode == 1 ? -1 : 1) * Theme.dp(110);
             side.setTranslationX(startX);
             side.animate().translationX(0).setDuration(200).start();
+            FrameLayout.LayoutParams hl = (FrameLayout.LayoutParams) sideHandle.getLayoutParams();
+            hl.gravity = (mode == 1 ? Gravity.START : Gravity.END) | Gravity.CENTER_VERTICAL;
+            sideHandle.setLayoutParams(hl);
+            sideHandle.getChildAt(0).setRotation(mode == 1 ? 0f : 180f);
+            scheduleAutoHide();
         }
         refresh();
     }
@@ -868,6 +919,8 @@ public final class PlayerUi implements Player.Listener {
     public void hidePopup() {
         if (!popupShown) return;
         popupShown = false;
+        h.removeCallbacks(autoHide);
+        sideHandle.setVisibility(View.GONE);
         if (mode == 0) card.animate().translationY(-Theme.dp(60)).setDuration(160).start();
         popup.animate().alpha(0f).setDuration(160).withEndAction(() -> popup.setVisibility(View.GONE)).start();
         refresh();
@@ -913,6 +966,7 @@ public final class PlayerUi implements Player.Listener {
             curTitle = base;
             curArtist = "";
             curCover = null;
+            vizView.setCover(null);
             setTexts(base, "", Utils.ext(f.getName()).toUpperCase() + " · " + Utils.size(f.length()));
             cCover.setImageDrawable(null);
             pCover.setImageDrawable(null);
@@ -930,6 +984,7 @@ public final class PlayerUi implements Player.Listener {
                 setTexts(t, m.artist, info.toString());
                 Bitmap cb = m.cover;
                 curCover = cb;
+                vizView.setCover(cb);
                 if (cb != null) { cCover.setImageBitmap(cb); pCover.setImageBitmap(cb); sCover.setImageBitmap(cb); }
             });
         }

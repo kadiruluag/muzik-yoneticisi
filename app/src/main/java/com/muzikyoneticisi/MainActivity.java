@@ -410,7 +410,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         if (single) addSelAction(IconView.EDIT, "Yeniden adlandır", "Ad", () -> rename(sel.get(0)));
         // silme düğmesi düzenle düğmesinin hemen yanında
         if (inTrash) addSelAction(IconView.TRASH, "Kalıcı sil", "Sil", this::deleteSelected);
-        else addSelAction(IconView.TRASH, "Çöp kutusuna at", "Çöpe at", this::trashSelected);
+        else addSelAction(IconView.TRASH, "Sil", "Sil", this::trashSelected);
         if (anyMp3) addSelAction(IconView.TAG, "Etiket düzenle", "Etiket", this::tagAction);
         if (anyAudio) {
             addSelAction(IconView.PLAY, "Seçili müzikleri çal", "Çal", () -> {
@@ -858,6 +858,8 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
                 FileOps.scan(this, f, dst);
                 active().clearSelection();
                 reloadAll();
+                active().markReveal(dst);
+                Utils.toast(this, "Yeni ad: " + dst.getName());
             } else {
                 Utils.toast(this, "Yeniden adlandırılamadı");
             }

@@ -10,7 +10,7 @@ public final class Viz {
     private Viz() {}
 
     public static final int N = 40;
-    public static final String[] NAMES = {"Kapalı", "Çubuklar", "Ayna", "Daire", "Dalga", "Aurora"};
+    public static final String[] NAMES = {"Kapalı", "Çubuklar", "Hoparlör"};
 
     public static final float[] raw = new float[N];
     public static final float[] wave = new float[128];
