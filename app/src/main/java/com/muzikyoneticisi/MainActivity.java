@@ -560,8 +560,8 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         new Thread(() -> {
             int n = -1;
             try (android.database.Cursor c = getContentResolver().query(android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
-                    new String[]{android.provider.MediaStore.Audio.Media._ID}, android.provider.MediaStore.Audio.Media.IS_MUSIC + "!=0", null, null)) {
-                if (c != null) n = c.getCount();
+                    new String[]{android.provider.MediaStore.Audio.Media.DATA}, android.provider.MediaStore.Audio.Media.IS_MUSIC + "!=0", null, null)) {
+                if (c != null) { n = 0; while (c.moveToNext()) if (!Blacklist.blocked(c.getString(0))) n++; }
             } catch (Throwable ignored) { }
             final int fn = n;
             if (fn >= 0) musicCount = fn;
@@ -1475,6 +1475,19 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         if (req == 7701 && res == RESULT_OK && data != null && data.getData() != null) {
             if (PhotoBg.save(this, data.getData())) refreshSettingsInPlace();
             else Utils.toastLong(this, "Fotoğraf okunamadı.");
+            return;
+        }
+        if (req == 7703) {
+            if (res == RESULT_OK && data != null && data.getData() != null) {
+                String p = Blacklist.fromTree(data.getData());
+                if (p == null) Utils.toast(this, "Klasör okunamadı");
+                else {
+                    boolean ok = Blacklist.add(p);
+                    Utils.toast(this, ok ? "Karalisteye eklendi" : "Bu klasör zaten listede");
+                    musicCount = -1;
+                    if (settingsView != null) refreshSettingsInPlace();
+                }
+            }
             return;
         }
         if (req == 7702 && res == RESULT_OK && data != null && data.getData() != null) {

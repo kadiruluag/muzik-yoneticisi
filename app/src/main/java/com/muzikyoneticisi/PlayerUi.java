@@ -42,6 +42,7 @@ public final class PlayerUi implements Player.Listener {
     // şerit
     private final ImageView cCover;
     private final MarqueeText cTitle, cSub;
+    private LinearLayout bigCol;
     private final IconView cPlay;
     private final SeekBar cSeek;
     private final TextView cPos, cDur;
@@ -262,7 +263,10 @@ public final class PlayerUi implements Player.Listener {
         pTitle.setEllipsize(TextUtils.TruncateAt.END);
         pArtist = Theme.text(a, "", 14, Theme.ACCENT2, false);
         pArtist.setSingleLine(true);
-        pArtist.setEllipsize(TextUtils.TruncateAt.END);
+        pArtist.setEllipsize(TextUtils.TruncateAt.MARQUEE);
+        pArtist.setMarqueeRepeatLimit(-1);
+        pArtist.setHorizontallyScrolling(true);
+        pArtist.setSelected(true);
         pInfo = Theme.text(a, "", 11, Theme.TEXT3, false);
         pInfo.setSingleLine(true);
         pInfo.setEllipsize(TextUtils.TruncateAt.END);
@@ -316,7 +320,11 @@ public final class PlayerUi implements Player.Listener {
         pPlay = new IconView(a, IconView.PLAY, Color.WHITE);
         big.addView(pPlay, new FrameLayout.LayoutParams(Theme.dp(30), Theme.dp(30), Gravity.CENTER));
         big.setOnClickListener(v -> pl.toggle());
-        ctl.addView(big, lpm(Theme.dp(68), Theme.dp(68), 8));
+        bigCol = new LinearLayout(a);
+        bigCol.setOrientation(LinearLayout.VERTICAL);
+        bigCol.setGravity(Gravity.CENTER_HORIZONTAL);
+        bigCol.addView(big, new LinearLayout.LayoutParams(Theme.dp(68), Theme.dp(68)));
+        ctl.addView(bigCol, lpm(Theme.dp(68), -2, 8));
         ctl.addView(skip(IconView.SKIP_FWD, 10000), lpm(Theme.dp(52), Theme.dp(52), 4));
         ctl.addView(btn(IconView.NEXT, 52, 26, () -> pl.next(false)), new LinearLayout.LayoutParams(Theme.dp(52), Theme.dp(52)));
         LinearLayout.LayoutParams ctp = new LinearLayout.LayoutParams(-1, -2);
@@ -367,18 +375,19 @@ public final class PlayerUi implements Player.Listener {
         LinearLayout btnRow = new LinearLayout(act);
         btnRow.setGravity(Gravity.CENTER);
         TextView libBtn = new TextView(act);
-        libBtn.setText("Kütüphane");
+        libBtn.setText("Akıt Gelsin");
         libBtn.setTextColor(Color.WHITE);
         libBtn.setTextSize(14);
         libBtn.setTypeface(null, android.graphics.Typeface.BOLD);
         libBtn.setGravity(Gravity.CENTER);
         libBtn.setBackground(Theme.ripple(Theme.accentGradient(21), 21));
-        libBtn.setContentDescription("Müzik kütüphanesini aç");
+        libBtn.setContentDescription("Akıt Gelsin: müzik kütüphanesini aç");
         libBtn.setOnClickListener(v -> host.openLibrary());
-        LinearLayout.LayoutParams lbp = new LinearLayout.LayoutParams(Theme.dp(130), Theme.dp(42));
-        lbp.rightMargin = Theme.dp(10);
+        LinearLayout.LayoutParams lbp = new LinearLayout.LayoutParams(Theme.dp(170), Theme.dp(42));
         btnRow.addView(libBtn, lbp);
-        btnRow.addView(stop, new LinearLayout.LayoutParams(Theme.dp(96), Theme.dp(42)));
+        LinearLayout.LayoutParams stl = new LinearLayout.LayoutParams(Theme.dp(46), Theme.dp(26));
+        stl.topMargin = Theme.dp(2);
+        bigCol.addView(stop, stl);
         LinearLayout.LayoutParams brp = new LinearLayout.LayoutParams(-1, -2);
         brp.topMargin = Theme.dp(12);
         card.addView(btnRow, brp);

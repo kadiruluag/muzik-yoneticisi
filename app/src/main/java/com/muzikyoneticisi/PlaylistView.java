@@ -385,7 +385,7 @@ public final class PlaylistView extends FrameLayout {
                 if (c == null || c.getCount() == 0) { res.addView(Theme.text(a, "Sonuç yok", 13, Theme.TEXT3, false)); return; }
                 while (c.moveToNext()) {
                     final String path = c.getString(0);
-                    if (path == null) continue;
+                    if (path == null || Blacklist.blocked(path)) continue;
                     String t = c.getString(1), ar = c.getString(2);
                     LinearLayout row = new LinearLayout(a);
                     row.setGravity(Gravity.CENTER_VERTICAL);

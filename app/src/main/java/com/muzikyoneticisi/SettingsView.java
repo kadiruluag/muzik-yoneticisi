@@ -97,12 +97,50 @@ public final class SettingsView extends FrameLayout {
         startGroup("Çalar");
         toggle(DemoView.MUSIC_ONLY, "Radyo albüm resimlerini internetten çek", "radio_art", true,
                 "Canlı Radyo'da çalan şarkının adı yayından okunur ve albüm resmi internetten bulunup çalar ekranında ve bildirimde gösterilir. Kapalıyken kanalın kendi simgesi görünür.", null);
+        blacklistCard();
         templateCard();
         animCard();
         startGroup("Ses kesme");
         cutCard();
         startGroup("Hakkında");
         changelogCard();
+    }
+
+    private void blacklistCard() {
+        final List<String> bl = Blacklist.list();
+        TextView val = Theme.text(a, bl.isEmpty() ? "Yok" : bl.size() + " klasör", 13, Theme.ACCENT, true);
+        LinearLayout c = card(DemoView.HIDDEN, "Karaliste klasörleri", val,
+                "Eklediğin klasörlerdeki (alt klasörler dahil) müzikler müzik çalarda, kütüphanede ve liste aramasında hiç görünmez. Arama kayıtları, ses kayıtları, zil sesleri gibi klasörleri buraya ekleyebilirsin. Dosyalar silinmez, dosya yöneticisinde yine görünür.");
+        c.removeViewAt(1);
+        LinearLayout.LayoutParams rl;
+        for (final String p : bl) {
+            LinearLayout row = new LinearLayout(a);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            TextView t = Theme.text(a, p.replace(android.os.Environment.getExternalStorageDirectory().getAbsolutePath(), "Telefon"), 13, Theme.TEXT, false);
+            t.setSingleLine(true);
+            t.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+            row.addView(t, new LinearLayout.LayoutParams(0, Theme.dp(44), 1f));
+            TextView del = pill("Kaldır", 0xFFE5484D, () -> { Blacklist.remove(p); host.refresh(); });
+            LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(Theme.dp(78), Theme.dp(40));
+            dl.leftMargin = Theme.dp(8);
+            row.addView(del, dl);
+            rl = new LinearLayout.LayoutParams(-1, -2);
+            rl.topMargin = Theme.dp(6);
+            c.addView(row, rl);
+        }
+        for (final String p : Blacklist.suggestions()) {
+            TextView s = pill("＋ " + new java.io.File(p).getName() + " klasörünü ekle", Theme.SURFACE3, () -> { Blacklist.add(p); host.refresh(); });
+            rl = new LinearLayout.LayoutParams(-1, Theme.dp(40));
+            rl.topMargin = Theme.dp(8);
+            c.addView(s, rl);
+        }
+        TextView add = pill("Klasör seç ve karalisteye ekle", TEAL, () -> {
+            Intent in = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+            a.startActivityForResult(in, 7703);
+        });
+        rl = new LinearLayout.LayoutParams(-1, Theme.dp(44));
+        rl.topMargin = Theme.dp(12);
+        c.addView(add, rl);
     }
 
     private void templateCard() {

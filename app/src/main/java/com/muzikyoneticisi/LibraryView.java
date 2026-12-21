@@ -258,7 +258,7 @@ public final class LibraryView extends FrameLayout implements Player.Listener {
                     MediaStore.Audio.Media.IS_MUSIC + "!=0 AND " + MediaStore.Audio.Media.DURATION + ">10000", null, null)) {
                 while (c != null && c.moveToNext()) {
                     String p = c.getString(0);
-                    if (p == null || p.contains("/.")) continue;
+                    if (p == null || p.contains("/.") || Blacklist.blocked(p)) continue;
                     Song s = new Song();
                     s.f = new File(p);
                     s.title = nz(c.getString(1), s.f.getName());
