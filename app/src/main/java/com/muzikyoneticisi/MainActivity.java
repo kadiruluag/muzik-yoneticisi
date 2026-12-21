@@ -633,6 +633,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     public void onOpenFile(PaneView p, File f, List<File> same) {
         int kind = Utils.kindOf(f);
         if (kind == Utils.K_AUDIO) {
+            askNotifPermission();
             int idx = same.indexOf(f);
             Player.get(this).play(same, Math.max(0, idx));
             playerUi.showPopup();
@@ -643,6 +644,14 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             s.show();
         } else {
             openExternal(f);
+        }
+    }
+
+    /** Android 13+: bildirimde / kilit ekranında çalar kontrolü için izin. */
+    private void askNotifPermission() {
+        if (android.os.Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 77);
         }
     }
 

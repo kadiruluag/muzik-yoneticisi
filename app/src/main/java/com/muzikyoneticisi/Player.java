@@ -112,6 +112,9 @@ public final class Player {
         wantPlay = true;
         prepared = false;
         try {
+            ctx.startForegroundService(new Intent(ctx, PlayService.class));
+        } catch (Throwable ignored) { }
+        try {
             mp = new MediaPlayer();
             mp.setAudioAttributes(new AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_MEDIA)
