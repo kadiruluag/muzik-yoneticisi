@@ -705,8 +705,9 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     }
 
 
-    private void openSettings() {
+    @Override public void openSettings() {
         if (settingsView != null) return;
+        if (playerUi != null) playerUi.collapse();
         settingsView = new SettingsView(this, new SettingsView.Host() {
             @Override public void reload() { reloadAll(); }
             @Override public void recreateUi() { keepSettings(); recreate(); }

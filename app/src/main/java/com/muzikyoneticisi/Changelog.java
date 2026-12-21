@@ -6,7 +6,7 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.46 — Yeni görselleştiriciler, kalp",
-            "YouTube albüm videosu özelliği tamamen kaldırıldı. Bir müziğe uzun basınca menüde “YouTube’da ara” var. Albüm resmine uzun basınca çalan şarkı YouTube’da aranır; görselleştirici ve çalar teması menüsü ⋮ düğmesinde.\n"
+            "YouTube albüm videosu özelliği tamamen kaldırıldı. Bir müziğe uzun basınca menüde “YouTube’da ara” var. Çalardaki ⋮ (seçenekler) düğmesinde de “YouTube’da ara” ve “Ayarlar” kısayolu var; görselleştirici ve çalar teması da orada.\n"
           + "Görselleştiriciler baştan tasarlandı: Neon Çubuk, Ayna Dalga, Parçacık, Radar, Gökkuşağı Halka, Kalp Atışı ve Işık Tüneli. Telefon ses verisini vermezse otomatik yedek hareket devreye girer. Seçince efekt yakınlaşarak belirir.\n"
           + "Favori simgesi kalp oldu. Favoriye alınca içi kıpkırmızı dolar, sıçrar ve etrafa küçük kalpler uçar.\n"
           + "Tema ya da renk seçince Ayarlar’daki açık kart kapanmaz, özelleştirmeye kaldığın yerden devam edersin; seçtiğin örnek küçük bir animasyonla büyür.\n"
@@ -49,7 +49,7 @@ public final class Changelog {
             "Xplore tarzı çift panelli dosya yöneticisi: kaydırarak panel değiştir, sekmeler, yer imleri, arama, sıralama, çoklu seçim.\n"
           + "Kopyala, taşı, yeniden adlandır, toplu yeniden adlandır, ZIP, paylaş, çöp kutusu, kopya müzik bulucu.\n"
           + "MP3 ve FLAC etiket düzenleme: başlık, sanatçı, albüm, tür, yıl, parça, kapak, söz; internetten bilgi ve kapak bulma; Türkçe karakter onarma.\n"
-          + "Yerleşik müzik çalar: pop up / mini / tam ekran, ekolayzır, bas güçlendirme, sistem medya kontrolleri, YouTube albüm videosu.\n"
+          + "Yerleşik müzik çalar: pop up / mini / tam ekran, ekolayzır, bas güçlendirme, sistem medya kontrolleri.\n"
           + "Yalnızca müzikleri göster filtresi, gizli dosyalar, beyaz tema."},
     };
 }

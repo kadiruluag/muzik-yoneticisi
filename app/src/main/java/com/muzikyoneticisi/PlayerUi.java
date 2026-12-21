@@ -26,6 +26,7 @@ public final class PlayerUi implements Player.Listener {
         void trackChanged();
         void locate(File f);
         void reveal(File f, boolean navigate);
+        void openSettings();
     }
 
     private final Activity act;
@@ -250,7 +251,7 @@ public final class PlayerUi implements Player.Listener {
         vizView.setVisibility(View.GONE);
         coverBox.addView(vizView, new FrameLayout.LayoutParams(-1, -1));
         coverBox.setOnClickListener(v -> showPhoto());
-        LongPress.on(coverBox, 380, this::searchYoutube);
+        LongPress.on(coverBox, 380, this::coverMenu);
         top.addView(coverBox, new LinearLayout.LayoutParams(Theme.dp(84), Theme.dp(84)));
         LinearLayout tc = new LinearLayout(a);
         tc.setOrientation(LinearLayout.VERTICAL);
@@ -706,7 +707,9 @@ public final class PlayerUi implements Player.Listener {
 
     private void coverMenu() {
         if (!pl.hasTrack()) return;
-        Sheet sh = new Sheet(act).title("Görselleştirici ve tema");
+        Sheet sh = new Sheet(act).title("Seçenekler");
+        sh.item(IconView.SEARCH, "YouTube’da ara", this::searchYoutube);
+        sh.item(IconView.GEAR, "Ayarlar", () -> host.openSettings());
         sh.item(IconView.VOLUME, "Görselleştirici: " + Viz.NAMES[Viz.style()], () -> Sheet.choose(act, "Görselleştirici",
                 java.util.Arrays.asList(Viz.NAMES), this::setViz));
         sh.item(IconView.WAND, "Tam ekran çalar teması", () -> Sheet.choose(act, "Tam ekran çalar teması",
@@ -718,6 +721,8 @@ public final class PlayerUi implements Player.Listener {
     }
 
     /** Dinamik ada gibi: kart yukarı doğru büzülüp üstteki çalar şeridine dönüşür. */
+    public void collapse() { if (popupShown) collapseToStrip(); }
+
     private void collapseToStrip() {
         if (!popupShown) return;
         popupShown = false;
