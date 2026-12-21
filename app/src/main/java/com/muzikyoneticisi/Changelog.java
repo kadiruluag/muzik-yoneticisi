@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Geçiş animasyonları 5’ten 20’ye çıktı: Kayma, Solma, Yakınlaşma, Esnek, Dönerek, Zıplama, Büyüteç, Çevirme Y, Çevirme X, Kart, Düşme, Yaylanma, Süzülme, Patlama, Spiral, Sallanma, Perde, Açılma, Mıknatıs, Dalga. Önizleme her biri için ayrı oynar.\n"
+            "Görselleştirici ekranında sağa dokununca sonraki, sola dokununca önceki stil gelir; uzun basınca görselleştirici kapanır.\n"
+          + "Geçiş animasyonları 5’ten 20’ye çıktı: Kayma, Solma, Yakınlaşma, Esnek, Dönerek, Zıplama, Büyüteç, Çevirme Y, Çevirme X, Kart, Düşme, Yaylanma, Süzülme, Patlama, Spiral, Sallanma, Perde, Açılma, Mıknatıs, Dalga. Önizleme her biri için ayrı oynar.\n"
           + "AMOLED siyah yalnızca Karanlık modda açılabilir.\n"
           + "Bass titreşimi (Ayarlar > Görünüm): bas vurdukça arka plan fotoğrafı sarsılıp yakınlaşır, uygulamadaki simgeler titrer. Şiddet Tema bölümünden ayarlanır.\n"
           + "Görselleştirici motoru baştan yazıldı: 31 ana stil × 16 renk paleti × 4 düzen = 1984 farklı görünüm.\n"

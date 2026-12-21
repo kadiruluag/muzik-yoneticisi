@@ -667,7 +667,7 @@ public final class PlayerUi implements Player.Listener {
         big.setStyle(Math.max(1, Viz.style()));
         big.setVisibility(Viz.style() > 0 ? View.VISIBLE : View.GONE);
         root.addView(big, new FrameLayout.LayoutParams(-1, -1));
-        TextView hint = Theme.text(act, "Dokun: görselleştirici değiştir", 12, 0xB3FFFFFF, false);
+        TextView hint = Theme.text(act, "Sağa dokun: sonraki  ·  Sola dokun: önceki  ·  Uzun bas: kapat", 12, 0xB3FFFFFF, false);
         hint.setGravity(Gravity.CENTER);
         FrameLayout.LayoutParams hp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
         hp.bottomMargin = Theme.dp(30);
@@ -679,12 +679,41 @@ public final class PlayerUi implements Player.Listener {
         FrameLayout.LayoutParams xp = new FrameLayout.LayoutParams(Theme.dp(44), Theme.dp(44), Gravity.TOP | Gravity.END);
         xp.topMargin = Theme.dp(36); xp.rightMargin = Theme.dp(14);
         root.addView(x, xp);
-        root.setOnClickListener(v -> {
-            int st = (Viz.style() + 1) % Viz.NAMES.length;
-            setViz(st);
-            big.setStyle(Math.max(1, st));
-            big.setVisibility(st > 0 ? View.VISIBLE : View.GONE);
-            Utils.toast(act, Viz.NAMES[st]);
+        final int slop = android.view.ViewConfiguration.get(act).getScaledTouchSlop();
+        final float[] dn = new float[2];
+        final boolean[] lp = {false};
+        final Runnable offRun = () -> {
+            lp[0] = true;
+            root.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+            setViz(0);
+            big.setVisibility(View.GONE);
+            Utils.toast(act, "Görselleştirici kapalı");
+        };
+        root.setOnTouchListener((v, e) -> {
+            switch (e.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN:
+                    lp[0] = false; dn[0] = e.getX(); dn[1] = e.getY();
+                    v.postDelayed(offRun, 600);
+                    return true;
+                case android.view.MotionEvent.ACTION_MOVE:
+                    if (Math.abs(e.getX() - dn[0]) > slop * 2 || Math.abs(e.getY() - dn[1]) > slop * 2) v.removeCallbacks(offRun);
+                    return true;
+                case android.view.MotionEvent.ACTION_CANCEL:
+                    v.removeCallbacks(offRun);
+                    return true;
+                case android.view.MotionEvent.ACTION_UP: {
+                    v.removeCallbacks(offRun);
+                    if (lp[0] || Math.abs(e.getX() - dn[0]) > slop * 2 || Math.abs(e.getY() - dn[1]) > slop * 2) return true;
+                    int n = Viz.NAMES.length, cur = Viz.style();
+                    int st = e.getX() > v.getWidth() / 2f ? (cur >= n - 1 || cur == 0 ? 1 : cur + 1) : (cur <= 1 ? n - 1 : cur - 1);
+                    setViz(st);
+                    big.setStyle(st);
+                    big.setVisibility(View.VISIBLE);
+                    Utils.toast(act, Viz.NAMES[st]);
+                    return true;
+                }
+            }
+            return true;
         });
         d.setContentView(root);
         d.setOnDismissListener(di -> applyViz());
