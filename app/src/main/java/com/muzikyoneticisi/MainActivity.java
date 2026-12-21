@@ -126,6 +126,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
         super.onRequestPermissionsResult(code, perms, res);
+        if (code == 78) { Viz.retry(this); if (playerUi != null) playerUi.applyViz(); }
         if (hasAccess() && !uiBuilt) {
             if (permView != null) rootFrame.removeView(permView);
             buildUi();

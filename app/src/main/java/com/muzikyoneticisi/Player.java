@@ -121,6 +121,7 @@ public final class Player {
                     .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
             mp.setWakeMode(ctx, PowerManager.PARTIAL_WAKE_LOCK);
             Eq.attach(mp.getAudioSessionId());
+            Viz.attach(ctx, mp.getAudioSessionId());
             mp.setDataSource(queue.get(i).getAbsolutePath());
             mp.setOnPreparedListener(m -> {
                 prepared = true;
@@ -176,6 +177,7 @@ public final class Player {
     private void release() {
         if (mp != null) {
             Eq.detach();
+            Viz.detach();
             try { mp.release(); } catch (Exception ignored) { }
             mp = null;
         }

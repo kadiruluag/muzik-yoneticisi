@@ -66,6 +66,7 @@ public final class PlayerUi implements Player.Listener {
     private String vwKey = "";
     private android.graphics.Bitmap curCover;
     private EqPanel eqPanel;
+    private VizView vizView;
     private android.widget.ScrollView eqScroll;
     private String loadedPath = "";
     private String curTitle = "", curArtist = "";
@@ -182,6 +183,9 @@ public final class PlayerUi implements Player.Listener {
         coverBox.setBackground(Theme.rounded(Theme.SURFACE3, 16));
         coverBox.setClipToOutline(true);
         coverBox.addView(pCover, new FrameLayout.LayoutParams(-1, -1));
+        vizView = new VizView(a);
+        vizView.setVisibility(View.GONE);
+        coverBox.addView(vizView, new FrameLayout.LayoutParams(-1, -1));
         coverBox.setOnClickListener(v -> showPhoto());
         coverBox.setOnLongClickListener(v -> { toggleVideo(); return true; });
         top.addView(coverBox, new LinearLayout.LayoutParams(Theme.dp(84), Theme.dp(84)));
@@ -586,16 +590,57 @@ public final class PlayerUi implements Player.Listener {
         syncVideo();
     }
 
-    /** Tek dokunuş: albüm fotoğrafı büyük görünür. */
+    /** Albüm alanındaki görselleştirici stilini uygular (video açıkken gizlenir). */
+    public void applyViz() {
+        int st = Viz.style();
+        boolean videoShown = vw != null && vw.getVisibility() == View.VISIBLE;
+        vizView.setStyle(st);
+        vizView.setVisibility(st > 0 && !videoShown ? View.VISIBLE : View.GONE);
+    }
+
+    private void setViz(int st) {
+        Viz.setStyle(st);
+        if (st == 0) Viz.detach();
+        else if (!Viz.hasPermission(act)) act.requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, 78);
+        else Viz.retry(act);
+        applyViz();
+    }
+
+    /** Tek dokunuş: albüm fotoğrafı büyük; büyük ekranda dokununca görselleştirici değişir. */
     private void showPhoto() {
-        if (curCover == null) { Utils.toast(act, "Bu şarkıda albüm resmi yok"); return; }
+        if (curCover == null && Viz.style() == 0) { Utils.toast(act, "Bu şarkıda albüm resmi yok"); return; }
         android.app.Dialog d = new android.app.Dialog(act, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        FrameLayout root = new FrameLayout(act);
+        root.setBackgroundColor(Color.BLACK);
         ImageView iv = new ImageView(act);
-        iv.setBackgroundColor(Color.BLACK);
         iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        iv.setImageBitmap(curCover);
-        iv.setOnClickListener(v -> d.dismiss());
-        d.setContentView(iv);
+        if (curCover != null) iv.setImageBitmap(curCover);
+        root.addView(iv, new FrameLayout.LayoutParams(-1, -1));
+        VizView big = new VizView(act);
+        big.setStyle(Math.max(1, Viz.style()));
+        big.setVisibility(Viz.style() > 0 ? View.VISIBLE : View.GONE);
+        root.addView(big, new FrameLayout.LayoutParams(-1, -1));
+        TextView hint = Theme.text(act, "Dokun: görselleştirici değiştir", 12, 0xB3FFFFFF, false);
+        hint.setGravity(Gravity.CENTER);
+        FrameLayout.LayoutParams hp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
+        hp.bottomMargin = Theme.dp(30);
+        root.addView(hint, hp);
+        FrameLayout x = new FrameLayout(act);
+        x.setBackground(Theme.rounded(0x99000000, 22));
+        x.addView(new IconView(act, IconView.CLOSE, Color.WHITE), new FrameLayout.LayoutParams(Theme.dp(20), Theme.dp(20), Gravity.CENTER));
+        x.setOnClickListener(v -> d.dismiss());
+        FrameLayout.LayoutParams xp = new FrameLayout.LayoutParams(Theme.dp(44), Theme.dp(44), Gravity.TOP | Gravity.END);
+        xp.topMargin = Theme.dp(36); xp.rightMargin = Theme.dp(14);
+        root.addView(x, xp);
+        root.setOnClickListener(v -> {
+            int st = (Viz.style() + 1) % Viz.NAMES.length;
+            setViz(st);
+            big.setStyle(Math.max(1, st));
+            big.setVisibility(st > 0 ? View.VISIBLE : View.GONE);
+            Utils.toast(act, Viz.NAMES[st]);
+        });
+        d.setContentView(root);
+        d.setOnDismissListener(di -> applyViz());
         d.show();
     }
 
@@ -638,6 +683,8 @@ public final class PlayerUi implements Player.Listener {
                 syncVideo();
             });
         }
+        sh.item(IconView.VOLUME, "Görselleştirici: " + Viz.NAMES[Viz.style()], () -> Sheet.choose(act, "Görselleştirici",
+                java.util.Arrays.asList(Viz.NAMES), this::setViz));
         sh.item(IconView.WAND, "Çalar teması", () -> Sheet.choose(act, "Çalar teması",
                 java.util.Arrays.asList("Klasik", "Yüzen kart", "Neon çerçeve", "Gün batımı", "Cam"), i -> {
                     Prefs.put("ptheme", String.valueOf(i));
@@ -869,6 +916,7 @@ public final class PlayerUi implements Player.Listener {
             });
         }
         syncVideo();
+        applyViz();
     }
 
     private void setTexts(String title, String artist, String info) {
