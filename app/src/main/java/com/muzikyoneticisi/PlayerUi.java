@@ -909,7 +909,7 @@ public final class PlayerUi implements Player.Listener {
 
         if (!path.equals(loadedPath)) {
             loadedPath = path;
-            String base = Utils.baseName(f.getName());
+            String base = f.getName();
             curTitle = base;
             curArtist = "";
             curCover = null;
@@ -919,7 +919,7 @@ public final class PlayerUi implements Player.Listener {
             sCover.setImageDrawable(null);
             Thumbs.get().loadAudio(f, (m, b) -> {
                 if (!path.equals(loadedPath)) return;
-                String t = m.title.isEmpty() ? Utils.baseName(f.getName()) : m.title;
+                String t = m.title.isEmpty() ? f.getName() : m.title;
                 curTitle = t;
                 curArtist = m.artist;
                 StringBuilder info = new StringBuilder();

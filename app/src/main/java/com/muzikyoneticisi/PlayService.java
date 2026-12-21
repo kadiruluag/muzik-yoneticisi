@@ -82,7 +82,7 @@ public class PlayService extends Service implements Player.Listener {
         String path = f.getAbsolutePath();
         if (!path.equals(metaPath)) {
             metaPath = path;
-            title = Utils.baseName(f.getName());
+            title = f.getName();
             artist = "";
             album = "";
             cover = null;
