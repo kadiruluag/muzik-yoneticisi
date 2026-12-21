@@ -38,6 +38,8 @@ public final class RadioView extends FrameLayout implements RadioPlayer.Listener
     private final EditText search;
     private final TextView status, nowName, nowSub;
     private ImageView nowArt;
+    private TextView scanBtn;
+    private volatile boolean scanning;
     private Ctl cPrev, cPlay, cNext, cRec, cStop;
     private TextView cFav, cPlayLbl, cRecLbl;
     private final List<View> ctlViews = new ArrayList<>();
@@ -110,6 +112,15 @@ public final class RadioView extends FrameLayout implements RadioPlayer.Listener
             });
         }
         col.addView(cr, new LinearLayout.LayoutParams(-1, -2));
+
+        scanBtn = Theme.text(a, "Çalışmayanları tara ve sil", 13, Theme.ACCENT, true);
+        scanBtn.setGravity(Gravity.CENTER);
+        scanBtn.setPadding(Theme.dp(16), Theme.dp(9), Theme.dp(16), Theme.dp(9));
+        scanBtn.setBackground(Theme.rippleRound(Theme.SURFACE3, 16));
+        scanBtn.setOnClickListener(v -> scan());
+        LinearLayout.LayoutParams scp = new LinearLayout.LayoutParams(-2, -2);
+        scp.leftMargin = Theme.dp(16); scp.topMargin = Theme.dp(2); scp.bottomMargin = Theme.dp(2);
+        col.addView(scanBtn, scp);
 
         status = Theme.text(a, "", 13, Theme.TEXT3, false);
         status.setPadding(Theme.dp(20), Theme.dp(4), Theme.dp(20), Theme.dp(4));
@@ -252,8 +263,43 @@ public final class RadioView extends FrameLayout implements RadioPlayer.Listener
         if (ab != null) nowArt.setImageBitmap(ab); else nowArt.setImageDrawable(new IconDrawable(IconView.VOLUME, Theme.ACCENT));
         String note = RadioPlayer.takeNote();
         if (!note.isEmpty()) Utils.toast(a, note);
-        if (!RadioPlayer.error().isEmpty() && !RadioPlayer.active()) Utils.toast(a, RadioPlayer.error() + " — başka bir kanal dene");
+        if (!RadioPlayer.error().isEmpty() && !RadioPlayer.active()) Utils.toast(a, RadioPlayer.error() + " — listeden kaldırıldı");
+        if (country != 2) { List<St> ok = new ArrayList<>(); for (St x : cur) if (!RadioDead.is(x.url)) ok.add(x); if (ok.size() != cur.size()) { cur = ok; status.setText(cur.size() + " kanal"); } }
         render();
+    }
+
+    /** Listedeki kanalları sırayla dener; açılmayanları listeden siler ve bir daha göstermez. */
+    private void scan() {
+        if (scanning) { scanning = false; return; }
+        if (cur.isEmpty()) return;
+        if (!RadioDead.online(a)) { Utils.toast(a, "İnternet bağlantısı yok"); return; }
+        scanning = true;
+        scanBtn.setText("Taramayı durdur");
+        final List<St> todo = new ArrayList<>(cur);
+        final int total = todo.size();
+        final java.util.concurrent.atomic.AtomicInteger next = new java.util.concurrent.atomic.AtomicInteger(0);
+        final java.util.concurrent.atomic.AtomicInteger doneN = new java.util.concurrent.atomic.AtomicInteger(0);
+        final java.util.concurrent.atomic.AtomicInteger dead = new java.util.concurrent.atomic.AtomicInteger(0);
+        final int my = gen;
+        for (int w = 0; w < 6; w++) {
+            new Thread(() -> {
+                while (scanning) {
+                    int i = next.getAndIncrement();
+                    if (i >= total) break;
+                    final St s = todo.get(i);
+                    boolean ok = RadioDead.works(s.url);
+                    if (!ok && s.url2 != null && !s.url2.isEmpty()) ok = RadioDead.works(s.url2);
+                    if (!ok) { RadioDead.add(s.url); dead.incrementAndGet(); }
+                    final int dn = doneN.incrementAndGet();
+                    a.runOnUiThread(() -> {
+                        if (my == gen && country != 2 && RadioDead.is(s.url)) { cur.remove(s); adapter.notifyDataSetChanged(); }
+                        status.setText("Taranıyor " + dn + "/" + total + "  ·  " + dead.get() + " çalışmayan silindi");
+                        if (dn >= total) { scanning = false; }
+                        if (!scanning) { scanBtn.setText("Çalışmayanları tara ve sil"); if (dn >= total) status.setText(cur.size() + " kanal  ·  " + dead.get() + " çalışmayan silindi"); }
+                    });
+                }
+            }).start();
+        }
     }
 
     // ------------------------------------------------------------------ favoriler
@@ -400,7 +446,7 @@ public final class RadioView extends FrameLayout implements RadioPlayer.Listener
                 String url2 = o.optString("url", "").trim();
                 if (url.isEmpty()) { url = url2; url2 = ""; }
                 String nm = o.optString("name", "").trim().replaceAll("\\s+", " ");
-                if (url.isEmpty() || nm.isEmpty() || !url.startsWith("http")) continue;
+                if (url.isEmpty() || nm.isEmpty() || !url.startsWith("http") || RadioDead.is(url)) continue;
                 if (!seen.add(nm.toLowerCase())) continue;
                 St s = new St();
                 s.name = nm; s.url = url; s.url2 = url2.equals(url) ? "" : url2;

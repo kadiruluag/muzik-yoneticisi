@@ -216,9 +216,19 @@ public final class RadioPlayer {
         attempt(app, my, cand, 0);
     }
 
+    private static void markDead() {
+        try {
+            if (appCtx != null && RadioDead.online(appCtx)) {
+                for (String u : lastUrls) RadioDead.add(u);
+                String[] c = current();
+                if (c != null) RadioDead.add(c[1]);
+            }
+        } catch (Throwable ignored) { }
+    }
+
     private static void attempt(final Context app, final int my, final List<String> cand, final int idx) {
         if (my != token) return;
-        if (idx >= cand.size()) { error = "Yayın açılamadı"; stopInternal(true); return; }
+        if (idx >= cand.size()) { markDead(); error = "Yayın açılamadı"; stopInternal(true); return; }
         // adres çözümü (liste dosyaları) ağ gerektirir: arka planda
         new Thread(() -> {
             final String real = resolve(cand.get(idx));
@@ -251,7 +261,7 @@ public final class RadioPlayer {
                 mp = null; prepared = false;
                 try { cur.release(); } catch (Exception ignored) { }
                 if (idx + 1 < cand.size()) { attempt(app, my, cand, idx + 1); }
-                else { error = "Yayın açılamadı"; stopInternal(true); }
+                else { markDead(); error = "Yayın açılamadı"; stopInternal(true); }
                 return true;
             });
             m.setOnCompletionListener(x -> { if (mp == x) { error = "Yayın kesildi"; stopInternal(true); } });
@@ -262,12 +272,12 @@ public final class RadioPlayer {
                     mp = null;
                     try { m.release(); } catch (Exception ignored) { }
                     if (idx + 1 < cand.size()) attempt(app, my, cand, idx + 1);
-                    else { error = "Yayın açılamadı"; stopInternal(true); }
+                    else { markDead(); error = "Yayın açılamadı"; stopInternal(true); }
                 }
             }, 12000);
         } catch (Throwable t) {
             if (idx + 1 < cand.size()) attempt(app, my, cand, idx + 1);
-            else { error = "Yayın açılamadı"; stopInternal(true); }
+            else { markDead(); error = "Yayın açılamadı"; stopInternal(true); }
         }
         fire();
     }
