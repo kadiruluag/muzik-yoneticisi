@@ -107,11 +107,17 @@ public final class PlaylistView extends FrameLayout {
             row.setPadding(Theme.dp(18), Theme.dp(8), Theme.dp(14), Theme.dp(8));
             row.setBackground(Theme.ripple(Theme.rounded(Color.TRANSPARENT, 0), 0));
             boolean fav = Playlists.FAV.equals(n);
-            row.addView(new IconView(a, fav ? IconView.STAR : IconView.LIST, fav ? 0xFFFBBF24 : 0xFF62D2CF), new LinearLayout.LayoutParams(Theme.dp(26), Theme.dp(26)));
+            String ic = plIcon(n);
+            if (ic.isEmpty() || fav) row.addView(new IconView(a, fav ? IconView.STAR : IconView.LIST, plColor(n)), new LinearLayout.LayoutParams(Theme.dp(26), Theme.dp(26)));
+            else {
+                TextView em = Theme.text(a, ic, 20, plColor(n), false);
+                em.setGravity(Gravity.CENTER);
+                row.addView(em, new LinearLayout.LayoutParams(Theme.dp(26), Theme.dp(26)));
+            }
             LinearLayout tx = new LinearLayout(a);
             tx.setOrientation(LinearLayout.VERTICAL);
             tx.addView(Theme.text(a, n, 16, Theme.TEXT, false));
-            tx.addView(Theme.text(a, Playlists.count(n) + " parça", 12, Theme.TEXT3, false));
+            tx.addView(Theme.text(a, Playlists.count(n) + " parça" + (plDesc(n).isEmpty() ? "" : "  ·  " + plDesc(n)), 12, Theme.TEXT3, false));
             LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1f);
             tl.leftMargin = Theme.dp(16);
             row.addView(tx, tl);
@@ -121,7 +127,7 @@ public final class PlaylistView extends FrameLayout {
         }
         TextView add = pill("＋  Yeni çalma listesi", true);
         add.setOnClickListener(v -> Sheet.input(a, "Yeni çalma listesi", "Liste adı", "", "Oluştur", nm -> {
-            if (!Playlists.create(nm)) Utils.toast(a, "Bu ad boş ya da zaten var"); else { open = nm.trim(); render(); }
+            if (!Playlists.create(nm)) Utils.toast(a, "Bu ad boş ya da zaten var"); else { open = nm.trim(); render(); customize(open); }
         }));
         list.addView(add, new LinearLayout.LayoutParams(-1, -2));
         TextView hint = Theme.text(a, "Bir müziğe uzun basıp “Favorilere ekle” ya da “Çalma listesine ekle” de. Listenin içinde ▲▼ ile sırayı değiştirirsin; çalma listedeki sırayla gider.", 12, Theme.TEXT3, false);
@@ -148,7 +154,7 @@ public final class PlaylistView extends FrameLayout {
 
     private void renderList() {
         final String name = open;
-        title.setText(name);
+        title.setText((plIcon(name).isEmpty() ? "" : plIcon(name) + "  ") + name);
         final List<String> paths = Playlists.get(name);
         LinearLayout acts = new LinearLayout(a);
         TextView play = pill("▶  Çal", true), shuf = pill("⤮  Karışık", false), more = pill("⋮", false);
@@ -174,11 +180,18 @@ public final class PlaylistView extends FrameLayout {
             list.addView(Theme.text(a, "Liste boş. “Müzik ara ve ekle” ile ya da dosya listesinde bir müziğe uzun basıp ekleyebilirsin.", 13, Theme.TEXT3, false));
             return;
         }
+        TextView hint = Theme.text(a, "Sıralamak için bir şarkıya uzun basıp sürükle.", 12, Theme.TEXT3, false);
+        hint.setPadding(Theme.dp(6), 0, 0, Theme.dp(8));
+        list.addView(hint);
         LinearLayout g = group();
+        final List<View> trows = new ArrayList<>();
         for (int i = 0; i < paths.size(); i++) {
             if (i > 0) divider(g);
-            g.addView(trackRow(name, paths, i));
+            View tr = trackRow(name, paths, i);
+            trows.add(tr);
+            g.addView(tr);
         }
+        DragReorder.attach(trows, 1, (from, to) -> { Playlists.move(name, from, to); render(); });
     }
 
     private View trackRow(final String name, final List<String> paths, final int i) {
@@ -205,10 +218,6 @@ public final class PlaylistView extends FrameLayout {
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1f);
         tl.leftMargin = Theme.dp(6);
         row.addView(tx, tl);
-        row.addView(small(IconView.UP, () -> { Playlists.move(name, i, i - 1); render(); }, () -> { Playlists.move(name, i, 0); render(); }), new LinearLayout.LayoutParams(Theme.dp(38), Theme.dp(38)));
-        View down = small(IconView.UP, () -> { Playlists.move(name, i, i + 1); render(); }, () -> { Playlists.move(name, i, paths.size() - 1); render(); });
-        down.setRotation(180);
-        row.addView(down, new LinearLayout.LayoutParams(Theme.dp(38), Theme.dp(38)));
         row.addView(small(IconView.CLOSE, () -> { Playlists.removeAt(name, i); render(); }, null), new LinearLayout.LayoutParams(Theme.dp(38), Theme.dp(38)));
         row.setOnClickListener(v -> playFrom(paths, i, false));
         return row;
@@ -238,14 +247,77 @@ public final class PlaylistView extends FrameLayout {
         Utils.toast(a, shuffle ? "Karışık çalıyor" : "Liste çalıyor");
     }
 
+    private static final String[] COLNAMES = {"Turkuaz", "Mavi", "Mor", "Pembe", "Kırmızı", "Turuncu", "Sarı", "Yeşil"};
+    private static final int[] COLS = {0xFF62D2CF, 0xFF5B8DEF, 0xFFA66BFF, 0xFFFF6FAE, 0xFFE5484D, 0xFFFF9F43, 0xFFFBBF24, 0xFF4ADE80};
+    private static final String[] ICONS = {"♪", "★", "♥", "☀", "☾", "⚡", "☕", "✈", "⚽", "🎧", "🔥", "🎸", "🎉", "🚗", "🏋", "💤"};
+
+    static int plColor(String n) {
+        if (Playlists.FAV.equals(n)) return 0xFFFBBF24;
+        int i = Prefs.get("plc_" + n, "-1").isEmpty() ? -1 : Integer.parseInt(Prefs.get("plc_" + n, "-1"));
+        return i >= 0 && i < COLS.length ? COLS[i] : 0xFF62D2CF;
+    }
+    static String plIcon(String n) { return Playlists.FAV.equals(n) ? "★" : Prefs.get("pli_" + n, ""); }
+    static String plDesc(String n) { return Prefs.get("pld_" + n, ""); }
+    private static void moveMeta(String from, String to) {
+        for (String k : new String[]{"plc_", "pli_", "pld_"}) { String v = Prefs.get(k + from, ""); if (!v.isEmpty()) Prefs.put(k + to, v); Prefs.put(k + from, ""); }
+    }
+
+    private void customize(final String name) {
+        Sheet s = new Sheet(a).title("Özelleştir  ·  " + name);
+        s.item(IconView.EDIT, "Rengi seç", () -> Sheet.choose(a, "Liste rengi", java.util.Arrays.asList(COLNAMES), i -> { Prefs.put("plc_" + name, String.valueOf(i)); render(); }));
+        s.item(IconView.STAR, "Simge seç", () -> Sheet.choose(a, "Liste simgesi", java.util.Arrays.asList(ICONS), i -> { Prefs.put("pli_" + name, ICONS[i]); render(); }));
+        s.item(IconView.EDIT, "Açıklama yaz", () -> Sheet.input(a, "Açıklama", "Kısa açıklama", plDesc(name), "Kaydet", t -> { Prefs.put("pld_" + name, t.trim()); render(); }));
+        s.item(IconView.CLOSE, "Özelleştirmeyi sıfırla", () -> { Prefs.put("plc_" + name, ""); Prefs.put("pli_" + name, ""); Prefs.put("pld_" + name, ""); render(); });
+        s.show();
+    }
+
+    private void reorder(String name, List<String> l) {
+        List<String> cur = Playlists.get(name);
+        for (int i = 0; i < l.size(); i++) { int from = Playlists.get(name).indexOf(l.get(i)); if (from >= 0) Playlists.move(name, from, i); }
+        render();
+    }
+
     private void listMenu(final String name) {
         Sheet s = new Sheet(a).title(name);
         if (!Playlists.FAV.equals(name)) {
             s.item(IconView.EDIT, "Listeyi yeniden adlandır", () -> Sheet.input(a, "Yeni ad", "Liste adı", name, "Kaydet", nn -> {
-                if (Playlists.rename(name, nn)) { open = nn.trim(); render(); } else Utils.toast(a, "Bu ad boş ya da zaten var");
+                if (Playlists.rename(name, nn)) { moveMeta(name, nn.trim()); open = nn.trim(); render(); } else Utils.toast(a, "Bu ad boş ya da zaten var");
             }));
-            s.item(IconView.TRASH, "Listeyi sil", () -> Sheet.confirm(a, "Liste silinsin mi?", name + " silinir (müzik dosyaları silinmez).", "Sil", true, () -> { Playlists.delete(name); open = null; render(); }));
+            s.item(IconView.TRASH, "Listeyi sil", () -> Sheet.confirm(a, "Liste silinsin mi?", name + " silinir (müzik dosyaları silinmez).", "Sil", true, () -> { Playlists.delete(name); Prefs.put("plc_" + name, ""); Prefs.put("pli_" + name, ""); Prefs.put("pld_" + name, ""); open = null; render(); }));
         }
+        if (!Playlists.FAV.equals(name)) s.item(IconView.EDIT, "Özelleştir (renk, simge, açıklama)", () -> customize(name));
+        s.item(IconView.LIST, "Bu listeyi çoğalt", () -> {
+            String base = name + " kopyası", nn = base;
+            int k = 2;
+            while (!Playlists.create(nn)) { nn = base + " " + k++; if (k > 50) return; }
+            Playlists.add(nn, new ArrayList<>(Playlists.get(name)));
+            open = nn; render();
+            Utils.toast(a, "Kopya oluşturuldu");
+        });
+        s.item(IconView.PLAY, "Çalan kuyruğu bu listeye ekle", () -> {
+            List<String> q = new ArrayList<>();
+            for (File f : Player.get(a).queue()) q.add(f.getAbsolutePath());
+            int n = Playlists.add(name, q);
+            render();
+            Utils.toast(a, n + " şarkı eklendi");
+        });
+        s.item(IconView.UP, "Sırayı ters çevir", () -> {
+            List<String> l = new ArrayList<>(Playlists.get(name));
+            Collections.reverse(l);
+            reorder(name, l);
+        });
+        s.item(IconView.TRASH, "Bulunamayan dosyaları temizle", () -> {
+            List<String> l = new ArrayList<>(Playlists.get(name));
+            int removed = 0;
+            for (int i = l.size() - 1; i >= 0; i--) if (!new File(l.get(i)).exists()) { Playlists.removeAt(name, i); removed++; }
+            render();
+            Utils.toast(a, removed == 0 ? "Eksik dosya yok" : removed + " kayıt silindi");
+        });
+        s.item(IconView.SORT, "Sanatçıya / klasöre göre sırala", () -> {
+            List<String> l = new ArrayList<>(Playlists.get(name));
+            Collections.sort(l, (x, y) -> new File(x).getParentFile().getName().compareToIgnoreCase(new File(y).getParentFile().getName()));
+            reorder(name, l);
+        });
         s.item(IconView.SORT, "Ada göre sırala", () -> {
             List<String> l = Playlists.get(name);
             Collections.sort(l, (x, y) -> new File(x).getName().compareToIgnoreCase(new File(y).getName()));

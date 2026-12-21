@@ -141,6 +141,17 @@ public final class Player {
     public boolean hasTrack() { return index >= 0 && index < queue.size(); }
     public File current() { return hasTrack() ? queue.get(index) : null; }
     public List<File> queue() { return queue; }
+
+    /** Sıradaki listede bir şarkının yerini değiştirir; çalan şarkı kesilmez. */
+    public void moveInQueue(int from, int to) {
+        if (from < 0 || to < 0 || from >= queue.size() || to >= queue.size() || from == to) return;
+        File f = queue.remove(from);
+        queue.add(to, f);
+        if (index == from) index = to;
+        else if (from < index && to >= index) index--;
+        else if (from > index && to <= index) index++;
+        fire();
+    }
     public int index() { return index; }
     public boolean isPlaying() { try { return mp != null && prepared && mp.isPlaying(); } catch (Exception e) { return false; } }
     public boolean isPrepared() { return prepared; }

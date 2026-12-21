@@ -69,6 +69,7 @@ public final class LibraryView extends FrameLayout implements Player.Listener {
     private List<Song> detail;      // albüm/sanatçı içi
     private String detailTitle = "";
     private boolean loaded;
+    private int dragPos = -1;
     private final List<TextView> tabViews = new ArrayList<>();
     private final Adapter adapter = new Adapter();
     private final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
@@ -163,6 +164,63 @@ public final class LibraryView extends FrameLayout implements Player.Listener {
         lv.setPadding(Theme.dp(10), Theme.dp(4), Theme.dp(10), Theme.dp(20));
         lv.setAdapter(adapter);
         lv.setOnItemClickListener((p, v, pos, id) -> click(rows.get(pos)));
+        final int slopL = android.view.ViewConfiguration.get(a).getScaledTouchSlop();
+        final int[] dstate = {-1, 0};   // sürüklenecek konum, başlangıç y
+        final Runnable[] fireL = new Runnable[1];
+        lv.setOnTouchListener((v, e) -> {
+            if (tab != QUEUE || detail != null) return false;
+            switch (e.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN: {
+                    int p = lv.pointToPosition((int) e.getX(), (int) e.getY());
+                    dstate[0] = p; dstate[1] = (int) e.getY();
+                    dragPos = -1;
+                    if (fireL[0] != null) lv.removeCallbacks(fireL[0]);
+                    if (p >= 0) {
+                        fireL[0] = () -> {
+                            dragPos = dstate[0];
+                            lv.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                            lv.requestDisallowInterceptTouchEvent(true);
+                            adapter.notifyDataSetChanged();
+                        };
+                        lv.postDelayed(fireL[0], 380);
+                    }
+                    return false;
+                }
+                case android.view.MotionEvent.ACTION_MOVE: {
+                    if (dragPos < 0) {
+                        if (Math.abs(e.getY() - dstate[1]) > slopL * 2 && fireL[0] != null) lv.removeCallbacks(fireL[0]);
+                        return false;
+                    }
+                    int y = (int) e.getY();
+                    int tpos = lv.pointToPosition(lv.getWidth() / 2, Math.max(0, Math.min(lv.getHeight() - 1, y)));
+                    if (tpos >= 0 && tpos != dragPos && tpos < rows.size()) {
+                        pl.moveInQueue(dragPos, tpos);
+                        Row r = rows.remove(dragPos);
+                        rows.add(tpos, r);
+                        dragPos = tpos;
+                        lv.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+                        adapter.notifyDataSetChanged();
+                    }
+                    if (y < Theme.dp(70)) lv.scrollListBy(-Theme.dp(10));
+                    else if (y > lv.getHeight() - Theme.dp(70)) lv.scrollListBy(Theme.dp(10));
+                    return true;
+                }
+                case android.view.MotionEvent.ACTION_UP:
+                case android.view.MotionEvent.ACTION_CANCEL: {
+                    if (fireL[0] != null) lv.removeCallbacks(fireL[0]);
+                    if (dragPos < 0) return false;
+                    dragPos = -1;
+                    adapter.notifyDataSetChanged();
+                    android.view.MotionEvent cn = android.view.MotionEvent.obtain(e);
+                    cn.setAction(android.view.MotionEvent.ACTION_CANCEL);
+                    lv.onTouchEvent(cn);
+                    cn.recycle();
+                    rebuildRows();
+                    return true;
+                }
+            }
+            return false;
+        });
         lv.setOnItemLongClickListener((p, v, pos, id) -> { longClick(rows.get(pos)); return true; });
         colv.addView(lv, new LinearLayout.LayoutParams(-1, 0, 1f));
         addView(colv, new FrameLayout.LayoutParams(-1, -1));
@@ -338,7 +396,7 @@ public final class LibraryView extends FrameLayout implements Player.Listener {
                 if (s == null) { s = new Song(); s.f = f; s.title = f.getName(); s.artist = ""; s.album = ""; }
                 out.add(songRow(s));
             }
-            st = qf.isEmpty() ? "Kuyruk boş." : "Sırada " + qf.size() + " şarkı (şu an: " + (pl.index() + 1) + ")";
+            st = qf.isEmpty() ? "Kuyruk boş." : qf.size() + " şarkı  ·  sıralamak için uzun basıp sürükle";
         }
         rows = out;
         status.setText(st);
@@ -373,7 +431,7 @@ public final class LibraryView extends FrameLayout implements Player.Listener {
     }
 
     private void longClick(final Row r) {
-        if (r.kind != 0 || r.song == null) return;
+        if (r.kind != 0 || r.song == null || tab == QUEUE) return;
         final File f = r.song.f;
         Sheet sh = new Sheet(a).title(r.title);
         sh.item(IconView.PLAY, "Çal", () -> click(r));
@@ -427,6 +485,7 @@ public final class LibraryView extends FrameLayout implements Player.Listener {
             boolean now = r.kind == 0 && pl.current() != null && r.song != null && pl.current().equals(r.song.f);
             t1.setText(r.title);
             t1.setTextColor(now ? Theme.ACCENT : Theme.TEXT);
+            row.setBackground(pos == dragPos ? Theme.rounded(Theme.SURFACE3, 14) : Theme.ripple(Theme.rounded(Color.TRANSPARENT, 0), 0));
             t2.setText(r.sub == null ? "" : r.sub);
             t2.setVisibility(r.sub == null || r.sub.isEmpty() ? GONE : VISIBLE);
             rt.setText(r.kind == 0 ? (Playlists.isFav(r.song.f.getAbsolutePath()) ? "♥  " : "") + r.right : "›");

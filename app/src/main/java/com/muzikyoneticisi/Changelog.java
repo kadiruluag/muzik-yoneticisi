@@ -6,7 +6,9 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Şablonlar daha akıcı: görüntü GPU ile çiziliyor, kareler ekran yenilemesiyle eşleşiyor, renk filtreleri hafifletildi.\n"
+            "Çalma listeleri: renk, simge ve açıklama ile özelleştirme; listeyi çoğaltma, ters çevirme, klasöre göre sıralama, kuyruğu listeye ekleme, eksik dosyaları temizleme.\n"
+          + "Çalma listesinde ve kuyrukta şarkıya uzun basıp sürükleyerek sıralama (oklar kaldırıldı).\n"
+          + "Şablonlar daha akıcı: görüntü GPU ile çiziliyor, kareler ekran yenilemesiyle eşleşiyor, renk filtreleri hafifletildi.\n"
           + "Radyo: önceki / sonraki kanal, duraklat-başlat, durdur, kayıt (Müzik/Radyo Kayıtları), favoriler, çalan şarkı adı ve internetten albüm resmi (Ayarlar’dan açılıp kapanır); bildirimde de düğmeler.\n"
           + "Radyo: kanal simgeleri (uygulamada önbelleğe alınır), liste önbellekten anında açılır ve tüm sunuculara aynı anda sorulur; çalmayan kanallarda yedek adres, liste dosyası (.pls/.m3u) çözümü ve otomatik sıradaki adrese geçiş. Canlı Radyo menüde Hızlı erişimin üstünde.\n"
           + "Yeni: Müzik kütüphanesi. Çalar açılınca “Kütüphane” düğmesi ve sol menüden açılır: Şarkılar, Albümler, Sanatçılar, Çalma listeleri ve Kuyruk; ada, sanatçıya, albüme, süreye, eklenme tarihine ve boyuta göre sıralama, arama, albüm ya da sanatçıya girip çal / karışık çal, uzun basınca favori ve listeye ekleme.\n"
