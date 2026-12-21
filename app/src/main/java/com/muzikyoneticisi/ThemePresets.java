@@ -8,6 +8,11 @@ public final class ThemePresets {
 
     /** {ad, arka plan, açık mı(1/0)} */
     public static final Object[][] STYLES = {
+        // açık
+        {"Beyaz", 0xFFF4F5FA, 1}, {"Saf beyaz", 0xFFFFFFFF, 1}, {"Krem", 0xFFF8F3E8, 1}, {"Kâğıt", 0xFFF3EFE6, 1},
+        {"Nane", 0xFFEAF6F0, 1}, {"Gökyüzü", 0xFFEAF3FB, 1}, {"Lavanta", 0xFFF0ECFA, 1}, {"Şeftali", 0xFFFCEFE8, 1},
+        {"Gül kurusu", 0xFFFAEDF0, 1}, {"Limon", 0xFFFAF8E3, 1}, {"Gri sis", 0xFFE9EBEF, 1}, {"Kum", 0xFFF1E9DC, 1},
+        {"Okyanus köpüğü", 0xFFE4F2F2, 1}, {"Pamuk şeker", 0xFFFBEAF5, 1}, {"Çimen", 0xFFEDF5E4, 1}, {"Sedef", 0xFFF6F1F7, 1},
         // koyu
         {"Gece", 0xFF0D0E12, 0}, {"Kömür", 0xFF121212, 0}, {"AMOLED siyah", 0xFF000000, 0}, {"Grafit", 0xFF1B1D22, 0},
         {"Gece mavisi", 0xFF0B1220, 0}, {"Derin lacivert", 0xFF0A1030, 0}, {"Okyanus", 0xFF06222B, 0}, {"Orman", 0xFF0B1A12, 0},
@@ -15,11 +20,6 @@ public final class ThemePresets {
         {"Patlıcan", 0xFF1A0F1E, 0}, {"Kahve", 0xFF1C1410, 0}, {"Çikolata", 0xFF221611, 0}, {"Çelik", 0xFF171C24, 0},
         {"Slate", 0xFF1A2030, 0}, {"Kozmik", 0xFF0C0A1A, 0}, {"Siber", 0xFF08121A, 0}, {"Zümrüt", 0xFF08201A, 0},
         {"Gece yarısı", 0xFF050810, 0}, {"Duman", 0xFF22252B, 0}, {"Kızıl toprak", 0xFF1F110C, 0}, {"Buz mavisi", 0xFF0E1A22, 0},
-        // açık
-        {"Beyaz", 0xFFF4F5FA, 1}, {"Saf beyaz", 0xFFFFFFFF, 1}, {"Krem", 0xFFF8F3E8, 1}, {"Kâğıt", 0xFFF3EFE6, 1},
-        {"Nane", 0xFFEAF6F0, 1}, {"Gökyüzü", 0xFFEAF3FB, 1}, {"Lavanta", 0xFFF0ECFA, 1}, {"Şeftali", 0xFFFCEFE8, 1},
-        {"Gül kurusu", 0xFFFAEDF0, 1}, {"Limon", 0xFFFAF8E3, 1}, {"Gri sis", 0xFFE9EBEF, 1}, {"Kum", 0xFFF1E9DC, 1},
-        {"Okyanus köpüğü", 0xFFE4F2F2, 1}, {"Pamuk şeker", 0xFFFBEAF5, 1}, {"Çimen", 0xFFEDF5E4, 1}, {"Sedef", 0xFFF6F1F7, 1},
     };
 
     /** {ad, vurgu, ikinci vurgu} */
