@@ -74,6 +74,8 @@ public final class PlayerUi implements Player.Listener {
     private FrameLayout coverBox;
     private FrameLayout cBox;
     private IconView favIcon;
+    private FrameLayout cShufHolder, cRepHolder;
+    private TextView cRepBadge;
 
     /** Favoriye alınınca kalp büyüyüp sıçrar, etrafında küçük kalpler uçar. */
     private void popHeart() {
@@ -210,6 +212,19 @@ public final class PlayerUi implements Player.Listener {
         favHolder.setOnClickListener(v -> { File cf = pl.current(); if (cf != null) { PlaylistView.toggleFav(act, cf); updateFav(); popHeart(); } });
         LongPress.on(favHolder, 400, () -> { File cf = pl.current(); if (cf != null) PlaylistView.pickAndAdd(act, java.util.Collections.singletonList(cf)); });
         srow.addView(favHolder, new LinearLayout.LayoutParams(Theme.dp(34), Theme.dp(32)));
+        cShufHolder = new FrameLayout(a);
+        cShufHolder.addView(new IconView(a, IconView.SHUFFLE, Theme.TEXT2), new FrameLayout.LayoutParams(Theme.dp(20), Theme.dp(20), Gravity.CENTER));
+        cShufHolder.setContentDescription("Karışık çal");
+        cShufHolder.setOnClickListener(v -> pl.toggleShuffle());
+        srow.addView(cShufHolder, new LinearLayout.LayoutParams(Theme.dp(34), Theme.dp(32)));
+        cRepHolder = new FrameLayout(a);
+        cRepHolder.addView(new IconView(a, IconView.REPEAT, Theme.TEXT2), new FrameLayout.LayoutParams(Theme.dp(20), Theme.dp(20), Gravity.CENTER));
+        cRepBadge = Theme.text(a, "1", 8, Theme.ACCENT, true);
+        cRepBadge.setVisibility(View.GONE);
+        cRepHolder.addView(cRepBadge, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+        cRepHolder.setContentDescription("Tekrar");
+        cRepHolder.setOnClickListener(v -> pl.cycleRepeat());
+        srow.addView(cRepHolder, new LinearLayout.LayoutParams(Theme.dp(34), Theme.dp(32)));
         compact.addView(srow, new LinearLayout.LayoutParams(-1, -2));
         Swipe sc = (Swipe) compact;
         sc.excl = new View[]{srow};
@@ -998,6 +1013,9 @@ public final class PlayerUi implements Player.Listener {
         pPlay.set(playing ? IconView.PAUSE : IconView.PLAY);
         sPlay.set(playing ? IconView.PAUSE : IconView.PLAY);
         setChipOn(shuffleChip, pl.shuffle());
+        setChipOn(cShufHolder, pl.shuffle());
+        setChipOn(cRepHolder, pl.repeat() != 0);
+        cRepBadge.setVisibility(pl.repeat() == 2 ? View.VISIBLE : View.GONE);
         setChipOn(repeatChip, pl.repeat() != 0);
         repeatBadge.setVisibility(pl.repeat() == 2 ? View.VISIBLE : View.GONE);
         repeatChip.setContentDescription(new String[]{"Tekrar: kapalı", "Tekrar: liste", "Tekrar: tek şarkı"}[pl.repeat()]);
