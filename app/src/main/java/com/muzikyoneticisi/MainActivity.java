@@ -708,21 +708,44 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     @Override public void openSettings() {
         if (settingsView != null) return;
         if (playerUi != null) playerUi.collapse();
-        settingsView = new SettingsView(this, new SettingsView.Host() {
+        settingsView = new SettingsView(this, settingsHost());
+        rootFrame.addView(settingsView, new FrameLayout.LayoutParams(-1, -1));
+        Anim.enter(settingsView, Anim.RIGHT, Theme.dp(120));
+    }
+
+    private boolean themeDirty;
+
+    /** Temayı yeniden kurar ama Ayarlar ekranını kapatıp açmadan, olduğu yerde yeniler. */
+    private void refreshSettingsInPlace() {
+        if (settingsView == null) { keepSettings(); recreate(); return; }
+        themeDirty = true;
+        Theme.init(this);
+        Theme.styleWindow(this);
+        rootFrame.setBackground(Theme.pageBg(this));
+        int y = settingsView.scrollPos();
+        rootFrame.removeView(settingsView);
+        settingsView = new SettingsView(this, settingsHost());
+        rootFrame.addView(settingsView, new FrameLayout.LayoutParams(-1, -1));
+        settingsView.restoreScroll(y);
+    }
+
+    private SettingsView.Host settingsHost() {
+        return new SettingsView.Host() {
             @Override public void reload() { reloadAll(); }
+            @Override public void refresh() { refreshSettingsInPlace(); }
             @Override public void recreateUi() { keepSettings(); recreate(); }
             @Override public void applyViz() { if (playerUi != null) playerUi.applyViz(); }
             @Override public void close() { closeSettings(); }
-        });
-        rootFrame.addView(settingsView, new FrameLayout.LayoutParams(-1, -1));
-        Anim.enter(settingsView, Anim.RIGHT, Theme.dp(120));
+        };
     }
 
     private void closeSettings() {
         if (settingsView == null) return;
         final SettingsView sv = settingsView;
         settingsView = null;
-        Anim.exit(sv, Anim.RIGHT, Theme.dp(120), () -> rootFrame.removeView(sv));
+        final boolean dirty = themeDirty;
+        themeDirty = false;
+        Anim.exit(sv, Anim.RIGHT, Theme.dp(120), () -> { rootFrame.removeView(sv); if (dirty) recreate(); });
     }
 
     private static int drawerColor(int icon) {
@@ -1258,7 +1281,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
         if (req == 7701 && res == RESULT_OK && data != null && data.getData() != null) {
-            if (PhotoBg.save(this, data.getData())) { keepSettings(); recreate(); }
+            if (PhotoBg.save(this, data.getData())) refreshSettingsInPlace();
             else Utils.toastLong(this, "Fotoğraf okunamadı.");
             return;
         }

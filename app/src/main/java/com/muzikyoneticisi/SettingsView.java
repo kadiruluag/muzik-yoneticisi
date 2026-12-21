@@ -19,6 +19,7 @@ public final class SettingsView extends FrameLayout {
     public interface Host {
         void reload();
         void recreateUi();
+        void refresh();
         void applyViz();
         void close();
     }
@@ -78,9 +79,9 @@ public final class SettingsView extends FrameLayout {
         startGroup("Görünüm");
         themeCard();
         toggle(DemoView.THEME, "Beyaz tema", "light", false,
-                "Uygulamayı koyu temadan beyaz temaya çevirir. Gündüz açık havada okumayı kolaylaştırır. Hazır arka plan stili seçiliyse o sıfırlanır.", () -> { Prefs.put("style_idx", "-1"); host.recreateUi(); });
+                "Uygulamayı koyu temadan beyaz temaya çevirir. Gündüz açık havada okumayı kolaylaştırır. Hazır arka plan stili seçiliyse o sıfırlanır.", () -> { Prefs.put("style_idx", "-1"); host.refresh(); });
         toggle(DemoView.THEME, "AMOLED siyah (koyu temada)", "amoled", false,
-                "Arka planı tam siyah yapar; OLED ekranlarda pil tasarrufu sağlar ve siyahlar derinleşir.", host::recreateUi);
+                "Arka planı tam siyah yapar; OLED ekranlarda pil tasarrufu sağlar ve siyahlar derinleşir.", host::refresh);
         startGroup("Dosyalar");
         toggle(DemoView.MUSIC_ONLY, "Yalnızca müzikleri göster", "music_only", true,
                 "Açıkken klasörlerde sadece müzik dosyaları (mp3, flac, wav…) ve klasörler görünür; resim, belge gibi dosyalar gizlenir.", host::reload);
@@ -365,7 +366,7 @@ public final class SettingsView extends FrameLayout {
                 setI(key, idx);
                 if (kind == 1) setI("accent_hue", -1);
                 sw.animate().scaleX(1.3f).scaleY(1.3f).setDuration(110).withEndAction(() ->
-                        sw.animate().scaleX(1f).scaleY(1f).setDuration(110).withEndAction(host::recreateUi).start()).start();
+                        sw.animate().scaleX(1f).scaleY(1f).setDuration(110).withEndAction(host::refresh).start()).start();
             });
             LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(Theme.dp(62), -2);
             row.addView(cell, cl);
@@ -407,7 +408,7 @@ public final class SettingsView extends FrameLayout {
             @Override public void onStopTrackingTouch(android.widget.SeekBar s) {
                 setI(key, s.getProgress() + min);
                 PhotoBg.invalidate();
-                if (recreate) host.recreateUi();
+                if (recreate) host.refresh();
             }
         });
         body.addView(sb, new LinearLayout.LayoutParams(-1, Theme.dp(34)));
@@ -548,7 +549,7 @@ public final class SettingsView extends FrameLayout {
         body.addView(pill("Temayı sıfırla", Theme.SURFACE3, () -> {
             for (String k : new String[]{"style_idx", "accent_idx", "accent_hue", "ui_radius", "ui_font", "ui_density"}) Prefs.put(k, "-1");
             setI("ui_radius", 100); setI("ui_font", 100); setI("ui_density", 100);
-            host.recreateUi();
+            host.refresh();
         }), rl);
     }
 
@@ -568,11 +569,11 @@ public final class SettingsView extends FrameLayout {
         btns.addView(pick, new LinearLayout.LayoutParams(0, Theme.dp(44), 1f));
         if (PhotoBg.file(a).exists()) {
             boolean on = PhotoBg.enabled(a);
-            TextView sw = pill(on ? "Kapat" : "Aç", Theme.SURFACE3, () -> { Prefs.putFlag("bg_on", !PhotoBg.enabled(a)); PhotoBg.invalidate(); host.recreateUi(); });
+            TextView sw = pill(on ? "Kapat" : "Aç", Theme.SURFACE3, () -> { Prefs.putFlag("bg_on", !PhotoBg.enabled(a)); PhotoBg.invalidate(); host.refresh(); });
             LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(Theme.dp(80), Theme.dp(44));
             sl.leftMargin = Theme.dp(8);
             btns.addView(sw, sl);
-            TextView rm = pill("Sil", 0xFFE5484D, () -> { PhotoBg.remove(a); host.recreateUi(); });
+            TextView rm = pill("Sil", 0xFFE5484D, () -> { PhotoBg.remove(a); host.refresh(); });
             LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(Theme.dp(64), Theme.dp(44));
             ml.leftMargin = Theme.dp(8);
             btns.addView(rm, ml);
@@ -589,9 +590,9 @@ public final class SettingsView extends FrameLayout {
         slider(body, "Fotoğraf renk tonu filtresi", "bg_hue", 0, 360, 0, "°", true, "Fotoğrafın üstüne seçtiğin renkten yarı saydam bir filtre koyar; fotoğrafı temanın rengine uydurur.", "bg_hue");
         LinearLayout row = new LinearLayout(a);
         TextView gray = pill(Prefs.flag("bg_gray", false) ? "Siyah-beyaz: Açık" : "Siyah-beyaz: Kapalı", Prefs.flag("bg_gray", false) ? TEAL : Theme.SURFACE3,
-                () -> { Prefs.putFlag("bg_gray", !Prefs.flag("bg_gray", false)); PhotoBg.invalidate(); host.recreateUi(); });
+                () -> { Prefs.putFlag("bg_gray", !Prefs.flag("bg_gray", false)); PhotoBg.invalidate(); host.refresh(); });
         row.addView(gray, new LinearLayout.LayoutParams(0, Theme.dp(44), 1f));
-        TextView tintOff = pill("Filtreyi kaldır", Theme.SURFACE3, () -> { Prefs.put("bg_hue", "-1"); PhotoBg.invalidate(); host.recreateUi(); });
+        TextView tintOff = pill("Filtreyi kaldır", Theme.SURFACE3, () -> { Prefs.put("bg_hue", "-1"); PhotoBg.invalidate(); host.refresh(); });
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, Theme.dp(44), 1f);
         tl.leftMargin = Theme.dp(8);
         row.addView(tintOff, tl);

@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.48 — Şık Ayarlar, tür araması",
-            "Ayarlar yenilendi: büyük başlık, bölüm başlıkları (Genel, Görünüm, Dosyalar, Kişiselleştirme, Çalar, Ses kesme, Hakkında), renk geçişli simge karoları ve ince çerçeveli kartlar.\n"
+            "Tema, renk, fotoğraf ve AMOLED değişiklikleri Ayarlar ekranı kapanıp açılmadan olduğu yerde uygulanır; diğer ekranlar Ayarlar’dan çıkarken yenilenir.\n"
+          + "Ayarlar yenilendi: büyük başlık, bölüm başlıkları (Genel, Görünüm, Dosyalar, Kişiselleştirme, Çalar, Ses kesme, Hakkında), renk geçişli simge karoları ve ince çerçeveli kartlar.\n"
           + "Tür bulma penceresinde Traxsource ve MusicBrainz “ulaşılamadı” veriyordu: tarayıcı başlıkları, yeniden deneme ve MusicBrainz için doğru kimlik eklendi, özel karakterli şarkı adları artık hata vermiyor. Hâlâ ulaşılamazsa nedeni (HTTP kodu) yanında yazar.\n"
           + "Güncelleme: Android, üzerine kurulumda uygulamayı zorla kapatır. Artık çalan liste ve konum her birkaç saniyede kaydedilir; güncelleme biter bitmez müzik kaldığı yerden otomatik devam eder (duraklattıysan devam etmez)."},
         {"Sürüm 1.46 — Yeni görselleştiriciler, kalp",
