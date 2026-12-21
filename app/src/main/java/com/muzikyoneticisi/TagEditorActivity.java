@@ -326,6 +326,12 @@ public class TagEditorActivity extends Activity {
                 fComposer.set(ft.composer);
                 fLabel.set(ft.publisher);
                 fBpm.set(ft.bpm);
+                if (ft.bpm == null || ft.bpm.trim().isEmpty()) {
+                    final File bf = f;
+                    Wave.analyze(f, r -> {
+                        if (r != null && r.bpm > 0 && f.equals(file) && fBpm.text().trim().isEmpty()) fBpm.set(String.valueOf(r.bpm));
+                    });
+                }
                 fKey.set(ft.key);
                 fIsrc.set(ft.isrc);
                 fCopy.set(ft.copyright);

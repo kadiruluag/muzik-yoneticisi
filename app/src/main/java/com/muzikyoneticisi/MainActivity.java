@@ -406,7 +406,6 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         }
         boolean inTrash = FileOps.inTrash(p.dir());
         addSelAction(IconView.COPY, "Kopyala", "Kopyala", () -> setClip(false));
-        addSelAction(IconView.MOVE, "Taşı", "Taşı", () -> setClip(true));
         if (single) addSelAction(IconView.EDIT, "Yeniden adlandır", "Ad", () -> rename(sel.get(0)));
         // silme düğmesi düzenle düğmesinin hemen yanında
         if (inTrash) addSelAction(IconView.TRASH, "Kalıcı sil", "Sil", this::deleteSelected);
@@ -434,6 +433,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         addSelAction(IconView.SELECT_ALL, "Tümünü seç", "Tümü", p::selectAll);
         addSelAction(IconView.SWAP, "Seçimi ters çevir", "Ters", p::invertSelection);
         addSelAction(IconView.INFO, "Özellikler", "Bilgi", () -> showProperties(sel));
+        addSelAction(IconView.MOVE, "Taşı", "Taşı", () -> setClip(true));
         hintLabels = false;
     }
 
@@ -721,6 +721,20 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     @Override
     public void trackChanged() {
         if (uiBuilt && panes[0] != null && panes[1] != null) for (PaneView p : panes) p.refreshVisible();
+    }
+
+    @Override
+    public void reveal(File f, boolean navigate) {
+        if (!uiBuilt || panes[0] == null || panes[1] == null || f.getParentFile() == null) return;
+        PaneView target = null;
+        if (f.getParentFile().equals(active().dir())) target = active();
+        else for (PaneView q : panes) if (f.getParentFile().equals(q.dir())) target = q;
+        if (target == null) {
+            if (!navigate) return;
+            target = active();
+            target.open(f.getParentFile());
+        }
+        target.markReveal(f);
     }
 
     @Override
