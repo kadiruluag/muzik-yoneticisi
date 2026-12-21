@@ -27,6 +27,7 @@ public final class PlayerUi implements Player.Listener {
         void locate(File f);
         void reveal(File f, boolean navigate);
         void openSettings();
+        void openSongWorld();
     }
 
     private final Activity act;
@@ -109,7 +110,7 @@ public final class PlayerUi implements Player.Listener {
     private int curBpm;
     private android.widget.ScrollView eqScroll;
     private String loadedPath = "";
-    private String curTitle = "", curArtist = "";
+    private String curTitle = "", curArtist = "", curAlbum = "";
 
     private final Runnable ticker = new Runnable() {
         @Override public void run() {
@@ -643,7 +644,7 @@ public final class PlayerUi implements Player.Listener {
     }
 
     /** Tek dokunuş: albüm fotoğrafı büyük; büyük ekranda dokununca görselleştirici değişir. */
-    private void showPhoto() {
+    public void showPhoto() {
         final String tn = Templates.selected(act);
         if (curCover == null && tn.isEmpty()) { Utils.toast(act, "Bu şarkıda albüm resmi yok"); return; }
         android.app.Dialog d = new android.app.Dialog(act, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
@@ -673,7 +674,7 @@ public final class PlayerUi implements Player.Listener {
     }
 
     /** Albüm resmine uzun basınca çalan şarkıyı YouTube'da arar (YouTube uygulaması ya da tarayıcı açılır). */
-    private void searchYoutube() {
+    public void searchYoutube() {
         if (!pl.hasTrack()) return;
         String q = (curArtist + " " + curTitle).trim();
         if (q.isEmpty() && pl.current() != null) q = pl.current().getName().replaceAll("\\.[^.]+$", "");
@@ -686,7 +687,27 @@ public final class PlayerUi implements Player.Listener {
         } catch (Exception e) { Utils.toast(act, "YouTube açılamadı"); }
     }
 
+    public Bitmap cover() { return curCover; }
+    public String title() { return curTitle == null ? "" : curTitle; }
+    public String artist() { return curArtist == null ? "" : curArtist; }
+    public String album() { return curAlbum == null ? "" : curAlbum; }
+    public int bpm() { return curBpm; }
+
+    public void chooseTheme() {
+        Sheet.choose(act, "Tam ekran çalar teması",
+                java.util.Arrays.asList("Klasik", "Yüzen kart", "Neon çerçeve", "Gün batımı", "Cam"), i -> {
+                    Prefs.put("ptheme", String.valueOf(i));
+                    applyPlayerTheme();
+                });
+    }
+
+    /** Albüm resmine uzun basış: "Şarkı dünyası" ekranı. */
     private void coverMenu() {
+        if (!pl.hasTrack()) return;
+        host.openSongWorld();
+    }
+
+    private void coverMenuOld() {
         if (!pl.hasTrack()) return;
         Sheet sh = new Sheet(act).title("Seçenekler");
         sh.item(IconView.SEARCH, "YouTube’da ara", this::searchYoutube);
@@ -962,6 +983,7 @@ public final class PlayerUi implements Player.Listener {
             String base = f.getName();
             curTitle = base;
             curArtist = "";
+            curAlbum = "";
             curCover = null;
             setTexts(base, "", Utils.ext(f.getName()).toUpperCase() + " · " + Utils.size(f.length()));
             cCover.setImageDrawable(new IconDrawable(IconView.NOTE, Theme.TEXT3));
@@ -980,6 +1002,7 @@ public final class PlayerUi implements Player.Listener {
                 String t = m.title.isEmpty() ? f.getName() : m.title;
                 curTitle = t;
                 curArtist = m.artist;
+                curAlbum = m.album;
                 StringBuilder info = new StringBuilder();
                 if (!m.album.isEmpty()) info.append(m.album).append(" · ");
                 info.append(Utils.ext(f.getName()).toUpperCase());

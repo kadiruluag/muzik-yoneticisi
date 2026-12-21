@@ -775,6 +775,16 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     }
 
 
+    @Override public void openSongWorld() {
+        if (SongWorld.current != null || playerUi == null) return;
+        File f = Player.get(this).current();
+        if (f == null) return;
+        playerUi.collapse();
+        SongWorld w = new SongWorld(this, playerUi, this, f);
+        rootFrame.addView(w, new FrameLayout.LayoutParams(-1, -1));
+        Anim.enter(w, Anim.BOTTOM, Theme.dp(160));
+    }
+
     @Override public void openSettings() {
         if (settingsView != null) return;
         if (playerUi != null) playerUi.collapse();
@@ -1451,7 +1461,8 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
                     Templates.select(n);
                     if (playerUi != null) playerUi.applyTemplate();
                     Utils.toast(this, "Şablon eklendi: " + n);
-                    refreshSettingsInPlace();
+                    if (SongWorld.current != null) SongWorld.current.rebuild();
+                    if (settingsView != null) refreshSettingsInPlace();
                 });
             }).start();
             return;
@@ -1612,6 +1623,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     @Override
     public void onBackPressed() {
         if (settingsView != null) { closeSettings(); return; }
+        if (SongWorld.current != null) { SongWorld.current.back(); return; }
         if (radioView != null) { radioView.back(); return; }
         if (playlistView != null) { playlistView.back(); return; }
         if (!uiBuilt) { super.onBackPressed(); return; }
