@@ -67,10 +67,12 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         Prefs.init(this);
+        I18n.init(this);
         Theme.init(this);
         Theme.styleWindow(this);
         rootFrame = new FrameLayout(this);
         rootFrame.setBackgroundColor(Theme.BG);
+        if (I18n.isRtl()) rootFrame.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         setContentView(rootFrame);
         if (hasAccess()) buildUi(); else showPermissionScreen();
     }
@@ -126,7 +128,6 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
         super.onRequestPermissionsResult(code, perms, res);
-        if (code == 78) { Viz.retry(this); if (playerUi != null) playerUi.applyViz(); }
         if (hasAccess() && !uiBuilt) {
             if (permView != null) rootFrame.removeView(permView);
             buildUi();
@@ -196,6 +197,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         panes[0].open(d0, false);
         panes[1].open(d1, false);
         pager.setPage(Prefs.geti("page", 0), false);
+        askNotifPermission();   // izinler yalnızca girişte istenir
         updateTabs();
         updateBars();
     }
@@ -485,7 +487,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         v.setContentDescription(label);
         v.setTooltipText(label);
         LongPress.on(v, 350, () -> {
-            android.widget.Toast t = android.widget.Toast.makeText(this, label, android.widget.Toast.LENGTH_SHORT);
+            android.widget.Toast t = android.widget.Toast.makeText(this, I18n.tr(label), android.widget.Toast.LENGTH_SHORT);
             t.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, Theme.dp(120));
             t.show();
         });
@@ -615,10 +617,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         drawerItem(IconView.TRASH, "Çöp kutusu" + (binCount > 0 ? "  (" + binCount + ")" : ""), () -> active().open(FileOps.trashDir()), null);
         drawerItem(IconView.CLOSE, "Çöp kutusunu boşalt", this::emptyTrash, null);
         drawerItem(IconView.COPY, "Kopya müzikleri bul", () -> findDuplicates(), null);
-        drawerToggle(IconView.EYE, "Beyaz tema", "light", false, this::recreate);
-        drawerToggle(IconView.NOTE, "Yalnızca müzikleri göster", "music_only", true, this::reloadAll);
-        drawerToggle(IconView.EYE, "Gizli dosyaları göster", "hidden", false, this::reloadAll);
-        drawerToggle(IconView.EDIT, "Etiket kaydedince dosya adını güncelle", "rename_on_save", false, null);
+        drawerItem(IconView.WAND, "Ayarlar", this::openSettings, null);
         View pad = new View(this);
         drawerPanel.addView(pad, new LinearLayout.LayoutParams(-1, Theme.dp(24)));
         drawerPanel = saved;
@@ -662,6 +661,25 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         drawerPanel.addView(row, new LinearLayout.LayoutParams(-1, Theme.dp(52)));
     }
 
+    private SettingsView settingsView;
+
+    private void openSettings() {
+        if (settingsView != null) return;
+        settingsView = new SettingsView(this, new SettingsView.Host() {
+            @Override public void reload() { reloadAll(); }
+            @Override public void recreateUi() { recreate(); }
+            @Override public void applyViz() { if (playerUi != null) playerUi.applyViz(); }
+            @Override public void close() { closeSettings(); }
+        });
+        rootFrame.addView(settingsView, new FrameLayout.LayoutParams(-1, -1));
+    }
+
+    private void closeSettings() {
+        if (settingsView == null) return;
+        rootFrame.removeView(settingsView);
+        settingsView = null;
+    }
+
     private void drawerItem(int icon, String label, Runnable r, Runnable longPress) {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -701,7 +719,6 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     public void onOpenFile(PaneView p, File f, List<File> same) {
         int kind = Utils.kindOf(f);
         if (kind == Utils.K_AUDIO) {
-            askNotifPermission();
             int idx = same.indexOf(f);
             Player.get(this).play(same, Math.max(0, idx));
         } else if (f.getName().toLowerCase(Locale.ROOT).endsWith(".zip")) {
@@ -1273,6 +1290,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
 
     @Override
     public void onBackPressed() {
+        if (settingsView != null) { closeSettings(); return; }
         if (!uiBuilt) { super.onBackPressed(); return; }
         if (playerUi.isPopupShown()) { playerUi.hidePopup(); return; }
         if (drawerOpen) { closeDrawer(); return; }

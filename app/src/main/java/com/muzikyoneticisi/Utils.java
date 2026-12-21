@@ -99,11 +99,11 @@ public final class Utils {
     }
 
     public static void toast(Context c, String s) {
-        Toast.makeText(c, s, Toast.LENGTH_SHORT).show();
+        Toast.makeText(c, I18n.tr(s), Toast.LENGTH_SHORT).show();
     }
 
     public static void toastLong(Context c, String s) {
-        Toast.makeText(c, s, Toast.LENGTH_LONG).show();
+        Toast.makeText(c, I18n.tr(s), Toast.LENGTH_LONG).show();
     }
 
     /** Sayıları doğru sıralayan, büyük/küçük harf duyarsız karşılaştırma. */

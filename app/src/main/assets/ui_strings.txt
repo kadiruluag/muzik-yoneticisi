@@ -1,0 +1,630 @@
+   Klasör: 
+  (yok)
+  ·  aranıyor…
+  ·  kapak yok
+ + v1
+ B
+ BPM
+ MP3. Boş bıraktığın alanlar değiştirilmez.
+ bayt)
+ boş / 
+ dB
+ dosya daha
+ dosya seçili
+ dosya silinsin mi?
+ dosya yeniden adlandırıldı
+ dosya. Etiketlerden ad üretir; “/” kullanırsan alt klasörlere dağıtır.
+ dosyanın etiketi güncellendi
+ hata
+ kHz
+ kbps
+ kbps  ·  
+ kopya grubu
+ müzik dosyası tarandı.
+ seçili
+ sonuç — uygulamak için birine dokun
+ ve alt klasörleri taranıyor. Büyük arşivlerde birkaç dakika sürebilir.
+ · ID3v2.
+ · sohbete yapıştır
+ öğe
+ öğe 
+ öğe  ·  
+ öğe kalıcı olarak silinecek. Geri alınamaz.
+ öğe seçili
+ öğe çöp kutusuna atıldı
+ — hedef klasöre gidip yapıştır
+" AND artist:"
++ Yeni klasör
+.önbellek
+01 - Başlık
+01 - Sanatçı - Başlık
+01 Sanatçı - Başlık
+3) dinleyicide bıraktığı his ve atmosfer. 
+30 sn
+A  
+API anahtarını değiştir
+Aa   Tüm Kelimelerin Baş Harfini Büyüt
+Accept
+Acid
+Acid Jazz
+Acid Punk
+Ad
+Ad değişti
+Ada göre
+Adı nokta ile başlayan gizli dosya ve klasörleri (.gizli gibi) listeye ekler.
+Afrikaans
+Afro House
+Akustik
+Albüm
+Albüm / EP
+Albüm resminin üstünde müzikle birlikte hareket eden efekt. SoundCloud dalgası, hoparlör, spektrum ve daha fazlası. Kapatırsan albüm resmi sade görünür.
+Albüm sanatçısı
+Albüm videosu açık (sessiz)
+Albüm videosu kapalı
+Albüm videosu ve tema
+Albüm/01 - Sanatçı - Başlık
+Alt klasör yok
+Alt klasörler
+Alternative
+Alternative Rock
+Amapiano
+Ambient
+Anahtar (key)
+Anahtar kaydedildi
+Anahtar silindi
+Arabesk
+Arama sonuçları
+Arama: “
+Aranıyor…
+Araçlar
+Arsiv
+Arşivle · etiketle · çal
+Aurora
+Ayarlar
+Ayrıntılar
+Ayrıntılar alınıyor…
+AÇIK
+Aç
+Açık
+Açıkken klasörlerde sadece müzik dosyaları (mp3, flac, wav…) ve klasörler görünür; resim, belge gibi dosyalar gizlenir.
+Aşağıdaki şarkı için Türkçe, uzun ve sürükleyici bir yorum yaz: şarkının HİKAYESİNİ anlat. 
+B  
+BPM ve süre, ritim-bas-synth-vokal gibi müzikal yapı, parçanın nasıl inşa edildiği ve ses karakteri, dans pistindeki etkisi ve atmosferi. 
+Bahasa Indonesia
+Bahasa Melayu
+Bas artır
+Bas azalt
+Bas güçlendirme
+Basa Jawa
+Basa Sunda
+Bass
+Bass House
+Bağlantı hatası: 
+Başka uygulamayla aç
+Başlık
+Başlık Düzeni
+Başlık, sanatçı, albümü Başlık Düzeni yap
+Beatport
+Beklenmedik dosya sonu
+Belgeler
+Besteci
+Beyaz tema
+Big Room
+Bilgi
+Bilgiler forma yazıldı. Kaydet’e basınca dosyaya işlenir.
+Bilinmeyen sanatçı
+Birbirinden farklı 3 seçenek ver: 1) sanatçı ve etiket geçmişini öne çıkaran hikâye, 2) parçanın doğuşu ve müzikal yapısı, 
+Birine dokun, yoruma yazılsın; sonra düzenleyebilirsin.
+Birini seç, ardından “Uygula”ya bas.
+Blues
+Bonjour
+Bosanski
+Boyut:  
+Boyuta göre
+Bozuk FLAC başlığı
+Boş başlık / sanatçıyı dosya adından doldur
+Boşlukları temizle
+Breaks
+Bu ad zaten var
+Bu anı albüm resmi yap
+Bu cihaz ekolayzır efektini desteklemiyor.
+Bu dosyayı açabilecek uygulama bulunamadı
+Bu işlem geri alınamaz.
+Bu klasör boş
+Bu klasör okunamıyor.\nİzin ya da sistem kısıtlaması olabilir.
+Bu klasörde filtrele…
+Bu klasördeki müzikleri seç
+Bu klasördeki müzikleri çal
+Bu klasörü yer imine ekle
+Bu resim kullanılamadı
+Bu şarkıda albüm resmi yok
+Bu şarkıdan videoyu kaldır
+Bu şarkıya henüz video seçilmedi
+Burada müzik yok
+Buraya kopyala
+Buraya kopyala / taşı
+Buraya taşı
+Buraya yapıştır
+Buraya çıkar (klasör açarak)
+Cabaret
+Cam
+Caz
+Cebuano
+Chichewa
+Chill Out
+Christian Rap
+Ciao
+Classic Rock
+Classical
+Claude API anahtarı
+Claude API anahtarı gerekli
+Claude uygulaması bulunamadı, tarayıcıda açıldı · ad kopyalandı
+Claude şarkıyı araştırıyor, yarım dakika sürebilir…
+Claude’un önerileri
+Comedy
+Corsu
+Country
+Cult
+Cymraeg
+DCIM (Kamera)
+Dahili
+Dahili depolama
+Dance
+Dance / Electro Pop
+Dans
+Dansk
+Darkwave
+Death Metal
+Deep House
+Deezer
+Depolama
+Deutsch
+Değişiklikler kaydedilsin mi?
+Değiştirilme:  
+Dil
+Dil / Language
+Disco
+Disco House
+Discogs
+Disk no
+Diğer panel bir klasörde değil
+Diğer panele kopyala
+Diğer panele taşı
+Diğer paneli bu klasöre aç
+Diğer platformlar bu şarkıya ne tür demiş?
+Documents
+Dokun: görselleştirici değiştir
+Dosya adı
+Dosya adı değişsin mi?
+Dosya adı kopyalandı
+Dosya adı zaten böyle
+Dosya adı · dokun: kopyala
+Dosya adından doldur
+Dosya adını etiketten yap
+Dosya değiştirilemedi
+Dosya değiştirilemedi (geçici dosya: 
+Dosya seçilmedi
+Dosya yeniden adlandırılamadı
+Dosya çok büyük
+Dosya: 
+Dosyalar yeniden adlandırılıyor
+Download
+Doğrulayamadığın hiçbir bilgiyi (tarih, ödül, liste sırası, hikâye) uydurma; bilmediğin kısmı atla ve bildiğin kadarını zengin anlat. 
+Dream
+Drum & Bass
+Dubstep
+Duraklat
+Durdur ve kapat
+Düz
+Düzenleme yalnızca MP3 için
+Eesti
+Ekolayzır
+Electro House
+Electronic
+Elektronik
+English
+Esperanto
+Ethnic
+Etiket
+Etiket düzenle
+Etiket kaydedince dosya adını güncelle
+Etiket okunamadı: 
+Etiket okunuyor…
+Etiket sürümü:  ID3v2.
+Etiket yok
+Etiketi düzenle
+Etiketi kaydettiğinde dosya adı otomatik “Sanatçı - Şarkı” olarak güncellenir.
+Etiketler kaydedildi
+Etiketler yazılıyor
+Eurodance
+Euskara
+Eylem seç ya da ✕ ile bırak
+Eşleşen dosya yok
+FLAC dosyası değil
+FLAC okunamadı
+Filipino
+Français
+Frysk
+Funk
+Funky House
+Fusion
+Future House
+Gaeilge
+Gagana Samoa
+Galego
+Galeriden / dosyalardan seç
+Game
+Gangsta
+Gerçek yapay zekâ için API anahtarı gir
+Geçerli bir YouTube linki değil
+Gizli dosyaları göster
+Google
+Gospel
+Gothic
+Grunge
+Görselleştirici
+Görselleştirici: 
+Gün batımı
+HTTP 
+HTTP 400
+HTTP 404
+Halka
+Hangi bilgiler uygulansın?
+Hangi klasöre kopyalansın?
+Hangi klasöre taşınsın?
+Hard Dance
+Hard Rock
+Hard Techno
+Hausa
+Hazırlanıyor…
+Hello
+Hepsine aynı kapağı ekle (internetten)
+Hepsini temizle
+Her grupta en büyük dosya korunur, diğerleri işaretlidir. İşaretlediklerin silinir.
+Her seçenek 5-7 cümle, yaklaşık 700-950 karakter olsun ve şunları akıcı bir anlatıyla birleştirsin: 
+Hesaplanıyor…
+Hmoob
+Hola
+Hoparlör
+House
+Hrvatski
+Hızlı erişim
+Igbo
+Indie Dance
+Industrial
+Instrumental
+Instrumental Pop
+Instrumental Rock
+Italiano
+Jackin House
+Jazz
+Jungle
+Kalıcı olarak sil
+Kalıcı sil
+Kalıp
+Kapak indirilemedi
+Kapak indiriliyor…
+Kapak resmi
+Kapak resmi yok
+Kapak seçildi ✓  
+Kapalı
+Kapat
+Kapağı değiştir
+Kapağı kaldır
+Karışık çal
+Kaydedilemedi
+Kaydet
+Kaydet ve bitir
+Kaydet ve devam et
+Kaydet ve sonraki ›
+Kaydetme
+Kaydet’e basana kadar dosya değişmez.
+Kaynak, site, Wikipedia ya da dinleyici yorumuna atıf yapma; kendi sesinle doğrudan anlat. Madde işareti ve markdown kullanma. 
+Kayıtlar
+Kinyarwanda
+Kiswahili
+Klasik
+Klasör
+Klasör adı
+Klasör kendi içine kopyalanamaz: 
+Klasör kendi içine taşınamaz: 
+Klasör oluşturulamadı
+Klasör oluşturulamadı: 
+Klasör özellikleri
+Klasördeki resmi kullan (
+Klasördeyken ⋮ menüsünden “Yer imi ekle” de.
+Klasöre kopyala
+Klasöre kopyala…
+Klasöre taşı
+Klasöre taşı…
+Klasörler paylaşılamaz; ZIP yap
+Klasörü aç
+Kopya bulunamadı
+Kopya müzikler aranıyor…
+Kopya müzikleri bul
+Kopyala
+Kopyalandı: 
+Kopyalanıyor
+Kreyòl ayisyen
+Kök
+Kök klasör (0)
+Latin House
+Latina
+Location
+Magyar
+Mainstage
+Malagasy
+Malti
+Mağaza: 
+Mağaza: TR
+Meditative
+Melodic House & Techno
+Menü
+Merhaba
+Metal
+Mini player
+Minimal / Deep Tech
+Movies
+Music
+Musical
+Muzik Yoneticisi
+Müzik
+Müzik Yöneticisi
+Müzik çalar
+Müzikal anahtarı (Do Majör gibi) yazma. Cümleleri "bekleniyor" gibi tahmin kalıplarıyla bitirme; net ve kendinden emin yaz. 
+Müziklerini gezmek, taşımak ve etiketlerini düzenlemek için tüm dosyalara erişim izni gerekiyor.
+Native American
+Nederlands
+Neon çerçeve
+Netlik
+New Age
+New Wave
+Noise
+Norsk
+Notlar
+Nu Disco / Indie Dance
+Oldies
+Oluştur
+Organic House / Downtempo
+Other
+Otomatik (telefonun dili)
+Otomatik · 
+Oynat
+Parça no
+Parça numaralarını sırayla yaz (1/
+Paylaş
+Paylaşılamadı
+Pictures
+Polka
+Polski
+Pop
+Pop up player
+Pranks
+Progressive House
+Psychedelic
+Punk
+Rap
+Rave
+Recordings
+Reggae
+Resim okunamadı
+Resimler
+Retro
+Rock
+Rock & Roll
+SD kart / USB
+SD kart / USB (
+STREAMINFO yok
+Sanal surround
+Sanatçı
+Sanatçı - Başlık
+Sanatçı - Yeni Şarkı
+Sanatçı - Şarkı
+Sanatçı - Şarkı adı
+Sanatçı/Albüm/01 - Başlık
+Ses yükseltme
+Sesotho
+Seç (çoklu seçim)
+Seçili müzikleri çal
+Seçimde MP3 dosyası yok
+Seçimi ters çevir
+Showtunes
+Shqip
+Sil
+Silinemedi: 
+Siliniyor
+Silinsin mi?
+Ska
+Slap House
+Sohbet açılamadı · ad panoya kopyalandı
+Sonraki
+Sonraki ›
+Sonuç bulunamadı
+Sonuç bulunamadı. Başka bir kaynak ya da daha kısa bir arama dene.
+Soomaali
+Soul
+Soulful House
+Sound Clip
+Soundtrack
+Southern Rock
+Space
+Spektrum
+Spotify
+Suomi
+Svenska
+Söz
+Sıfırla
+Sıra: artan  →  azalan yap
+Sıra: azalan  →  artan yap
+Sırala
+Tam ekran player
+Tam ekran video
+Tam ekran çalar teması
+Tamam
+Tarayıcı açılamadı
+Tarayıcıda aç
+Tarihe göre
+Taşı
+Taşınıyor
+Tech House
+Techno
+Techno (Peak Time / Driving)
+Tek tek düzenle (sırayla)
+Tekrar
+Tekrar: kapalı
+Tekrar: liste
+Tekrar: tek şarkı
+Telegram (indirilenler)
+Telegram Audio
+Telegram Audio (yeni)
+Telif
+Temel bilgiler
+Temizle
+Ters
+Tiz artır
+Tiếng Việt
+Top 40
+Toplu
+Toplu düzenle (hepsine aynı bilgi)
+Toplu etiket düzenle
+Toplu yeniden adlandır / klasörle
+Trailer
+Trance
+Trance (Main Floor)
+Traxsource
+Tribal
+Turkish Pop
+Tüm Kelimelerin Baş Harfi Büyük
+Tüm alanlar silinsin mi?
+Tümü
+Tümünü seç
+Tür
+Tür/Sanatçı - Başlık
+Tür:  
+Türe göre
+Türkmençe
+Türkçe
+Türkçe karakter düzelt
+Türkçe karakterler onarıldı
+Türkçe karakterleri onar
+UK Garage
+Uygula
+Uygula: 
+Uygulama 100’ü aşkın dile çevrilir. “Otomatik” telefonunun dilini kullanır. Çeviriler internetten bir kez alınır ve cihaza kaydedilir; sonra internetsiz de görünür. Dosya ve şarkı adların hiç değişmez.
+Uygulamayı koyu temadan beyaz temaya çevirir. Gündüz açık havada okumayı kolaylaştırır.
+V şekli
+Vazgeç
+Video albüm resmi oldu · uzun bas: aç/kapat
+Videolar
+Videonun en güzel yerini seç
+Videoyu aç
+Videoyu kapat (fotoğraf)
+Vocal
+Vokal
+Yalnızca müzikleri göster
+Yayıncı (label)
+Yeni ad
+Yeni ad: 
+Yeni ad:\n
+Yeni klasör
+Yeniden adlandır
+Yeniden adlandırılamadı
+Yenile
+Yer imi
+Yer imi silinsin mi?
+Yer imine ekle
+Yer imine eklendi
+Yer imleri
+Yol:  
+Yorum
+Yorum alınamadı
+Yorum önerileri
+YouTube linki
+YouTube linki yapıştır
+YouTube’da ara, en güzel yeri seç
+YouTube’da video seç
+Yüzen kart
+Yıl / Tarih
+ZIP hazırlanıyor
+ZIP olarak sıkıştır
+ZIP çıkarılıyor
+ZIP’i buraya çıkar
+[^\\p{L}\\p{N} ]
+\\((original|extended|radio|club)( mix| edit)?\\)
+\nAlbüm/EP: 
+\nAlbüm:  
+\nBPM: 
+\nBaşlık:  
+\nBu biçimin etiketleri yalnızca görüntülenebilir; düzenleme MP3 için.
+\nDosya adı: 
+\nParça:  
+\nPlak şirketi: 
+\nSanatçı:  
+\nTür: 
+\nTür:  
+\nYıl: 
+\nYıl:  
+\nİnternet bağlantını kontrol et.
+\n… ve 
+bulunamadı
+dosya adı
+iTunes / Apple Music
+id|başlangıç sn
+klasör açılamadı
+kopyalandı
+parça.flac
+sanatçının ve plak şirketinin sahnedeki yeri, parçanın nasıl ve hangi bağlamda ortaya çıktığı, hangi albüm/derlemede yer aldığı, 
+sağ tık
+setInterval(function(){var v=document.querySelector('video');if(!v)return;v.muted=true;v.volume=0;
+taşınacak
+ulaşılamadı
+var st=document.createElement('style');st.textContent='html,body{overflow:hidden!important;background:#000!important}
+window.seek=function(t){var v=document.querySelector('video');if(v){v.currentTime=t;v.play()}};})()
+{album}/{track} - {artist} - {title}
+{artist} - {title}
+{artist} {title} {album} {albumartist} {track} {disc} {year} {genre} {label} {bpm} {key} {name} {n}
+{artist}/{album}/{track} - {title}
+{genre}/{artist} - {title}
+{track} - {title}
+{track} {artist} - {title}
+Çal
+Çalınamadı: 
+Çok fazla yönlendirme
+Çubuğu kaydır: video o ana atlar. Albüm resminde buradan başlayıp döngüde oynar.
+Çöp Kutusu
+Çöp kutusu
+Çöp kutusu boşaltıldı
+Çöp kutusu boşaltılıyor
+Çöp kutusu zaten boş
+Çöp kutusuna at
+Çöp kutusuna atılıyor
+Çöp kutusunu boşalt
+Çıkar
+Çıktıyı yalnızca şu biçimde ver: <json>["...","...","..."]</json>\n\n
+Önce bir klasöre git
+Önce web aramasıyla parçayı, sanatçıyı, plak şirketini ve çıkış bağlamını araştır. 
+Önce şarkı adını yaz
+Önceki
+Önizleme:
+Özel
+Özellikler
+çok büyük
+ğĞşŞıİ
+İndirilenler
+İnternetten bilgileri bul
+İnternetten kapak ara
+İnternetten şarkı ara
+İptal
+İptal edildi
+İzin ver
+İçindeki öğe:  
+İşaretlileri sil
+Şarkı: 
+Şu an oynayan yerden al
+Şununla aç
+ʻŌlelo Hawaiʻi
+‹ Önceki
+✨ Yapay zekâ yorumu
+⤴  Bir üst klasör
+⧉ Dosya adını kopyala
+🌐 Diğer yerlere bak

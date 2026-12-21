@@ -202,7 +202,7 @@ public class Sheet extends Dialog {
         EditText e = new EditText(c);
         e.setSingleLine(true);
         e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        e.setHint(hint);
+        e.setHint(I18n.tr(hint));
         e.setHintTextColor(Theme.TEXT3);
         e.setTextColor(Theme.TEXT);
         e.setTextSize(16);

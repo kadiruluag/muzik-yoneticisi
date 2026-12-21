@@ -899,7 +899,7 @@ public final class PlayerUi implements Player.Listener {
         f.setContentDescription(label);
         f.setOnClickListener(v -> r.run());
         LongPress.on(f, 350, () -> {
-            android.widget.Toast t = android.widget.Toast.makeText(act, f.getContentDescription(), android.widget.Toast.LENGTH_SHORT);
+            android.widget.Toast t = android.widget.Toast.makeText(act, I18n.tr(String.valueOf(f.getContentDescription())), android.widget.Toast.LENGTH_SHORT);
             t.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, Theme.dp(120));
             t.show();
         });

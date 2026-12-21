@@ -80,6 +80,7 @@ public class TagEditorActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         Prefs.init(this);
+        I18n.init(this);
         Theme.init(this);
         Theme.styleWindow(this);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
