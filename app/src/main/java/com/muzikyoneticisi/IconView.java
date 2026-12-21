@@ -58,6 +58,28 @@ public class IconView extends View {
     }
 
     /** Dışarıdan da kullanılabilir (ör. dosya satırı karoları). */
+    /** Yuvarlak oklu ±10 sn simgesi: açık daire ve dolu ok ucu. */
+    private static void skipIcon(Canvas c, Paint p, Path path, RectF rf, boolean back) {
+        final float cx = 12f, cy = 12.7f, r = 8f;
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(2.1f);
+        rf.set(cx - r, cy - r, cx + r, cy + r);
+        float endDeg = back ? -62f : -118f;
+        if (back) c.drawArc(rf, -118f, -302f, false, p);
+        else c.drawArc(rf, -62f, 302f, false, p);
+        double th = Math.toRadians(endDeg);
+        float ex = cx + r * (float) Math.cos(th), ey = cy + r * (float) Math.sin(th);
+        float dx = back ? (float) Math.sin(th) : (float) -Math.sin(th);
+        float dy = back ? (float) -Math.cos(th) : (float) Math.cos(th);
+        float nx = -dy, ny = dx;
+        float tx = ex + dx * 3.4f, ty = ey + dy * 3.4f;
+        float bx = ex - dx * 0.9f, by = ey - dy * 0.9f;
+        p.setStyle(Paint.Style.FILL_AND_STROKE);
+        p.setStrokeWidth(1.0f);
+        poly(c, p, path, true, tx, ty, bx + nx * 3.4f, by + ny * 3.4f, bx - nx * 3.4f, by - ny * 3.4f);
+        p.setStyle(Paint.Style.STROKE);
+    }
+
     public static void draw(Canvas c, int kind, int color, Paint p, Path path, RectF rf) {
         p.setColor(color);
         p.setStyle(Paint.Style.STROKE);
@@ -151,24 +173,22 @@ public class IconView extends View {
                 rf.set(4.5f, 4.5f, 7, 19.5f); c.drawRoundRect(rf, 1, 1, p);
                 break;
             case REWIND:
-                p.setStyle(Paint.Style.FILL);
+                p.setStyle(Paint.Style.FILL_AND_STROKE);
+                p.setStrokeWidth(1.6f);
                 poly(c, p, path, true, 11.5f, 5, 2.5f, 12, 11.5f, 19);
                 poly(c, p, path, true, 21.5f, 5, 12.5f, 12, 21.5f, 19);
                 break;
             case FORWARD:
-                p.setStyle(Paint.Style.FILL);
+                p.setStyle(Paint.Style.FILL_AND_STROKE);
+                p.setStrokeWidth(1.6f);
                 poly(c, p, path, true, 12.5f, 5, 21.5f, 12, 12.5f, 19);
                 poly(c, p, path, true, 2.5f, 5, 11.5f, 12, 2.5f, 19);
                 break;
             case SKIP_BACK:
-                rf.set(4, 4, 20, 20);
-                c.drawArc(rf, -60, 300, false, p);
-                poly(c, p, path, false, 10, 1.5f, 6.5f, 5, 10, 8.5f);
+                skipIcon(c, p, path, rf, true);
                 break;
             case SKIP_FWD:
-                rf.set(4, 4, 20, 20);
-                c.drawArc(rf, 300, -300, false, p);
-                poly(c, p, path, false, 14, 1.5f, 17.5f, 5, 14, 8.5f);
+                skipIcon(c, p, path, rf, false);
                 break;
             case COPY:
                 rf.set(9, 9, 21, 21); c.drawRoundRect(rf, 2.5f, 2.5f, p);

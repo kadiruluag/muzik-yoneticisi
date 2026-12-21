@@ -857,8 +857,9 @@ public final class PlayerUi implements Player.Listener {
         FrameLayout f = new FrameLayout(act);
         f.setBackground(Theme.rippleCircle(0));
         f.addView(new IconView(act, icon, Theme.TEXT), new FrameLayout.LayoutParams(Theme.dp(32), Theme.dp(32), Gravity.CENTER));
-        TextView t = Theme.text(act, "10", 9, Theme.TEXT, true);
+        TextView t = Theme.text(act, "10", 8.5f, Theme.TEXT, true);
         t.setGravity(Gravity.CENTER);
+        t.setPadding(0, Theme.dp(2), 0, 0);
         f.addView(t, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
         f.setOnClickListener(v -> pl.seekBy(deltaMs));
         LongPress.on(f, 380, () -> { pl.seekBy(deltaMs * 3); Utils.toast(act, (deltaMs > 0 ? "+" : "-") + "30 sn"); });
