@@ -1,59 +1,16 @@
-   Klasör: 
   (yok)
+  Klasör: 
   ·  aranıyor…
   ·  kapak yok
- + v1
- B
- BPM
- MP3. Boş bıraktığın alanlar değiştirilmez.
- bayt)
- boş / 
- dB
- dosya daha
- dosya seçili
- dosya silinsin mi?
- dosya yeniden adlandırıldı
- dosya. Etiketlerden ad üretir; “/” kullanırsan alt klasörlere dağıtır.
- dosyanın etiketi güncellendi
- hata
- kHz
- kbps
- kbps  ·  
- kopya grubu
- müzik dosyası tarandı.
- seçili
- sonuç — uygulamak için birine dokun
- ve alt klasörleri taranıyor. Büyük arşivlerde birkaç dakika sürebilir.
- · ID3v2.
- · sohbete yapıştır
- öğe
- öğe 
- öğe  ·  
- öğe kalıcı olarak silinecek. Geri alınamaz.
- öğe seçili
- öğe çöp kutusuna atıldı
- — hedef klasöre gidip yapıştır
-" AND artist:"
 + Yeni klasör
-.önbellek
-01 - Başlık
-01 - Sanatçı - Başlık
-01 Sanatçı - Başlık
-3) dinleyicide bıraktığı his ve atmosfer. 
 30 sn
-A  
 API anahtarını değiştir
 Aa   Tüm Kelimelerin Baş Harfini Büyüt
-Accept
-Acid
-Acid Jazz
-Acid Punk
 Ad
+Ad 
 Ad değişti
 Ada göre
 Adı nokta ile başlayan gizli dosya ve klasörleri (.gizli gibi) listeye ekler.
-Afrikaans
-Afro House
 Akustik
 Albüm
 Albüm / EP
@@ -63,69 +20,49 @@ Albüm sanatçısı
 Albüm videosu açık (sessiz)
 Albüm videosu kapalı
 Albüm videosu ve tema
-Albüm/01 - Sanatçı - Başlık
 Alt klasör yok
 Alt klasörler
-Alternative
-Alternative Rock
-Amapiano
-Ambient
 Anahtar (key)
 Anahtar kaydedildi
 Anahtar silindi
-Arabesk
 Arama sonuçları
 Arama: “
 Aranıyor…
 Araçlar
 Arsiv
+Arşiv
 Arşivle · etiketle · çal
-Aurora
 Ayarlar
 Ayrıntılar
 Ayrıntılar alınıyor…
 AÇIK
 Aç
 Açık
+Açıkken
 Açıkken klasörlerde sadece müzik dosyaları (mp3, flac, wav…) ve klasörler görünür; resim, belge gibi dosyalar gizlenir.
-Aşağıdaki şarkı için Türkçe, uzun ve sürükleyici bir yorum yaz: şarkının HİKAYESİNİ anlat. 
-B  
-BPM ve süre, ritim-bas-synth-vokal gibi müzikal yapı, parçanın nasıl inşa edildiği ve ses karakteri, dans pistindeki etkisi ve atmosferi. 
-Bahasa Indonesia
-Bahasa Melayu
 Bas artır
 Bas azalt
 Bas güçlendirme
-Basa Jawa
-Basa Sunda
-Bass
-Bass House
 Bağlantı hatası: 
 Başka uygulamayla aç
 Başlık
 Başlık Düzeni
 Başlık, sanatçı, albümü Başlık Düzeni yap
-Beatport
 Beklenmedik dosya sonu
 Belgeler
 Besteci
 Beyaz tema
-Big Room
 Bilgi
 Bilgiler forma yazıldı. Kaydet’e basınca dosyaya işlenir.
 Bilinmeyen sanatçı
-Birbirinden farklı 3 seçenek ver: 1) sanatçı ve etiket geçmişini öne çıkaran hikâye, 2) parçanın doğuşu ve müzikal yapısı, 
 Birine dokun, yoruma yazılsın; sonra düzenleyebilirsin.
 Birini seç, ardından “Uygula”ya bas.
-Blues
-Bonjour
-Bosanski
 Boyut:  
 Boyuta göre
 Bozuk FLAC başlığı
+Boş
 Boş başlık / sanatçıyı dosya adından doldur
 Boşlukları temizle
-Breaks
 Bu ad zaten var
 Bu anı albüm resmi yap
 Bu cihaz ekolayzır efektini desteklemiyor.
@@ -147,54 +84,30 @@ Buraya kopyala / taşı
 Buraya taşı
 Buraya yapıştır
 Buraya çıkar (klasör açarak)
-Cabaret
-Cam
 Caz
-Cebuano
-Chichewa
-Chill Out
-Christian Rap
-Ciao
-Classic Rock
-Classical
 Claude API anahtarı
 Claude API anahtarı gerekli
 Claude uygulaması bulunamadı, tarayıcıda açıldı · ad kopyalandı
 Claude şarkıyı araştırıyor, yarım dakika sürebilir…
 Claude’un önerileri
-Comedy
-Corsu
-Country
-Cult
-Cymraeg
 DCIM (Kamera)
 Dahili
 Dahili depolama
-Dance
-Dance / Electro Pop
 Dans
-Dansk
-Darkwave
-Death Metal
-Deep House
-Deezer
 Depolama
-Deutsch
 Değişiklikler kaydedilsin mi?
 Değiştirilme:  
 Dil
 Dil / Language
+Dil paketi indiriliyor
+Dil paketi tamamlanamadı. İnternete bağlanıp tekrar seç; indirilen kısım kaydedildi.
 Dil seç…
-Disco
-Disco House
-Discogs
 Disk no
 Diğer panel bir klasörde değil
 Diğer panele kopyala
 Diğer panele taşı
 Diğer paneli bu klasöre aç
 Diğer platformlar bu şarkıya ne tür demiş?
-Documents
 Dokun: görselleştirici değiştir
 Dosya adı
 Dosya adı değişsin mi?
@@ -210,25 +123,14 @@ Dosya yeniden adlandırılamadı
 Dosya çok büyük
 Dosya: 
 Dosyalar yeniden adlandırılıyor
-Download
-Doğrulayamadığın hiçbir bilgiyi (tarih, ödül, liste sırası, hikâye) uydurma; bilmediğin kısmı atla ve bildiğin kadarını zengin anlat. 
-Dream
-Drum & Bass
-Dubstep
 Duraklat
 Durdur ve kapat
 Dönerek
 Düz
 Düzenleme yalnızca MP3 için
-Eesti
 Ekolayzır
-Electro House
-Electronic
 Elektronik
-English
 Esnek
-Esperanto
-Ethnic
 Etiket
 Etiket düzenle
 Etiket kaydedince dosya adını güncelle
@@ -240,72 +142,31 @@ Etiketi düzenle
 Etiketi kaydettiğinde dosya adı otomatik “Sanatçı - Şarkı” olarak güncellenir.
 Etiketler kaydedildi
 Etiketler yazılıyor
-Eurodance
-Euskara
 Eylem seç ya da ✕ ile bırak
 Eşleşen dosya yok
 FLAC dosyası değil
 FLAC okunamadı
-Filipino
-Français
-Frysk
-Funk
-Funky House
-Fusion
-Future House
-Gaeilge
-Gagana Samoa
-Galego
 Galeriden / dosyalardan seç
-Game
-Gangsta
 Gerçek yapay zekâ için API anahtarı gir
 Geçerli bir YouTube linki değil
 Geçiş animasyonları
 Gizli dosyaları göster
-Google
-Gospel
-Gothic
-Grunge
 Görselleştirici
 Görselleştirici: 
 Gün batımı
-HTTP 
-HTTP 400
-HTTP 404
 Halka
 Hangi bilgiler uygulansın?
 Hangi klasöre kopyalansın?
 Hangi klasöre taşınsın?
-Hard Dance
-Hard Rock
-Hard Techno
-Hausa
 Hazırlanıyor…
-Hello
 Hepsine aynı kapağı ekle (internetten)
 Hepsini temizle
 Her grupta en büyük dosya korunur, diğerleri işaretlidir. İşaretlediklerin silinir.
-Her seçenek 5-7 cümle, yaklaşık 700-950 karakter olsun ve şunları akıcı bir anlatıyla birleştirsin: 
 Hesaplanıyor…
-Hmoob
-Hola
 Hoparlör
-House
-Hrvatski
 Hız
 Hızlı
 Hızlı erişim
-Igbo
-Indie Dance
-Industrial
-Instrumental
-Instrumental Pop
-Instrumental Rock
-Italiano
-Jackin House
-Jazz
-Jungle
 Kalıcı olarak sil
 Kalıcı sil
 Kalıp
@@ -315,6 +176,7 @@ Kapak resmi
 Kapak resmi yok
 Kapak seçildi ✓  
 Kapalı
+Kapalı 
 Kapat
 Kapağı değiştir
 Kapağı kaldır
@@ -327,10 +189,7 @@ Kaydet ve sonraki ›
 Kaydetme
 Kaydet’e basana kadar dosya değişmez.
 Kayma
-Kaynak, site, Wikipedia ya da dinleyici yorumuna atıf yapma; kendi sesinle doğrudan anlat. Madde işareti ve markdown kullanma. 
 Kayıtlar
-Kinyarwanda
-Kiswahili
 Klasik
 Klasör
 Klasör adı
@@ -353,50 +212,23 @@ Kopya müzikleri bul
 Kopyala
 Kopyalandı: 
 Kopyalanıyor
-Kreyòl ayisyen
 Kök
 Kök klasör (0)
-Latin House
-Latina
-Location
-Magyar
-Mainstage
-Malagasy
-Malti
+MP3. Boş bıraktığın alanlar değiştirilmez.
 Mağaza: 
 Mağaza: TR
-Meditative
-Melodic House & Techno
 Menü
 Menülerin, pencerelerin, çekmecenin, Ayarlar’ın, player’ın ve sayfa geçişlerinin açılış-kapanış efektini belirler. Dokunduğun stil önizlemede hemen oynar ve sonrasında uygulamanın her yerinde onunla devam eder. Kapalı seçersen her şey anında açılır.
-Merhaba
-Metal
 Mini player
-Minimal / Deep Tech
-Movies
-Music
-Musical
-Muzik Yoneticisi
 Müzik
 Müzik Yöneticisi
 Müzik çalar
-Müzikal anahtarı (Do Majör gibi) yazma. Cümleleri "bekleniyor" gibi tahmin kalıplarıyla bitirme; net ve kendinden emin yaz. 
 Müziklerini gezmek, taşımak ve etiketlerini düzenlemek için tüm dosyalara erişim izni gerekiyor.
-Native American
-Nederlands
 Neon çerçeve
 Netlik
-New Age
-New Wave
-Noise
 Normal
-Norsk
 Notlar
-Nu Disco / Indie Dance
-Oldies
 Oluştur
-Organic House / Downtempo
-Other
 Otomatik (telefonun dili)
 Otomatik · 
 Oynat
@@ -404,24 +236,9 @@ Parça no
 Parça numaralarını sırayla yaz (1/
 Paylaş
 Paylaşılamadı
-Pictures
-Polka
-Polski
-Pop
 Pop up player
-Pranks
-Progressive House
-Psychedelic
-Punk
-Rap
-Rave
-Recordings
-Reggae
 Resim okunamadı
 Resimler
-Retro
-Rock
-Rock & Roll
 SD kart / USB
 SD kart / USB (
 STREAMINFO yok
@@ -431,38 +248,22 @@ Sanatçı - Başlık
 Sanatçı - Yeni Şarkı
 Sanatçı - Şarkı
 Sanatçı - Şarkı adı
-Sanatçı/Albüm/01 - Başlık
 Ses yükseltme
-Sesotho
 Seç (çoklu seçim)
 Seçili müzikleri çal
 Seçimde MP3 dosyası yok
 Seçimi ters çevir
-Showtunes
-Shqip
 Sil
 Silinemedi: 
 Siliniyor
 Silinsin mi?
-Ska
-Slap House
 Sohbet açılamadı · ad panoya kopyalandı
 Solma
 Sonraki
 Sonraki ›
 Sonuç bulunamadı
 Sonuç bulunamadı. Başka bir kaynak ya da daha kısa bir arama dene.
-Soomaali
-Soul
-Soulful House
-Sound Clip
-Soundtrack
-Southern Rock
-Space
 Spektrum
-Spotify
-Suomi
-Svenska
 Söz
 Sıfırla
 Sıra: artan  →  azalan yap
@@ -477,48 +278,31 @@ Tarayıcıda aç
 Tarihe göre
 Taşı
 Taşınıyor
-Tech House
-Techno
-Techno (Peak Time / Driving)
 Tek tek düzenle (sırayla)
 Tekrar
 Tekrar: kapalı
 Tekrar: liste
 Tekrar: tek şarkı
 Telegram (indirilenler)
-Telegram Audio
-Telegram Audio (yeni)
 Telif
 Temel bilgiler
 Temizle
 Ters
 Tiz artır
-Tiếng Việt
-Top 40
 Toplu
 Toplu düzenle (hepsine aynı bilgi)
 Toplu etiket düzenle
 Toplu yeniden adlandır / klasörle
-Trailer
-Trance
-Trance (Main Floor)
-Traxsource
-Tribal
-Turkish Pop
 Tüm Kelimelerin Baş Harfi Büyük
 Tüm alanlar silinsin mi?
 Tümü
 Tümünü seç
 Tür
-Tür/Sanatçı - Başlık
 Tür:  
 Türe göre
-Türkmençe
-Türkçe
 Türkçe karakter düzelt
 Türkçe karakterler onarıldı
 Türkçe karakterleri onar
-UK Garage
 Uygula
 Uygula: 
 Uygulama 100’ü aşkın dile çevrilir. “Otomatik” telefonunun dilini kullanır. Çeviriler internetten bir kez alınır ve cihaza kaydedilir; sonra internetsiz de görünür. Dosya ve şarkı adların hiç değişmez.
@@ -530,7 +314,6 @@ Videolar
 Videonun en güzel yerini seç
 Videoyu aç
 Videoyu kapat (fotoğraf)
-Vocal
 Vokal
 Yakınlaşma
 Yalnızca müzikleri göster
@@ -562,11 +345,8 @@ ZIP hazırlanıyor
 ZIP olarak sıkıştır
 ZIP çıkarılıyor
 ZIP’i buraya çıkar
-[^\\p{L}\\p{N} ]
-\\((original|extended|radio|club)( mix| edit)?\\)
 \nAlbüm/EP: 
 \nAlbüm:  
-\nBPM: 
 \nBaşlık:  
 \nBu biçimin etiketleri yalnızca görüntülenebilir; düzenleme MP3 için.
 \nDosya adı: 
@@ -579,27 +359,28 @@ ZIP’i buraya çıkar
 \nYıl:  
 \nİnternet bağlantını kontrol et.
 \n… ve 
+boş / 
 bulunamadı
+dosya
 dosya adı
-iTunes / Apple Music
-id|başlangıç sn
+dosya daha
+dosya seçili
+dosya silinsin mi?
+dosya yeniden adlandırıldı
+dosya. Etiketlerden ad üretir; “/” kullanırsan alt klasörlere dağıtır.
+dosyanın etiketi güncellendi
+hata
 klasör açılamadı
+kopya grubu
 kopyalandı
-parça.flac
-sanatçının ve plak şirketinin sahnedeki yeri, parçanın nasıl ve hangi bağlamda ortaya çıktığı, hangi albüm/derlemede yer aldığı, 
+müzik dosyası tarandı.
 sağ tık
-setInterval(function(){var v=document.querySelector('video');if(!v)return;v.muted=true;v.volume=0;
+seçili
+sonuç — uygulamak için birine dokun
 taşınacak
 ulaşılamadı
-var st=document.createElement('style');st.textContent='html,body{overflow:hidden!important;background:#000!important}
-window.seek=function(t){var v=document.querySelector('video');if(v){v.currentTime=t;v.play()}};})()
-{album}/{track} - {artist} - {title}
-{artist} - {title}
-{artist} {title} {album} {albumartist} {track} {disc} {year} {genre} {label} {bpm} {key} {name} {n}
-{artist}/{album}/{track} - {title}
-{genre}/{artist} - {title}
-{track} - {title}
-{track} {artist} - {title}
+ve alt klasörleri taranıyor. Büyük arşivlerde birkaç dakika sürebilir.
+· sohbete yapıştır
 Çal
 Çalınamadı: 
 Çok fazla yönlendirme
@@ -613,16 +394,17 @@ window.seek=function(t){var v=document.querySelector('video');if(v){v.currentTim
 Çöp kutusuna atılıyor
 Çöp kutusunu boşalt
 Çıkar
-Çıktıyı yalnızca şu biçimde ver: <json>["...","...","..."]</json>\n\n
 Önce bir klasöre git
-Önce web aramasıyla parçayı, sanatçıyı, plak şirketini ve çıkış bağlamını araştır. 
 Önce şarkı adını yaz
 Önceki
 Önizleme:
 Özel
 Özellikler
 çok büyük
-ğĞşŞıİ
+öğe
+öğe kalıcı olarak silinecek. Geri alınamaz.
+öğe seçili
+öğe çöp kutusuna atıldı
 İndirilenler
 İnternetten bilgileri bul
 İnternetten kapak ara
@@ -635,7 +417,7 @@ window.seek=function(t){var v=document.querySelector('video');if(v){v.currentTim
 Şarkı: 
 Şu an oynayan yerden al
 Şununla aç
-ʻŌlelo Hawaiʻi
+— hedef klasöre gidip yapıştır
 ‹ Önceki
 ✨ Yapay zekâ yorumu
 ⤴  Bir üst klasör

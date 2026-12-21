@@ -345,6 +345,17 @@ public final class SettingsView extends FrameLayout {
 
     private void setLang(String code) {
         Prefs.put("lang", code);
-        host.recreateUi();
+        final String eff = code.equals("auto") ? I18n.detectCode() : code;
+        if (I18n.hasPack(eff)) { host.recreateUi(); return; }
+        final TextView msg = Theme.text(a, "0 / …", 14, Theme.TEXT2, false);
+        final Sheet sh = new Sheet(a).title("Dil paketi indiriliyor");
+        sh.add(msg);
+        sh.setCancelable(false);
+        sh.show();
+        I18n.downloadPack(eff, (d, t) -> msg.setText(d + " / " + t), () -> {
+            sh.dismiss();
+            if (!I18n.hasPack(eff)) Utils.toastLong(a, "Dil paketi tamamlanamadı. İnternete bağlanıp tekrar seç; indirilen kısım kaydedildi.");
+            host.recreateUi();
+        });
     }
 }

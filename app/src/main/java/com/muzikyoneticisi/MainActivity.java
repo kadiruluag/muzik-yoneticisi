@@ -68,6 +68,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         super.onCreate(b);
         Prefs.init(this);
         I18n.init(this);
+        if (I18n.active() && !I18n.hasPack(I18n.lang())) I18n.downloadPack(I18n.lang(), (d, t) -> { }, () -> { });
         Theme.init(this);
         Theme.styleWindow(this);
         rootFrame = new FrameLayout(this);
@@ -616,7 +617,11 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         drawerHeader("Araçlar");
         File[] binItems = FileOps.trashDir().listFiles();
         int binCount = binItems == null ? 0 : binItems.length;
-        drawerItem(IconView.TRASH, "Çöp kutusu" + (binCount > 0 ? "  (" + binCount + ")" : ""), () -> active().open(FileOps.trashDir()), null);
+        drawerItem(IconView.TRASH, "Çöp kutusu", () -> active().open(FileOps.trashDir()), null);
+        {
+            View trow = drawerPanel.getChildAt(drawerPanel.getChildCount() - 1);
+            if (trow instanceof LinearLayout) ((LinearLayout) trow).addView(new TrashTicker(this, FileOps.trashDir()), new LinearLayout.LayoutParams(Theme.dp(110), -1));
+        }
         drawerItem(IconView.CLOSE, "Çöp kutusunu boşalt", this::emptyTrash, null);
         drawerItem(IconView.COPY, "Kopya müzikleri bul", () -> findDuplicates(), null);
         drawerItem(IconView.WAND, "Ayarlar", this::openSettings, null);

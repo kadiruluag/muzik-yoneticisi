@@ -88,22 +88,89 @@ public final class I18n {
         if (CATALOG.isEmpty()) {
             try (BufferedReader br = new BufferedReader(new InputStreamReader(app.getAssets().open("ui_strings.txt"), "UTF-8"))) {
                 String ln;
-                while ((ln = br.readLine()) != null) if (!ln.isEmpty()) CATALOG.add(ln.replace("\\n", "\n"));
+                while ((ln = br.readLine()) != null) if (!ln.isEmpty()) { String u = ln.replace("\\n", "\n"); CATALOG.add(u); CATALOG.add(u.trim()); }
             } catch (Exception ignored) { }
         }
+        ctx = app;
         CACHE.clear();
         cacheFile = new File(app.getFilesDir(), "i18n_" + lang + ".json");
-        if (active() && cacheFile.exists()) {
-            try (BufferedReader br = new BufferedReader(new InputStreamReader(new java.io.FileInputStream(cacheFile), "UTF-8"))) {
-                StringBuilder sb = new StringBuilder();
-                String ln;
-                while ((ln = br.readLine()) != null) sb.append(ln);
-                JSONObject o = new JSONObject(sb.toString());
-                java.util.Iterator<String> it = o.keys();
-                while (it.hasNext()) { String k = it.next(); CACHE.put(k, o.getString(k)); }
-            } catch (Exception ignored) { }
+        if (active()) {
+            loadJson(() -> app.getAssets().open("i18n/" + lang + ".json"));
+            if (cacheFile.exists()) loadJson(() -> new java.io.FileInputStream(cacheFile));
         }
     }
+
+    private interface Src { java.io.InputStream open() throws Exception; }
+
+    private static void loadJson(Src src) {
+        try (BufferedReader br = new BufferedReader(new InputStreamReader(src.open(), "UTF-8"))) {
+            StringBuilder sb = new StringBuilder();
+            String ln;
+            while ((ln = br.readLine()) != null) sb.append(ln);
+            JSONObject o = new JSONObject(sb.toString());
+            java.util.Iterator<String> it = o.keys();
+            while (it.hasNext()) { String k = it.next(); CACHE.put(k, o.getString(k)); }
+        } catch (Exception ignored) { }
+    }
+
+    private static Context ctx;
+
+    /** Dil paketi cihazda tamam mı? (uygulamayla gelen paket ya da daha önce indirilmiş) */
+    public static boolean hasPack(String code) {
+        if ("tr".equals(code)) return true;
+        if ("1".equals(Prefs.get("pack_" + code, "0"))) return true;
+        try { ctx.getAssets().open("i18n/" + code + ".json").close(); return true; } catch (Exception e) { return false; }
+    }
+
+    public interface Progress { void on(int done, int total); }
+
+    /** Bütün arayüz metinlerini bir kerede indirip cihaza kaydeder; bundan sonra internetsiz çalışır. Ana iş parçacığından çağrılır. */
+    public static void downloadPack(final String code, final Progress p, final Runnable done) {
+        final File f = new File(ctx.getFilesDir(), "i18n_" + code + ".json");
+        new Thread(() -> {
+            final Map<String, String> have = new ConcurrentHashMap<>();
+            try { loadInto(have, ctx.getAssets().open("i18n/" + code + ".json")); } catch (Exception ignored) { }
+            try { loadInto(have, new java.io.FileInputStream(f)); } catch (Exception ignored) { }
+            final List<String> todo = new ArrayList<>();
+            for (String k : CATALOG) if (k.length() >= 2 && hasLetter(k) && !have.containsKey(k)) todo.add(k);
+            final int total = todo.size();
+            final java.util.concurrent.atomic.AtomicInteger cnt = new java.util.concurrent.atomic.AtomicInteger(), fail = new java.util.concurrent.atomic.AtomicInteger();
+            ExecutorService pool = Executors.newFixedThreadPool(6);
+            for (final String k : todo) pool.execute(() -> {
+                try {
+                    if (fail.get() < 12) {
+                        String r = null;
+                        for (int i = 0; i < 2 && r == null; i++) { try { r = fetch(k, code); } catch (Exception ignored) { } }
+                        if (r != null && !r.isEmpty()) have.put(k, r); else fail.incrementAndGet();
+                    }
+                } finally {
+                    final int d = cnt.incrementAndGet();
+                    if (d % 8 == 0 || d == total) MAIN.post(() -> p.on(d, total));
+                }
+            });
+            pool.shutdown();
+            try { pool.awaitTermination(10, java.util.concurrent.TimeUnit.MINUTES); } catch (Exception ignored) { }
+            try (java.io.FileOutputStream fo = new java.io.FileOutputStream(f)) { fo.write(new JSONObject(have).toString().getBytes("UTF-8")); } catch (Exception ignored) { }
+            boolean complete = true;
+            for (String k : todo) if (!have.containsKey(k)) { complete = false; break; }
+            if (complete) Prefs.put("pack_" + code, "1");
+            if (code.equals(lang)) { CACHE.putAll(have); scheduleRefresh(); }
+            MAIN.post(done);
+        }).start();
+    }
+
+    private static void loadInto(Map<String, String> m, java.io.InputStream in) throws Exception {
+        try (BufferedReader br = new BufferedReader(new InputStreamReader(in, "UTF-8"))) {
+            StringBuilder sb = new StringBuilder();
+            String ln;
+            while ((ln = br.readLine()) != null) sb.append(ln);
+            JSONObject o = new JSONObject(sb.toString());
+            java.util.Iterator<String> it = o.keys();
+            while (it.hasNext()) { String k = it.next(); m.put(k, o.getString(k)); }
+        }
+    }
+
+    public static String detectCode() { return detect(); }
 
     private static String detect() {
         Locale l = Locale.getDefault();
