@@ -362,7 +362,25 @@ public final class Id3 {
             case 3: s = new String(d, off, len, U8); break;
             default: s = new String(d, off, len, L1); break;
         }
-        return s;
+        return fixMojibake(s);
+    }
+
+    /** "â\u0080¢" gibi UTF-8'in Latin-1 sanılmış halini ("•") onarır. */
+    static String fixMojibake(String s) {
+        if (s == null || s.length() < 2) return s;
+        boolean sus = false;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c > 0xFF) return s;
+            if (c >= 0xC2 && c <= 0xF4 && i + 1 < s.length() && s.charAt(i + 1) >= 0x80 && s.charAt(i + 1) <= 0xBF) sus = true;
+        }
+        if (!sus) return s;
+        try {
+            java.nio.charset.CharsetDecoder dec = U8.newDecoder()
+                    .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT);
+            return dec.decode(java.nio.ByteBuffer.wrap(s.getBytes(L1))).toString();
+        } catch (Exception e) { return s; }
     }
 
     static String textOf(byte[] d) {

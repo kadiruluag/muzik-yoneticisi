@@ -377,11 +377,10 @@ public final class PlayerUi implements Player.Listener {
         FrameLayout stop = new FrameLayout(a);
         android.graphics.drawable.GradientDrawable sbg = new android.graphics.drawable.GradientDrawable();
         sbg.setCornerRadius(Theme.dp(22));
-        sbg.setColor((Theme.DANGER & 0x00FFFFFF) | 0x26000000);
-        sbg.setStroke(Theme.dp(1), (Theme.DANGER & 0x00FFFFFF) | 0x66000000);
+        sbg.setColor(0);
         stop.setBackground(new android.graphics.drawable.RippleDrawable(
-                ColorStateList.valueOf((Theme.DANGER & 0x00FFFFFF) | 0x33000000), sbg, null));
-        stop.addView(new IconView(a, IconView.STOP, Theme.DANGER), new FrameLayout.LayoutParams(Theme.dp(20), Theme.dp(20), Gravity.CENTER));
+                ColorStateList.valueOf((Theme.TEXT & 0x00FFFFFF) | 0x33000000), sbg, null));
+        stop.addView(new IconView(a, IconView.STOP, Theme.TEXT), new FrameLayout.LayoutParams(Theme.dp(20), Theme.dp(20), Gravity.CENTER));
         stop.setContentDescription("Durdur ve kapat");
         stop.setOnClickListener(v -> { hidePopup(); pl.stop(); });
         LinearLayout.LayoutParams stp = new LinearLayout.LayoutParams(Theme.dp(96), Theme.dp(42));
@@ -587,7 +586,7 @@ public final class PlayerUi implements Player.Listener {
         side.addView(btn(IconView.NEXT, 32, 18, () -> pl.next(false)), new LinearLayout.LayoutParams(Theme.dp(32), Theme.dp(32)));
         FrameLayout stop = new FrameLayout(a);
         stop.setBackground(Theme.rippleCircle(0));
-        stop.addView(new IconView(a, IconView.STOP, Theme.DANGER), new FrameLayout.LayoutParams(Theme.dp(20), Theme.dp(20), Gravity.CENTER));
+        stop.addView(new IconView(a, IconView.STOP, Theme.TEXT), new FrameLayout.LayoutParams(Theme.dp(20), Theme.dp(20), Gravity.CENTER));
         stop.setOnClickListener(v -> { hidePopup(); pl.stop(); });
         side.addView(stop, new LinearLayout.LayoutParams(Theme.dp(32), Theme.dp(32)));
 

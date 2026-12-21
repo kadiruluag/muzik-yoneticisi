@@ -32,7 +32,16 @@ public final class SettingsView extends FrameLayout {
     private ScrollView sv;
 
     int scrollPos() { return sv.getScrollY(); }
-    void restoreScroll(int y) { sv.post(() -> sv.scrollTo(0, y)); }
+    void restoreScroll(final int y) {
+        sv.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
+            int n = 0;
+            @Override public boolean onPreDraw() {
+                sv.scrollTo(0, y);
+                if (++n >= 3 || sv.getScrollY() == y) { sv.getViewTreeObserver().removeOnPreDrawListener(this); }
+                return true;
+            }
+        });
+    }
 
     public SettingsView(Activity a, Host host) {
         super(a);
@@ -157,34 +166,49 @@ public final class SettingsView extends FrameLayout {
         LinearLayout c = card(DemoView.VIZ, "Görselleştirici şablonları", val,
                 "Avee Player’ın .viz şablonlarını (.viz veya .viz.zip) uygulamaya ekleyip çalarda müzikle çalıştırır. Dosyayı buradan ya da dosya yöneticisinde dosyaya uzun basıp ekleyebilirsin. Seçtiğin şablon albüm kutusunda ve albüm resmine dokununca tam ekranda oynar. Şablonlar telefonda yavaş çalışabilir; pil harcar.");
         c.removeViewAt(1);
-        LinearLayout.LayoutParams rl;
+        LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setBackground(Theme.rounded(Theme.SURFACE2, 16));
+        box.setClipToOutline(true);
         for (int i = -1; i < all.size(); i++) {
             final String nm = i < 0 ? "" : all.get(i);
             boolean on = nm.equals(cur);
             LinearLayout row = new LinearLayout(a);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            TextView t = pill(i < 0 ? "Kapalı" : nm, on ? TEAL : Theme.SURFACE3, () -> { Templates.select(nm); host.applyTemplate(); host.refresh(); });
+            row.setPadding(Theme.dp(16), 0, Theme.dp(8), 0);
+            row.setBackground(Theme.rippleCircle(0));
+            TextView ck = Theme.text(a, on ? "✓" : "", 16, TEAL, true);
+            row.addView(ck, new LinearLayout.LayoutParams(Theme.dp(24), -2));
+            TextView t = Theme.text(a, i < 0 ? "Kapalı" : nm, 15, on ? TEAL : Theme.TEXT, on);
             t.setSingleLine(true);
             t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            row.addView(t, new LinearLayout.LayoutParams(0, Theme.dp(44), 1f));
+            row.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
+            row.setOnClickListener(v -> { Templates.select(nm); host.applyTemplate(); host.refresh(); });
             if (i >= 0) {
-                TextView del = pill("Sil", 0xFFE5484D, () -> { Templates.remove(a, nm); host.applyTemplate(); host.refresh(); });
-                LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(Theme.dp(64), Theme.dp(44));
-                dl.leftMargin = Theme.dp(8);
-                row.addView(del, dl);
+                TextView del = Theme.text(a, "Sil", 13, 0xFFE5484D, true);
+                del.setGravity(Gravity.CENTER);
+                del.setBackground(Theme.rippleCircle(0));
+                del.setOnClickListener(v -> Sheet.confirm(a, "Şablonu sil", "“" + nm + "” silinsin mi?", "Sil", true, () -> { Templates.remove(a, nm); host.applyTemplate(); host.refresh(); }));
+                row.addView(del, new LinearLayout.LayoutParams(Theme.dp(56), Theme.dp(48)));
             }
-            rl = new LinearLayout.LayoutParams(-1, -2);
-            rl.topMargin = Theme.dp(8);
-            c.addView(row, rl);
+            box.addView(row, new LinearLayout.LayoutParams(-1, Theme.dp(48)));
+            View sep = new View(a);
+            sep.setBackgroundColor((Theme.SURFACE3 & 0x00FFFFFF) | 0x80000000);
+            box.addView(sep, new LinearLayout.LayoutParams(-1, 1));
         }
-        TextView add = pill("Şablon ekle (.viz)", TEAL, () -> {
+        TextView add = Theme.text(a, "+  Şablon ekle (.viz)", 15, TEAL, true);
+        add.setGravity(Gravity.CENTER_VERTICAL);
+        add.setPadding(Theme.dp(16), 0, Theme.dp(16), 0);
+        add.setBackground(Theme.rippleCircle(0));
+        add.setOnClickListener(v -> {
             Intent in = new Intent(Intent.ACTION_GET_CONTENT);
             in.setType("*/*");
             a.startActivityForResult(Intent.createChooser(in, "Avee Player şablonu"), 7702);
         });
-        rl = new LinearLayout.LayoutParams(-1, Theme.dp(44));
-        rl.topMargin = Theme.dp(14);
-        c.addView(add, rl);
+        box.addView(add, new LinearLayout.LayoutParams(-1, Theme.dp(48)));
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, -2);
+        bl.topMargin = Theme.dp(12);
+        c.addView(box, bl);
     }
 
     private String currentLangLabel() {

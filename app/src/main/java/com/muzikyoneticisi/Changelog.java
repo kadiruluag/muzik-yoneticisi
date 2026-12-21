@@ -6,7 +6,9 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Çalardaki albüm resmine dokununca tam ekran “Şimdi çalıyor” penceresi açılır: büyük kapak, ad/sanatçı/albüm, favori, bilgi, kütüphane, YouTube, karışık, tekrar, ilerleme çubuğu ve kontroller. Kapağa tekrar dokunursan fotoğraf büyür, uzun basarsan Şarkı dünyası açılır.\n"
+            "Şablon seçimi artık tek parça bir liste: seçince ekran başa kaymaz, seçili şablon ✓ ile görünür, silerken onay sorar.\n"
+          + "Etiketlerde “• Single •” gibi bozuk görünen karakterler (â€¢) düzeltildi. Durdur düğmesi kırmızı çerçeve yerine sade oldu.\n"
+          + "Çalardaki albüm resmine dokununca tam ekran “Şimdi çalıyor” penceresi açılır: büyük kapak, ad/sanatçı/albüm, favori, bilgi, kütüphane, YouTube, karışık, tekrar, ilerleme çubuğu ve kontroller. Kapağa tekrar dokunursan fotoğraf büyür, uzun basarsan Şarkı dünyası açılır.\n"
           + "Şablonlar artık ekran kartıyla (OpenGL) çiziliyor: çok daha akıcı. Sorun olursa eski çiziciye kendiliğinden döner; Ayarlar’dan GPU/işlemci seçilebilir. Telefonda denemedim.\n"
           + "Uygulamayla 3 hazır şablon gelir: Meme Cat, Red Frame, Desert Cowgirl Spiral. Ayrıca ekran kartı çizicisi için Avee Open Player (Apache 2.0) incelendi.\n"
           + "Yeni uygulama simgesi: parlayan plak, renkli ekolayzer halkası ve nota (Android 13’te temalı simge de var).\n"
