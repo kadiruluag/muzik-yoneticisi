@@ -672,6 +672,8 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             bmenus.add(() -> bookmarkMenu(p));
         }
         attachReorder(brow, bkeys, order -> Prefs.saveBookmarks(order), bmenus);
+        drawerHeader("Canlı Radyo");
+        drawerItem2(IconView.VOLUME, "Canlı Radyo", RadioPlayer.active() ? RadioPlayer.name() + " çalıyor" : "İnternet radyo kanalları", this::openRadio, null);
         drawerHeader("Çalma listeleri");
         drawerItem2(IconView.STAR, "Favoriler", Playlists.count(Playlists.FAV) + " parça", () -> openPlaylists(Playlists.FAV), null);
         drawerItem2(IconView.LIST, "Çalma listelerim", (Playlists.names().size() - 1) + " liste", () -> openPlaylists(null), null);
@@ -727,6 +729,23 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             if (after != null) after.run();
         });
         drawerPanel.addView(row, new LinearLayout.LayoutParams(-1, Theme.dp(52)));
+    }
+
+    private RadioView radioView;
+
+    private void openRadio() {
+        if (radioView != null) return;
+        closeDrawer();
+        radioView = new RadioView(this, () -> closeRadio());
+        rootFrame.addView(radioView, new FrameLayout.LayoutParams(-1, -1));
+        Anim.enter(radioView, Anim.RIGHT, Theme.dp(120));
+    }
+
+    private void closeRadio() {
+        if (radioView == null) return;
+        final RadioView rv = radioView;
+        radioView = null;
+        Anim.exit(rv, Anim.RIGHT, Theme.dp(120), () -> rootFrame.removeView(rv));
     }
 
     private PlaylistView playlistView;
@@ -1593,6 +1612,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     @Override
     public void onBackPressed() {
         if (settingsView != null) { closeSettings(); return; }
+        if (radioView != null) { radioView.back(); return; }
         if (playlistView != null) { playlistView.back(); return; }
         if (!uiBuilt) { super.onBackPressed(); return; }
         if (playerUi.isPopupShown()) { playerUi.hidePopup(); return; }

@@ -165,6 +165,7 @@ public final class Player {
         if (i < 0 || i >= queue.size()) return;
         index = i;
         error = null;
+        RadioPlayer.stop();
         release();
         wantPlay = true;
         prepared = false;
