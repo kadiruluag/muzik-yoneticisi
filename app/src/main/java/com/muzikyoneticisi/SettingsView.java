@@ -8,6 +8,8 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import java.util.ArrayList;
+import java.util.List;
 
 /** Ayarlar sekmesi: her ayarın altında animasyonlu bir gösterim ve açıklama yazısı bulunur. */
 public final class SettingsView extends FrameLayout {
@@ -71,9 +73,7 @@ public final class SettingsView extends FrameLayout {
                 "Adı nokta ile başlayan gizli dosya ve klasörleri (.gizli gibi) listeye ekler.", host::reload);
         toggle(DemoView.RENAME, "Etiket kaydedince dosya adını güncelle", "rename_on_save", false,
                 "Etiketi kaydettiğinde dosya adı otomatik “Sanatçı - Şarkı” olarak güncellenir.", null);
-        choice(DemoView.VIZ, "Görselleştirici", Viz.NAMES[Viz.style()],
-                "Albüm resminin üstünde müzikle birlikte hareket eden efekt. SoundCloud dalgası, hoparlör, spektrum ve daha fazlası. Kapatırsan albüm resmi sade görünür.",
-                this::pickViz);
+        vizCard();
     }
 
     private String currentLangLabel() {
@@ -149,17 +149,45 @@ public final class SettingsView extends FrameLayout {
         c.setOnClickListener(x -> r.run());
     }
 
-    private void pickViz() {
-        Sheet s = new Sheet(a).title("Görselleştirici");
+    private void vizCard() {
+        TextView name = Theme.text(a, Viz.NAMES[Viz.style()], 13, Theme.ACCENT, true);
+        LinearLayout c = card(DemoView.VIZ, "Görselleştirici", name,
+                "Albüm resminin üstünde müzikle birlikte hareket eden efekt. Aşağıdan bir tanesine dokununca hemen önizlemesi görünür ve o seçilir. Kapalı seçersen albüm resmi sade kalır.");
+        final DemoView demo = (DemoView) c.getChildAt(1);
+        demo.setStyle(Viz.style());
+        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(a);
+        hs.setHorizontalScrollBarEnabled(false);
+        LinearLayout row = new LinearLayout(a);
+        final List<TextView> chips = new ArrayList<>();
         for (int i = 0; i < Viz.NAMES.length; i++) {
             final int k = i;
-            s.item(IconView.NOTE, (Viz.style() == i ? "● " : "") + Viz.NAMES[i], () -> {
+            TextView ch = Theme.text(a, Viz.NAMES[i], 13, Theme.TEXT2, true);
+            ch.setPadding(Theme.dp(14), Theme.dp(8), Theme.dp(14), Theme.dp(8));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+            lp.rightMargin = Theme.dp(8);
+            row.addView(ch, lp);
+            chips.add(ch);
+            ch.setOnClickListener(v -> {
                 Viz.setStyle(k);
                 host.applyViz();
-                build();
+                demo.setStyle(k);
+                name.setText(Viz.NAMES[k]);
+                paintChips(chips);
             });
         }
-        s.show();
+        paintChips(chips);
+        hs.addView(row);
+        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
+        hp.topMargin = Theme.dp(12);
+        c.addView(hs, 2, hp);
+    }
+
+    private void paintChips(List<TextView> chips) {
+        for (int i = 0; i < chips.size(); i++) {
+            boolean on = i == Viz.style();
+            chips.get(i).setBackground(Theme.rounded(on ? Theme.ACCENT : Theme.SURFACE3, 16));
+            chips.get(i).setTextColor(on ? Color.WHITE : Theme.TEXT2);
+        }
     }
 
     private void pickLanguage() {

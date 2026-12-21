@@ -188,20 +188,100 @@ public class DemoView extends View {
         text(c, "Sanatçı - Yeni Şarkı.mp3", l + Theme.dp(10), Theme.dp(106), 14, (Theme.OK & 0x00FFFFFF) | ((int) (255 * sw) << 24), true, Paint.Align.LEFT);
     }
 
+    private int style = 1;
+
+    public void setStyle(int st) { style = st; invalidate(); }
+
+    private float amp(int i, float k) {
+        return 0.15f + 0.85f * Math.abs((float) Math.sin(t * 6.283 * 2 + i * k) * (float) Math.cos(t * 6.283 + i * k * 0.4));
+    }
+
     private void viz(Canvas c, int w, int h) {
-        int n = 26;
-        float bw = Theme.dp(5), gap = Theme.dp(3), total = n * (bw + gap) - gap, x0 = (w - total) / 2f, base = h * 0.64f;
-        for (int i = 0; i < n; i++) {
-            float a = 0.18f + 0.82f * Math.abs((float) Math.sin(t * 6.283 * 2 + i * 0.55) * (float) Math.cos(t * 6.283 + i * 0.21));
-            boolean played = i < n * 0.45f;
-            p.setStyle(Paint.Style.FILL);
-            p.setColor(played ? Theme.ACCENT : Theme.TEXT3);
-            rf.set(x0 + i * (bw + gap), base - a * base * 0.9f, x0 + i * (bw + gap) + bw, base);
-            c.drawRoundRect(rf, bw / 2, bw / 2, p);
-            p.setAlpha(70);
-            rf.set(x0 + i * (bw + gap), base + Theme.dp(2), x0 + i * (bw + gap) + bw, base + Theme.dp(2) + a * (h - base) * 0.8f);
-            c.drawRoundRect(rf, bw / 2, bw / 2, p);
-            p.setAlpha(255);
+        p.setStyle(Paint.Style.FILL);
+        float cx = w / 2f, cy = h / 2f;
+        switch (style) {
+            case 0:
+                text(c, "Kapalı", cx, cy + Theme.dp(5), 16, Theme.TEXT3, true, Paint.Align.CENTER);
+                text(c, "Albüm resmi sade görünür", cx, cy + Theme.dp(24), 11, Theme.TEXT3, false, Paint.Align.CENTER);
+                break;
+            case 1: {
+                int n = 34;
+                float bw = Theme.dp(4), gap = Theme.dp(2.5f), total = n * (bw + gap) - gap, x0 = (w - total) / 2f, base = h * 0.64f;
+                float head = (t % 1f) * n;
+                for (int i = 0; i < n; i++) {
+                    float a = 0.18f + 0.82f * Math.abs((float) Math.sin(i * 0.9) * (float) Math.cos(i * 0.37));
+                    p.setColor(i < head ? Theme.ACCENT : Theme.TEXT3);
+                    p.setAlpha(255);
+                    rf.set(x0 + i * (bw + gap), base - a * base * 0.85f, x0 + i * (bw + gap) + bw, base);
+                    c.drawRoundRect(rf, bw / 2, bw / 2, p);
+                    p.setAlpha(70);
+                    rf.set(x0 + i * (bw + gap), base + Theme.dp(2), x0 + i * (bw + gap) + bw, base + Theme.dp(2) + a * (h - base) * 0.8f);
+                    c.drawRoundRect(rf, bw / 2, bw / 2, p);
+                    p.setAlpha(255);
+                }
+                p.setColor(Theme.TEXT);
+                c.drawRect(x0 + head * (bw + gap) - 1, Theme.dp(10), x0 + head * (bw + gap) + 1, base, p);
+                break;
+            }
+            case 2: {
+                float kick = (float) Math.pow(Math.abs(Math.sin(t * 6.283 * 3)), 3);
+                for (int s = -1; s <= 1; s += 2) {
+                    float x = cx + s * w * 0.24f, r = Theme.dp(34) * (1 + 0.1f * kick);
+                    p.setColor(Theme.SURFACE3);
+                    c.drawCircle(x, cy, Theme.dp(44), p);
+                    p.setColor(Theme.ACCENT);
+                    p.setAlpha(60 + (int) (120 * kick));
+                    c.drawCircle(x, cy, r + Theme.dp(6), p);
+                    p.setAlpha(255);
+                    p.setColor(Theme.ACCENT2);
+                    c.drawCircle(x, cy, r * 0.7f, p);
+                    p.setColor(Theme.BG);
+                    c.drawCircle(x, cy, r * 0.25f, p);
+                }
+                break;
+            }
+            case 3: {
+                int n = 26;
+                float bw = Theme.dp(5), gap = Theme.dp(3), total = n * (bw + gap) - gap, x0 = (w - total) / 2f, base = h - Theme.dp(10);
+                for (int i = 0; i < n; i++) {
+                    float a = amp(i, 0.55f) * (1f - i / (n * 1.4f));
+                    p.setColor(lerp(Theme.ACCENT, Theme.ACCENT2, i / (float) n));
+                    rf.set(x0 + i * (bw + gap), base - a * (h - Theme.dp(24)), x0 + i * (bw + gap) + bw, base);
+                    c.drawRoundRect(rf, bw / 2, bw / 2, p);
+                }
+                break;
+            }
+            case 4: {
+                int n = 40;
+                float r0 = Theme.dp(26);
+                p.setStrokeCap(Paint.Cap.ROUND);
+                p.setStrokeWidth(Theme.dp(3));
+                p.setStyle(Paint.Style.STROKE);
+                for (int i = 0; i < n; i++) {
+                    double ang = Math.PI * 2 * i / n;
+                    float a = amp(i, 0.7f), r1 = r0 + a * Theme.dp(30);
+                    p.setColor(lerp(Theme.ACCENT, Theme.ACCENT2, i / (float) n));
+                    c.drawLine(cx + (float) Math.cos(ang) * r0, cy + (float) Math.sin(ang) * r0, cx + (float) Math.cos(ang) * r1, cy + (float) Math.sin(ang) * r1, p);
+                }
+                p.setStyle(Paint.Style.FILL);
+                break;
+            }
+            default: {
+                for (int k = 0; k < 3; k++) {
+                    p.setStyle(Paint.Style.STROKE);
+                    p.setStrokeWidth(Theme.dp(10 - k * 2));
+                    p.setColor(k == 0 ? Theme.ACCENT : k == 1 ? Theme.ACCENT2 : Theme.OK);
+                    p.setAlpha(110);
+                    android.graphics.Path path = new android.graphics.Path();
+                    for (int x = 0; x <= w; x += Theme.dp(6)) {
+                        float y = cy + (float) Math.sin(x * 0.022 + t * 6.283 * (1 + k * 0.5) + k) * h * (0.16f + 0.1f * k) * (0.6f + 0.4f * (float) Math.sin(t * 6.283 + k));
+                        if (x == 0) path.moveTo(x, y); else path.lineTo(x, y);
+                    }
+                    c.drawPath(path, p);
+                }
+                p.setAlpha(255);
+                p.setStyle(Paint.Style.FILL);
+            }
         }
     }
 }
