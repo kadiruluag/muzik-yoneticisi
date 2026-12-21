@@ -28,6 +28,7 @@ public final class PlayerUi implements Player.Listener {
         void reveal(File f, boolean navigate);
         void openSettings();
         void openSongWorld();
+        void openLibrary();
     }
 
     private final Activity act;
@@ -363,7 +364,24 @@ public final class PlayerUi implements Player.Listener {
         LinearLayout.LayoutParams stp = new LinearLayout.LayoutParams(Theme.dp(96), Theme.dp(42));
         stp.gravity = Gravity.CENTER_HORIZONTAL;
         stp.topMargin = Theme.dp(12);
-        card.addView(stop, stp);
+        LinearLayout btnRow = new LinearLayout(act);
+        btnRow.setGravity(Gravity.CENTER);
+        TextView libBtn = new TextView(act);
+        libBtn.setText("Kütüphane");
+        libBtn.setTextColor(Color.WHITE);
+        libBtn.setTextSize(14);
+        libBtn.setTypeface(null, android.graphics.Typeface.BOLD);
+        libBtn.setGravity(Gravity.CENTER);
+        libBtn.setBackground(Theme.ripple(Theme.accentGradient(21), 21));
+        libBtn.setContentDescription("Müzik kütüphanesini aç");
+        libBtn.setOnClickListener(v -> host.openLibrary());
+        LinearLayout.LayoutParams lbp = new LinearLayout.LayoutParams(Theme.dp(130), Theme.dp(42));
+        lbp.rightMargin = Theme.dp(10);
+        btnRow.addView(libBtn, lbp);
+        btnRow.addView(stop, new LinearLayout.LayoutParams(Theme.dp(96), Theme.dp(42)));
+        LinearLayout.LayoutParams brp = new LinearLayout.LayoutParams(-1, -2);
+        brp.topMargin = Theme.dp(12);
+        card.addView(btnRow, brp);
         card.addView(pQueue, new LinearLayout.LayoutParams(-1, -2));
 
         swCard.excl = new View[]{seekRow, wrap, eqScroll};

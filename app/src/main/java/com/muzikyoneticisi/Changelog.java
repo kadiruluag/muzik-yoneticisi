@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Yeni: Şarkı dünyası. Albüm resmine uzun basınca açılır: büyük kapak ya da canlı şablon, şablon seçici, hızlı işlemler (YouTube’da ara, favori, listeye ekle, etiket, ses kes, paylaş, kapağı kaydet), şarkı bilgileri ve çalar ayarları.\n"
+            "Yeni: Müzik kütüphanesi. Çalar açılınca “Kütüphane” düğmesi ve sol menüden açılır: Şarkılar, Albümler, Sanatçılar, Çalma listeleri ve Kuyruk; ada, sanatçıya, albüme, süreye, eklenme tarihine ve boyuta göre sıralama, arama, albüm ya da sanatçıya girip çal / karışık çal, uzun basınca favori ve listeye ekleme.\n"
+          + "Yeni: Şarkı dünyası. Albüm resmine uzun basınca açılır: büyük kapak ya da canlı şablon, şablon seçici, hızlı işlemler (YouTube’da ara, favori, listeye ekle, etiket, ses kes, paylaş, kapağı kaydet), şarkı bilgileri ve çalar ayarları.\n"
           + "Yeni: Canlı Radyo. Sol menüden açılır; Türkiye ve dünya radyolarını açık radyo dizininden getirir, arayıp tek dokunuşla çalar. Uygulama arka plandayken de çalmaya devam eder, bildirimden durdurulur. Çalarken müzik duraklar.\n"
           + "Şablonlar hızlandı: GIF kareleri önceden küçültülüp saklanıyor, çizim kalitesi korunuyor (720×405). Bas vuruşu ve çubuklar şarkının sesine göre kendini ayarlıyor (sessiz ve gürültülü parçalarda da hareket eder).\n"
           + "Eski görselleştiriciler kaldırıldı. Yerine Avee Player şablonları (.viz) geldi: Ayarlar > Çalar > Görselleştirici şablonları’ndan ya da dosya yöneticisinde .viz/.zip dosyasına uzun basıp “Görselleştirici şablonu olarak ekle” ile eklenir; çalarda ve albüm resmine dokununca tam ekranda müzikle oynar. Resim, GIF, çubuklar, ayna, bulanıklık, hareket bulanıklığı, RGB kayması ve parçacıklar desteklenir; yazı katmanları çizilmez.\n"

@@ -1,0 +1,452 @@
+package com.muzikyoneticisi;
+
+import android.app.Activity;
+import android.database.Cursor;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.provider.MediaStore;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.BaseAdapter;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ListView;
+import android.widget.TextView;
+import java.io.File;
+import java.text.Collator;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/** Müzik kütüphanesi: şarkılar, albümler, sanatçılar, çalma listeleri ve kuyruk; sıralama ve arama. */
+public final class LibraryView extends FrameLayout implements Player.Listener {
+    public interface Host { void close(); void openPlaylists(String name); }
+
+    private static final class Song {
+        File f; String title, artist, album; long dur, added, size; int track;
+    }
+
+    private static final class Row {
+        int kind;              // 0 şarkı, 1 grup (albüm/sanatçı), 2 liste
+        String title, sub, right;
+        Song song; List<Song> group; String list;
+    }
+
+    private static final int SONGS = 0, ALBUMS = 1, ARTISTS = 2, LISTS = 3, QUEUE = 4;
+    private static final String[] TABS = {"Şarkılar", "Albümler", "Sanatçılar", "Listeler", "Kuyruk"};
+    private static final String[][] SORTS = {
+            {"Ad", "Sanatçı", "Albüm", "Süre", "Yeni eklenen", "Boyut"},
+            {"Ad", "Sanatçı", "Şarkı sayısı"},
+            {"Ad", "Şarkı sayısı"}};
+
+    private final Activity a;
+    private final Host host;
+    private final Player pl;
+    private final List<Song> all = new ArrayList<>();
+    private List<Row> rows = new ArrayList<>();
+    private final ListView lv;
+    private final TextView status, title;
+    private final LinearLayout sortRow;
+    private final EditText search;
+    private final LinearLayout detailBar;
+    private final TextView detailName;
+    private final Collator col = Collator.getInstance(new Locale("tr", "TR"));
+    private int tab = SONGS;
+    private final int[] sortIdx = {0, 0, 0};
+    private final boolean[] desc = {false, false, false};
+    private String q = "";
+    private List<Song> detail;      // albüm/sanatçı içi
+    private String detailTitle = "";
+    private boolean loaded;
+    private final List<TextView> tabViews = new ArrayList<>();
+    private final Adapter adapter = new Adapter();
+    private final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+
+    public LibraryView(Activity a, Host host) {
+        super(a);
+        this.a = a;
+        this.host = host;
+        this.pl = Player.get(a);
+        Playlists.init(a);
+        setBackground(Theme.pageBg(a));
+        setClickable(true);
+        LinearLayout colv = new LinearLayout(a);
+        colv.setOrientation(LinearLayout.VERTICAL);
+
+        LinearLayout bar = new LinearLayout(a);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(Theme.dp(6), Theme.dp(8), Theme.dp(8), Theme.dp(2));
+        FrameLayout back = new FrameLayout(a);
+        back.setBackground(Theme.rippleCircle(0));
+        back.addView(new IconView(a, IconView.BACK, Theme.TEXT), new FrameLayout.LayoutParams(Theme.dp(24), Theme.dp(24), Gravity.CENTER));
+        back.setOnClickListener(v -> back());
+        bar.addView(back, new LinearLayout.LayoutParams(Theme.dp(48), Theme.dp(48)));
+        title = Theme.text(a, "Müzik kütüphanesi", 20, Theme.TEXT, true);
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1f);
+        tp.leftMargin = Theme.dp(6);
+        bar.addView(title, tp);
+        colv.addView(bar, new LinearLayout.LayoutParams(-1, -2));
+
+        HorizontalScrollView ths = new HorizontalScrollView(a);
+        ths.setHorizontalScrollBarEnabled(false);
+        LinearLayout tr = new LinearLayout(a);
+        tr.setPadding(Theme.dp(14), Theme.dp(4), Theme.dp(14), Theme.dp(4));
+        for (int i = 0; i < TABS.length; i++) {
+            final int k = i;
+            TextView t = Theme.text(a, TABS[i], 14, Theme.TEXT2, true);
+            t.setPadding(Theme.dp(16), Theme.dp(9), Theme.dp(16), Theme.dp(9));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+            lp.rightMargin = Theme.dp(8);
+            tr.addView(t, lp);
+            tabViews.add(t);
+            t.setOnClickListener(v -> { tab = k; detail = null; rebuild(); });
+        }
+        ths.addView(tr);
+        colv.addView(ths, new LinearLayout.LayoutParams(-1, -2));
+
+        search = new EditText(a);
+        search.setHint("Ara…");
+        search.setHintTextColor(Theme.TEXT3);
+        search.setTextColor(Theme.TEXT);
+        search.setTextSize(14);
+        search.setSingleLine(true);
+        search.setPadding(Theme.dp(16), Theme.dp(8), Theme.dp(16), Theme.dp(8));
+        search.setBackground(Theme.rounded(Theme.SURFACE2, 16));
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, Theme.dp(42));
+        sp.setMargins(Theme.dp(16), Theme.dp(6), Theme.dp(16), Theme.dp(2));
+        colv.addView(search, sp);
+        search.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int x, int y, int z) { }
+            @Override public void onTextChanged(CharSequence s, int x, int y, int z) { }
+            @Override public void afterTextChanged(Editable s) { q = s.toString().trim().toLowerCase(Locale.getDefault()); rebuildRows(); }
+        });
+
+        HorizontalScrollView shs = new HorizontalScrollView(a);
+        shs.setHorizontalScrollBarEnabled(false);
+        sortRow = new LinearLayout(a);
+        sortRow.setPadding(Theme.dp(14), Theme.dp(6), Theme.dp(14), Theme.dp(2));
+        shs.addView(sortRow);
+        colv.addView(shs, new LinearLayout.LayoutParams(-1, -2));
+
+        detailBar = new LinearLayout(a);
+        detailBar.setGravity(Gravity.CENTER_VERTICAL);
+        detailBar.setPadding(Theme.dp(16), Theme.dp(6), Theme.dp(16), Theme.dp(4));
+        detailName = Theme.text(a, "", 16, Theme.TEXT, true);
+        detailName.setSingleLine(true);
+        detailBar.addView(detailName, new LinearLayout.LayoutParams(0, -2, 1f));
+        detailBar.addView(pill("Çal", true, () -> playGroup(false)), new LinearLayout.LayoutParams(-2, -2));
+        LinearLayout.LayoutParams shl = new LinearLayout.LayoutParams(-2, -2);
+        shl.leftMargin = Theme.dp(8);
+        detailBar.addView(pill("Karışık", false, () -> playGroup(true)), shl);
+        colv.addView(detailBar, new LinearLayout.LayoutParams(-1, -2));
+
+        status = Theme.text(a, "", 12, Theme.TEXT3, false);
+        status.setPadding(Theme.dp(20), Theme.dp(4), Theme.dp(20), Theme.dp(4));
+        colv.addView(status, new LinearLayout.LayoutParams(-1, -2));
+
+        lv = new ListView(a);
+        lv.setDivider(null);
+        lv.setSelector(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+        lv.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        lv.setClipToPadding(false);
+        lv.setPadding(Theme.dp(10), Theme.dp(4), Theme.dp(10), Theme.dp(20));
+        lv.setAdapter(adapter);
+        lv.setOnItemClickListener((p, v, pos, id) -> click(rows.get(pos)));
+        lv.setOnItemLongClickListener((p, v, pos, id) -> { longClick(rows.get(pos)); return true; });
+        colv.addView(lv, new LinearLayout.LayoutParams(-1, 0, 1f));
+        addView(colv, new FrameLayout.LayoutParams(-1, -1));
+
+        load();
+    }
+
+    @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); pl.addListener(this); }
+    @Override protected void onDetachedFromWindow() { pl.removeListener(this); super.onDetachedFromWindow(); }
+    @Override public void onPlayerChanged() { if (tab == QUEUE || tab == SONGS || detail != null) adapter.notifyDataSetChanged(); }
+
+    public void back() {
+        if (detail != null) { detail = null; rebuild(); return; }
+        host.close();
+    }
+
+    private TextView pill(String s, boolean primary, Runnable r) {
+        TextView t = Theme.text(a, s, 13, primary ? Color.WHITE : Theme.TEXT2, true);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(Theme.dp(16), Theme.dp(8), Theme.dp(16), Theme.dp(8));
+        t.setBackground(primary ? Theme.ripple(Theme.accentGradient(16), 16) : Theme.rippleRound(Theme.SURFACE3, 16));
+        t.setOnClickListener(v -> r.run());
+        return t;
+    }
+
+    // ------------------------------------------------------------------ veri
+
+    private void load() {
+        status.setText("Müzikler taranıyor…");
+        new Thread(() -> {
+            final List<Song> res = new ArrayList<>();
+            String[] pr = {MediaStore.Audio.Media.DATA, MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST, MediaStore.Audio.Media.ALBUM,
+                    MediaStore.Audio.Media.DURATION, MediaStore.Audio.Media.DATE_ADDED, MediaStore.Audio.Media.SIZE, MediaStore.Audio.Media.TRACK};
+            try (Cursor c = a.getContentResolver().query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, pr,
+                    MediaStore.Audio.Media.IS_MUSIC + "!=0 AND " + MediaStore.Audio.Media.DURATION + ">10000", null, null)) {
+                while (c != null && c.moveToNext()) {
+                    String p = c.getString(0);
+                    if (p == null || p.contains("/.")) continue;
+                    Song s = new Song();
+                    s.f = new File(p);
+                    s.title = nz(c.getString(1), s.f.getName());
+                    s.artist = nz(c.getString(2), "");
+                    if (s.artist.equals("<unknown>")) s.artist = "";
+                    s.album = nz(c.getString(3), "");
+                    if (s.album.equals("<unknown>")) s.album = "";
+                    s.dur = c.getLong(4); s.added = c.getLong(5); s.size = c.getLong(6); s.track = c.getInt(7);
+                    res.add(s);
+                }
+            } catch (Throwable ignored) { }
+            a.runOnUiThread(() -> { all.clear(); all.addAll(res); loaded = true; rebuild(); });
+        }).start();
+    }
+
+    private static String nz(String s, String d) { return s == null || s.trim().isEmpty() ? d : s.trim(); }
+
+    // ------------------------------------------------------------------ liste kurma
+
+    private void rebuild() {
+        for (int i = 0; i < tabViews.size(); i++) {
+            boolean on = i == tab;
+            tabViews.get(i).setBackground(Theme.rounded(on ? Theme.ACCENT : Theme.SURFACE3, 16));
+            tabViews.get(i).setTextColor(on ? Color.WHITE : Theme.TEXT2);
+        }
+        title.setText(detail != null ? detailTitle : "Müzik kütüphanesi");
+        detailBar.setVisibility(detail != null ? VISIBLE : GONE);
+        detailName.setText(detailTitle);
+        search.setVisibility(tab == LISTS || tab == QUEUE ? GONE : VISIBLE);
+        // sıralama çipleri
+        sortRow.removeAllViews();
+        int si = tab == SONGS || detail != null ? 0 : tab == ALBUMS ? 1 : tab == ARTISTS ? 2 : -1;
+        if (si >= 0 && detail == null) {
+            String[] names = SORTS[si];
+            for (int i = 0; i < names.length; i++) {
+                final int k = i, sidx = si;
+                boolean on = sortIdx[si] == i;
+                TextView c = Theme.text(a, names[i] + (on ? (desc[si] ? "  ↓" : "  ↑") : ""), 12, on ? Color.WHITE : Theme.TEXT2, true);
+                c.setPadding(Theme.dp(14), Theme.dp(7), Theme.dp(14), Theme.dp(7));
+                c.setBackground(Theme.rounded(on ? Theme.ACCENT : Theme.SURFACE3, 14));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+                lp.rightMargin = Theme.dp(8);
+                sortRow.addView(c, lp);
+                c.setOnClickListener(v -> {
+                    if (sortIdx[sidx] == k) desc[sidx] = !desc[sidx]; else { sortIdx[sidx] = k; desc[sidx] = k == 3 || k == 4 || k == 5 && sidx == 0; }
+                    rebuild();
+                });
+            }
+        }
+        sortRow.setVisibility(sortRow.getChildCount() > 0 ? VISIBLE : GONE);
+        rebuildRows();
+    }
+
+    private List<Song> filtered(List<Song> src) {
+        if (q.isEmpty()) return new ArrayList<>(src);
+        List<Song> r = new ArrayList<>();
+        for (Song s : src) if (s.title.toLowerCase().contains(q) || s.artist.toLowerCase().contains(q) || s.album.toLowerCase().contains(q)) r.add(s);
+        return r;
+    }
+
+    private void sortSongs(List<Song> l, int by, boolean d) {
+        Comparator<Song> cmp;
+        switch (by) {
+            case 1: cmp = (x, y) -> col.compare(x.artist, y.artist); break;
+            case 2: cmp = (x, y) -> col.compare(x.album, y.album); break;
+            case 3: cmp = (x, y) -> Long.compare(x.dur, y.dur); break;
+            case 4: cmp = (x, y) -> Long.compare(x.added, y.added); break;
+            case 5: cmp = (x, y) -> Long.compare(x.size, y.size); break;
+            default: cmp = (x, y) -> col.compare(x.title, y.title); break;
+        }
+        Collections.sort(l, d ? Collections.reverseOrder(cmp) : cmp);
+    }
+
+    private static String dur(long ms) { long s = ms / 1000; return (s / 60) + ":" + (s % 60 < 10 ? "0" : "") + (s % 60); }
+
+    private Row songRow(Song s) {
+        Row r = new Row();
+        r.kind = 0; r.song = s; r.title = s.title;
+        r.sub = (s.artist.isEmpty() ? "" : s.artist) + (s.album.isEmpty() ? "" : (s.artist.isEmpty() ? "" : "  ·  ") + s.album);
+        r.right = dur(s.dur);
+        return r;
+    }
+
+    private void rebuildRows() {
+        List<Row> out = new ArrayList<>();
+        String st = "";
+        if (!loaded && tab != LISTS && tab != QUEUE) { rows = out; adapter.notifyDataSetChanged(); return; }
+        if (detail != null) {
+            List<Song> l = filtered(detail);
+            Collections.sort(l, (x, y) -> x.track != y.track && x.track > 0 && y.track > 0 ? Integer.compare(x.track, y.track) : col.compare(x.title, y.title));
+            for (Song s : l) out.add(songRow(s));
+            st = l.size() + " şarkı";
+        } else if (tab == SONGS) {
+            List<Song> l = filtered(all);
+            sortSongs(l, sortIdx[0], desc[0]);
+            for (Song s : l) out.add(songRow(s));
+            st = l.size() + " şarkı";
+        } else if (tab == ALBUMS || tab == ARTISTS) {
+            Map<String, List<Song>> g = new LinkedHashMap<>();
+            for (Song s : filtered(all)) {
+                String k = tab == ALBUMS ? (s.album.isEmpty() ? "Bilinmeyen albüm" : s.album) : (s.artist.isEmpty() ? "Bilinmeyen sanatçı" : s.artist);
+                List<Song> l = g.get(k);
+                if (l == null) { l = new ArrayList<>(); g.put(k, l); }
+                l.add(s);
+            }
+            List<Map.Entry<String, List<Song>>> es = new ArrayList<>(g.entrySet());
+            final int si = tab == ALBUMS ? 1 : 2, by = sortIdx[si];
+            final boolean d = desc[si];
+            Comparator<Map.Entry<String, List<Song>>> cmp;
+            if (tab == ALBUMS && by == 1) cmp = (x, y) -> col.compare(x.getValue().get(0).artist, y.getValue().get(0).artist);
+            else if ((tab == ALBUMS && by == 2) || (tab == ARTISTS && by == 1)) cmp = (x, y) -> Integer.compare(x.getValue().size(), y.getValue().size());
+            else cmp = (x, y) -> col.compare(x.getKey(), y.getKey());
+            Collections.sort(es, d ? Collections.reverseOrder(cmp) : cmp);
+            for (Map.Entry<String, List<Song>> e : es) {
+                Row r = new Row();
+                r.kind = 1; r.title = e.getKey(); r.group = e.getValue();
+                String ar = e.getValue().get(0).artist;
+                r.sub = (tab == ALBUMS && !ar.isEmpty() ? ar + "  ·  " : "") + e.getValue().size() + " şarkı";
+                out.add(r);
+            }
+            st = es.size() + (tab == ALBUMS ? " albüm" : " sanatçı");
+        } else if (tab == LISTS) {
+            for (String n : Playlists.names()) {
+                Row r = new Row();
+                r.kind = 2; r.list = n; r.title = n; r.sub = Playlists.count(n) + " parça";
+                out.add(r);
+            }
+            st = "Dokununca liste açılır; sıralama ve düzenleme orada.";
+        } else {
+            List<File> qf = pl.queue();
+            for (int i = 0; i < qf.size(); i++) {
+                File f = qf.get(i);
+                Song s = null;
+                for (Song x : all) if (x.f.equals(f)) { s = x; break; }
+                if (s == null) { s = new Song(); s.f = f; s.title = f.getName(); s.artist = ""; s.album = ""; }
+                out.add(songRow(s));
+            }
+            st = qf.isEmpty() ? "Kuyruk boş." : "Sırada " + qf.size() + " şarkı (şu an: " + (pl.index() + 1) + ")";
+        }
+        rows = out;
+        status.setText(st);
+        adapter.notifyDataSetChanged();
+        if (detail == null) lv.setSelection(0);
+    }
+
+    // ------------------------------------------------------------------ eylemler
+
+    private List<File> files(List<Song> l) { List<File> r = new ArrayList<>(); for (Song s : l) r.add(s.f); return r; }
+
+    private void playGroup(boolean shuffle) {
+        if (detail == null || detail.isEmpty()) return;
+        List<File> q = new ArrayList<>(files(detail));
+        Collections.sort(q, (x, y) -> 0);
+        if (shuffle) Collections.shuffle(q);
+        pl.play(q, 0);
+        Utils.toast(a, shuffle ? "Karışık çalıyor" : "Çalıyor");
+    }
+
+    private void click(Row r) {
+        if (r.kind == 2) { host.openPlaylists(r.list); return; }
+        if (r.kind == 1) { detail = r.group; detailTitle = r.title; q = ""; search.setText(""); rebuild(); return; }
+        if (tab == QUEUE) {
+            int i = rows.indexOf(r);
+            pl.play(new ArrayList<>(pl.queue()), i);
+            return;
+        }
+        List<Song> src = new ArrayList<>();
+        for (Row x : rows) if (x.kind == 0 && x.song != null) src.add(x.song);
+        pl.play(files(src), src.indexOf(r.song));
+    }
+
+    private void longClick(final Row r) {
+        if (r.kind != 0 || r.song == null) return;
+        final File f = r.song.f;
+        Sheet sh = new Sheet(a).title(r.title);
+        sh.item(IconView.PLAY, "Çal", () -> click(r));
+        sh.item(IconView.STAR, Playlists.isFav(f.getAbsolutePath()) ? "Favorilerden çıkar" : "Favorilere ekle", () -> { PlaylistView.toggleFav(a, f); adapter.notifyDataSetChanged(); });
+        sh.item(IconView.LIST, "Çalma listesine ekle…", () -> { List<File> one = new ArrayList<>(); one.add(f); PlaylistView.pickAndAdd(a, one); });
+        sh.item(IconView.SEARCH, "YouTube’da ara", () -> Utils.youtubeSearch(a, f));
+        sh.show();
+    }
+
+    // ------------------------------------------------------------------ adaptör
+
+    private final class Adapter extends BaseAdapter {
+        @Override public int getCount() { return rows.size(); }
+        @Override public Object getItem(int i) { return rows.get(i); }
+        @Override public long getItemId(int i) { return i; }
+
+        @Override public View getView(int pos, View cv, ViewGroup parent) {
+            LinearLayout row;
+            ImageView img;
+            TextView t1, t2, rt;
+            if (cv == null) {
+                row = new LinearLayout(a);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setPadding(Theme.dp(10), Theme.dp(6), Theme.dp(12), Theme.dp(6));
+                img = new ImageView(a);
+                img.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                img.setClipToOutline(true);
+                img.setBackground(Theme.rounded(Theme.SURFACE3, 12));
+                row.addView(img, new LinearLayout.LayoutParams(Theme.dp(50), Theme.dp(50)));
+                LinearLayout tx = new LinearLayout(a);
+                tx.setOrientation(LinearLayout.VERTICAL);
+                t1 = Theme.text(a, "", 15, Theme.TEXT, false);
+                t1.setSingleLine(true);
+                t1.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                t2 = Theme.text(a, "", 12, Theme.TEXT3, false);
+                t2.setSingleLine(true);
+                t2.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                tx.addView(t1);
+                tx.addView(t2);
+                LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1f);
+                tl.leftMargin = Theme.dp(12);
+                row.addView(tx, tl);
+                rt = Theme.text(a, "", 12, Theme.TEXT3, false);
+                row.addView(rt, new LinearLayout.LayoutParams(-2, -2));
+                row.setTag(new Object[]{img, t1, t2, rt});
+                row.setBackground(Theme.ripple(Theme.rounded(Color.TRANSPARENT, 0), 0));
+            } else row = (LinearLayout) cv;
+            Object[] hs = (Object[]) row.getTag();
+            img = (ImageView) hs[0]; t1 = (TextView) hs[1]; t2 = (TextView) hs[2]; rt = (TextView) hs[3];
+            final Row r = rows.get(pos);
+            boolean now = r.kind == 0 && pl.current() != null && r.song != null && pl.current().equals(r.song.f);
+            t1.setText(r.title);
+            t1.setTextColor(now ? Theme.ACCENT : Theme.TEXT);
+            t2.setText(r.sub == null ? "" : r.sub);
+            t2.setVisibility(r.sub == null || r.sub.isEmpty() ? GONE : VISIBLE);
+            rt.setText(r.kind == 0 ? (Playlists.isFav(r.song.f.getAbsolutePath()) ? "♥  " : "") + r.right : "›");
+            rt.setTextColor(r.kind == 0 && Playlists.isFav(r.song.f.getAbsolutePath()) ? 0xFFFF1133 : Theme.TEXT3);
+            File cf = r.kind == 0 ? r.song.f : r.kind == 1 && !r.group.isEmpty() ? r.group.get(0).f : null;
+            if (cf == null) {
+                img.setTag(null);
+                img.setImageDrawable(new IconDrawable(r.kind == 2 ? (Playlists.FAV.equals(r.list) ? IconView.STAR : IconView.LIST) : IconView.NOTE, Theme.ACCENT));
+            } else {
+                final String key = cf.getAbsolutePath();
+                img.setTag(key);
+                img.setImageDrawable(new IconDrawable(IconView.NOTE, Theme.TEXT3));
+                final ImageView fi = img;
+                Thumbs.get().loadAudio(cf, (m, b) -> {
+                    if (!key.equals(fi.getTag())) return;
+                    Bitmap bm = b != null ? b : (m != null ? m.cover : null);
+                    if (bm != null) fi.setImageBitmap(bm);
+                });
+            }
+            return row;
+        }
+    }
+}
