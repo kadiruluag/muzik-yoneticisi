@@ -682,7 +682,9 @@ public final class PlayerUi implements Player.Listener {
         if (n.isEmpty()) { tplView.setVisibility(View.GONE); tplView.setTemplate(""); return; }
         tplView.setVisibility(View.VISIBLE);
         tplView.setTemplate(n);
+        if (!n.equals(lastFlash)) { lastFlash = n; tplView.flashName(n); }
     }
+    private String lastFlash = "";
 
     /** Albüm resmine dokununca açılan tam ekran "Şimdi çalıyor" penceresi. */
     public void showNowPlaying() {
@@ -842,7 +844,7 @@ public final class PlayerUi implements Player.Listener {
         String n = all.get(i);
         Templates.select(n);
         tv.setTemplate(n);
-        Utils.toast(act, n.isEmpty() ? "Şablon: Kapalı" : "Şablon: " + n);
+        tv.flashName(n);
     }
 
     private View actCell(IconView ic, Runnable r) {
