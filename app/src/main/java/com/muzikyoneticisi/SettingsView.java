@@ -78,8 +78,10 @@ public final class SettingsView extends FrameLayout {
         langCard();
         startGroup("Görünüm");
         themeCard();
-        toggle(DemoView.THEME, "Beyaz tema", "light", false,
-                "Uygulamayı koyu temadan beyaz temaya çevirir. Gündüz açık havada okumayı kolaylaştırır. Hazır arka plan stili seçiliyse o sıfırlanır.", () -> { Prefs.put("style_idx", "-1"); host.refresh(); });
+        lbl = new String[]{"Aydınlık", "Karanlık"};
+        toggle(DemoView.THEME, Prefs.flag("light", false) ? "Aydınlık mod" : "Karanlık mod", "light", false,
+                "Aydınlık ve karanlık mod arasında geçiş yapar. Aydınlık mod gündüz açık havada okumayı kolaylaştırır, karanlık mod geceleri gözü yormaz. Hazır arka plan stili seçiliyse o sıfırlanır.", () -> { Prefs.put("style_idx", "-1"); host.refresh(); });
+        photoCard();
         toggle(DemoView.THEME, "AMOLED siyah (koyu temada)", "amoled", false,
                 "Arka planı tam siyah yapar; OLED ekranlarda pil tasarrufu sağlar ve siyahlar derinleşir.", host::refresh);
         startGroup("Dosyalar");
@@ -89,8 +91,6 @@ public final class SettingsView extends FrameLayout {
                 "Adı nokta ile başlayan gizli dosya ve klasörleri (.gizli gibi) listeye ekler.", host::reload);
         toggle(DemoView.RENAME, "Etiket kaydedince dosya adını güncelle", "rename_on_save", false,
                 "Etiketi kaydettiğinde dosya adı otomatik “Sanatçı - Şarkı” olarak güncellenir.", null);
-        startGroup("Kişiselleştirme");
-        photoCard();
         startGroup("Çalar");
         vizCard();
         animCard();
@@ -230,7 +230,11 @@ public final class SettingsView extends FrameLayout {
         return body;
     }
 
+    private String[] lbl;
+
     private void toggle(int demo, String title, String key, boolean def, String desc, Runnable after) {
+        final String[] labels = lbl;
+        lbl = null;
         LinearLayout sw = new LinearLayout(a);
         sw.setTag("sw");
         sw.setGravity(Gravity.CENTER_VERTICAL);
@@ -248,7 +252,7 @@ public final class SettingsView extends FrameLayout {
             android.graphics.drawable.GradientDrawable kd = Theme.rounded(Color.WHITE, 11);
             if (!on) kd.setStroke(Theme.dp(1.5f), Theme.TEXT3);
             knob.setBackground(kd);
-            st.setText(on ? "Açık" : "Kapalı");
+            st.setText(labels != null ? (on ? labels[0] : labels[1]) : (on ? "Açık" : "Kapalı"));
             st.setTextColor(on ? TEAL : Theme.TEXT3);
             knob.animate().translationX(on ? Theme.dp(27) : Theme.dp(4)).setDuration(Anim.dur(150)).start();
         };
