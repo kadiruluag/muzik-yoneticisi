@@ -607,12 +607,10 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         }
         for (String p : bm) {
             final File f = new File(p);
-            drawerItem(IconView.BOOKMARK, f.getName().isEmpty() ? p : f.getName(), () -> active().open(f), () -> {
-                List<String> l = Prefs.bookmarks();
-                l.remove(p);
-                Prefs.saveBookmarks(l);
-                rebuildDrawer();
-            });
+            String par = f.getParent() == null ? "" : f.getParent();
+            final TextView[] stv = new TextView[1];
+            stv[0] = drawerItem2(IconView.BOOKMARK, bmLabel(p), f.isDirectory() ? par : "Klasör bulunamadı", () -> active().open(f), () -> bookmarkMenu(p));
+            if (f.isDirectory() && stv[0] != null) FolderStats.get(f, fst -> stv[0].setText(FolderStats.text(fst) + "  ·  " + par));
         }
         drawerHeader("Araçlar");
         File[] binItems = FileOps.trashDir().listFiles();
@@ -622,9 +620,9 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             View trow = drawerPanel.getChildAt(drawerPanel.getChildCount() - 1);
             if (trow instanceof LinearLayout) ((LinearLayout) trow).addView(new TrashTicker(this, FileOps.trashDir()), new LinearLayout.LayoutParams(Theme.dp(110), -1));
         }
-        drawerItem(IconView.CLOSE, "Çöp kutusunu boşalt", this::emptyTrash, null);
+        drawerItem(IconView.BIN_CLEAR, "Çöp kutusunu boşalt", this::emptyTrash, null);
         drawerItem(IconView.COPY, "Kopya müzikleri bul", () -> findDuplicates(), null);
-        drawerItem(IconView.WAND, "Ayarlar", this::openSettings, null);
+        drawerItem(IconView.GEAR, "Ayarlar", this::openSettings, null);
         View pad = new View(this);
         drawerPanel.addView(pad, new LinearLayout.LayoutParams(-1, Theme.dp(24)));
         drawerPanel = saved;
@@ -698,24 +696,92 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         Anim.exit(sv, Anim.RIGHT, Theme.dp(120), () -> rootFrame.removeView(sv));
     }
 
-    private void drawerItem(int icon, String label, Runnable r, Runnable longPress) {
+    private static int drawerColor(int icon) {
+        switch (icon) {
+            case IconView.HOME: return 0xFF62D2CF;
+            case IconView.PHONE: return 0xFF60A5FA;
+            case IconView.SDCARD: return 0xFFF59E0B;
+            case IconView.DOWNLOAD: return 0xFF34D399;
+            case IconView.CLOCK: return 0xFFA78BFA;
+            case IconView.IMAGE: return 0xFF4ADE80;
+            case IconView.VIDEO: return 0xFFFB7185;
+            case IconView.NOTE: return 0xFF22D3EE;
+            case IconView.BOOKMARK: return 0xFFFBBF24;
+            case IconView.TRASH: return 0xFFF87171;
+            case IconView.BIN_CLEAR: return 0xFFFB923C;
+            case IconView.COPY: return 0xFFC084FC;
+            case IconView.GEAR: return 0xFF94A3B8;
+            case IconView.SCISSORS: return 0xFFF472B6;
+            case IconView.PALETTE: return 0xFFFF6B8B;
+            default: return Theme.ACCENT;
+        }
+    }
+
+    private void drawerItem(int icon, String label, Runnable r, Runnable longPress) { drawerItem2(icon, label, null, r, longPress); }
+
+    /** İki satırlı çekmece satırı (altta küçük açıklama); renkli simge karosu. Alt satırı döndürür. */
+    private TextView drawerItem2(int icon, String label, String subText, Runnable r, Runnable longPress) {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(Theme.dp(22), 0, Theme.dp(16), 0);
+        row.setPadding(Theme.dp(18), 0, Theme.dp(16), 0);
         row.setBackground(Theme.ripple(Theme.rounded(Color.TRANSPARENT, 0), 0));
-        row.addView(new IconView(this, icon, Theme.TEXT2), new LinearLayout.LayoutParams(Theme.dp(22), Theme.dp(22)));
+        int col = drawerColor(icon);
+        FrameLayout tile = new FrameLayout(this);
+        tile.setBackground(Theme.rounded((col & 0x00FFFFFF) | 0x2A000000, 12));
+        FrameLayout.LayoutParams ip2 = new FrameLayout.LayoutParams(Theme.dp(20), Theme.dp(20), Gravity.CENTER);
+        tile.addView(new IconView(this, icon, col), ip2);
+        row.addView(tile, new LinearLayout.LayoutParams(Theme.dp(38), Theme.dp(38)));
+        LinearLayout tcol = new LinearLayout(this);
+        tcol.setOrientation(LinearLayout.VERTICAL);
         TextView t = Theme.text(this, label, 15, Theme.TEXT, false);
         t.setSingleLine(true);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        tcol.addView(t);
+        TextView st = null;
+        if (subText != null) {
+            st = Theme.text(this, subText, 11, Theme.TEXT3, false);
+            st.setSingleLine(true);
+            st.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+            tcol.addView(st);
+        }
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1f);
-        tp.leftMargin = Theme.dp(16);
-        row.addView(t, tp);
+        tp.leftMargin = Theme.dp(14);
+        row.addView(tcol, tp);
         row.setOnClickListener(v -> { closeDrawer(); r.run(); });
         if (longPress != null) row.setOnLongClickListener(v -> {
             Sheet.confirm(this, "Yer imi silinsin mi?", label, "Sil", true, longPress);
             return true;
         });
-        drawerPanel.addView(row, new LinearLayout.LayoutParams(-1, Theme.dp(48)));
+        drawerPanel.addView(row, new LinearLayout.LayoutParams(-1, subText == null ? Theme.dp(52) : Theme.dp(60)));
+        return st;
+    }
+
+    private String bmLabel(String path) {
+        String l = Prefs.get("bm_" + path, "");
+        if (!l.isEmpty()) return l;
+        File f = new File(path);
+        return f.getName().isEmpty() ? path : f.getName();
+    }
+
+    private void bookmarkMenu(String p) {
+        Sheet s = new Sheet(this).title(bmLabel(p));
+        s.item(IconView.EDIT, "Yer imini yeniden adlandır", () -> Sheet.input(this, "Yer imi adı", "Ad", bmLabel(p), "Kaydet", v -> {
+            Prefs.put("bm_" + p, v.trim().equals(new File(p).getName()) ? "" : v.trim());
+            rebuildDrawer();
+        }));
+        s.item(IconView.UP, "Yukarı taşı", () -> {
+            List<String> l = Prefs.bookmarks();
+            int i = l.indexOf(p);
+            if (i > 0) { l.remove(i); l.add(i - 1, p); Prefs.saveBookmarks(l); rebuildDrawer(); }
+        });
+        s.item(IconView.FOLDER, "Diğer panelde aç", () -> { closeDrawer(); other().open(new File(p)); pager.setPage(1 - pager.page(), true); });
+        s.item(IconView.TRASH, "Yer imini sil", () -> {
+            List<String> l = Prefs.bookmarks();
+            l.remove(p);
+            Prefs.saveBookmarks(l);
+            rebuildDrawer();
+        });
+        s.show();
     }
 
     // ------------------------------------------------------------ PaneView.Host
@@ -969,6 +1035,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         m.item(IconView.COPY, "Klasöre kopyala…", () -> pickAndTransfer(one, false));
         m.item(IconView.MOVE, "Klasöre taşı…", () -> pickAndTransfer(one, true));
         m.item(IconView.EDIT, "Yeniden adlandır", () -> rename(f));
+        m.item(IconView.COPY, "Dosya adını kopyala", () -> Utils.copyName(this, f));
         if (Utils.isTaggable(f)) m.item(IconView.TAG, "Etiketi düzenle", () -> openTagEditor(new ArrayList<>(one), 0));
         if (!dir) m.item(IconView.SHARE, "Paylaş", () -> { p.selectOnly(f); shareSelected(); });
         m.item(IconView.INFO, "Bilgi", () -> showProperties(one));

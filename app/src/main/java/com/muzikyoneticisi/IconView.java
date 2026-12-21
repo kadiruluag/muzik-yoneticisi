@@ -15,7 +15,7 @@ public class IconView extends View {
             FOLDER_PLUS = 27, REFRESH = 28, INFO = 29, DOWNLOAD = 30, PHONE = 31, SDCARD = 32, SWAP = 33,
             SELECT_ALL = 34, UP = 35, CHEVRON = 36, PLUS = 37, CLOCK = 38, BOOKMARK = 39, REWIND = 40, FORWARD = 41,
             PASTE = 42, APK = 43, TEXTFILE = 44, WAND = 45, SKIP_BACK = 46, SKIP_FWD = 47, EYE = 48, STOP = 49,
-            VOLUME = 50, LIST = 51, SHUFFLE = 52, REPEAT = 53, EQ = 54;
+            VOLUME = 50, LIST = 51, SHUFFLE = 52, REPEAT = 53, EQ = 54, GEAR = 55, SCISSORS = 56, PALETTE = 57, BIN_CLEAR = 58;
 
     private int kind;
     private int color = Theme.TEXT;
@@ -300,6 +300,28 @@ public class IconView extends View {
             case CLOCK:
                 c.drawCircle(12, 12, 9, p);
                 poly(c, p, path, false, 12, 6.5f, 12, 12, 15.5f, 14);
+                break;
+            case GEAR:
+                c.drawCircle(12, 12, 6.2f, p);
+                c.drawCircle(12, 12, 2.4f, p);
+                for (int i = 0; i < 8; i++) {
+                    double a = Math.PI / 4 * i;
+                    line(c, p, 12 + (float) Math.cos(a) * 6.2f, 12 + (float) Math.sin(a) * 6.2f, 12 + (float) Math.cos(a) * 9f, 12 + (float) Math.sin(a) * 9f);
+                }
+                break;
+            case SCISSORS:
+                c.drawCircle(6, 6.5f, 2.6f, p); c.drawCircle(6, 17.5f, 2.6f, p);
+                line(c, p, 8, 8, 20, 18); line(c, p, 8, 16, 20, 6);
+                break;
+            case PALETTE:
+                rf.set(3, 4, 21, 20); c.drawOval(rf, p);
+                c.drawCircle(8, 11, 1.2f, p); c.drawCircle(12, 8, 1.2f, p); c.drawCircle(16, 11, 1.2f, p);
+                break;
+            case BIN_CLEAR:
+                line(c, p, 3.5f, 6, 20.5f, 6);
+                poly(c, p, path, false, 5.5f, 6, 6.5f, 21, 17.5f, 21, 18.5f, 6);
+                poly(c, p, path, false, 9, 6, 9, 3, 15, 3, 15, 6);
+                line(c, p, 9.5f, 11, 14.5f, 16); line(c, p, 14.5f, 11, 9.5f, 16);
                 break;
             case WAND:
                 line(c, p, 4, 20, 14, 10);

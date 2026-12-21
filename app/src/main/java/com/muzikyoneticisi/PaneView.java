@@ -664,10 +664,14 @@ public class PaneView extends LinearLayout {
                 if (searchMode) base = parentLabel(e.f);
                 r.sub1.setText(base);
                 Thumbs.Meta m = Thumbs.get().cachedMeta(e.f);
-                if (m != null && m.children >= 0) r.sub1.setText(m.children + " öğe  ·  " + base);
-                else Thumbs.get().loadChildren(e.f, (mm, b) -> {
-                    if (path.equals(r.path)) r.sub1.setText(mm.children + " öğe  ·  " + Utils.date(e.mtime));
-                });
+                FolderStats.Stat fsd = FolderStats.cached(e.f);
+                if (fsd != null) r.sub1.setText(FolderStats.text(fsd) + "  ·  " + base);
+                else {
+                    if (m != null && m.children >= 0) r.sub1.setText(m.children + " öğe  ·  " + base);
+                    FolderStats.get(e.f, st -> {
+                        if (path.equals(r.path)) r.sub1.setText(FolderStats.text(st) + "  ·  " + Utils.date(e.mtime));
+                    });
+                }
             } else if (e.kind == Utils.K_AUDIO) {
                 bindAudio(r, e, path, sel);
             } else {

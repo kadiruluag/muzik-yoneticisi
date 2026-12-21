@@ -67,10 +67,13 @@ public class PlayService extends Service implements Player.Listener {
             }
         }
         update();
-        return START_NOT_STICKY;
+        return START_STICKY;
     }
 
     @Override public void onPlayerChanged() { update(); }
+
+    /** Uygulama son uygulamalardan kaydırılsa da çalma sürsün. */
+    @Override public void onTaskRemoved(Intent rootIntent) { /* bilerek bir şey yapma */ }
 
     private void update() {
         File f = pl.current();

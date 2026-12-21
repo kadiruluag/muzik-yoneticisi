@@ -73,6 +73,17 @@ public final class Utils {
         return m == null ? "*/*" : m;
     }
 
+    /** Dosya adını uzantısız ve ortadaki " - " olmadan panoya kopyalar. */
+    public static void copyName(android.content.Context c, File f) {
+        String n = f.getName();
+        int d = n.lastIndexOf('.');
+        if (!f.isDirectory() && d > 0) n = n.substring(0, d);
+        n = n.replaceFirst("\\s+[-–—]\\s+", " ").trim();
+        android.content.ClipboardManager cm = (android.content.ClipboardManager) c.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+        cm.setPrimaryClip(android.content.ClipData.newPlainText("dosya adı", n));
+        toast(c, "Kopyalandı: " + n);
+    }
+
     public static String size(long b) {
         if (b < 1024) return b + " B";
         double v = b / 1024.0;
