@@ -245,7 +245,6 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1f);
         tp.leftMargin = Theme.dp(4);
         topBar.addView(tc, tp);
-        topBar.addView(iconButton(IconView.UP, () -> { if (!active().goUp()) Utils.toast(this, "Üst klasör yok"); }), new LinearLayout.LayoutParams(Theme.dp(44), Theme.dp(44)));
         topBar.addView(iconButton(IconView.SEARCH, this::toggleSearch), new LinearLayout.LayoutParams(Theme.dp(44), Theme.dp(44)));
         topBar.addView(iconButton(IconView.SORT, this::sortMenu), new LinearLayout.LayoutParams(Theme.dp(44), Theme.dp(44)));
         topBar.addView(iconButton(IconView.MORE, this::moreMenu), new LinearLayout.LayoutParams(Theme.dp(44), Theme.dp(44)));
