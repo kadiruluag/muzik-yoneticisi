@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Radyo: kanal simgeleri (uygulamada önbelleğe alınır), liste önbellekten anında açılır ve tüm sunuculara aynı anda sorulur; çalmayan kanallarda yedek adres, liste dosyası (.pls/.m3u) çözümü ve otomatik sıradaki adrese geçiş. Canlı Radyo menüde Hızlı erişimin üstünde.\n"
+            "Radyo: önceki / sonraki kanal, duraklat-başlat, durdur, kayıt (Müzik/Radyo Kayıtları), favoriler, çalan şarkı adı ve internetten albüm resmi (Ayarlar’dan açılıp kapanır); bildirimde de düğmeler.\n"
+          + "Radyo: kanal simgeleri (uygulamada önbelleğe alınır), liste önbellekten anında açılır ve tüm sunuculara aynı anda sorulur; çalmayan kanallarda yedek adres, liste dosyası (.pls/.m3u) çözümü ve otomatik sıradaki adrese geçiş. Canlı Radyo menüde Hızlı erişimin üstünde.\n"
           + "Yeni: Müzik kütüphanesi. Çalar açılınca “Kütüphane” düğmesi ve sol menüden açılır: Şarkılar, Albümler, Sanatçılar, Çalma listeleri ve Kuyruk; ada, sanatçıya, albüme, süreye, eklenme tarihine ve boyuta göre sıralama, arama, albüm ya da sanatçıya girip çal / karışık çal, uzun basınca favori ve listeye ekleme.\n"
           + "Yeni: Şarkı dünyası. Albüm resmine uzun basınca açılır: büyük kapak ya da canlı şablon, şablon seçici, hızlı işlemler (YouTube’da ara, favori, listeye ekle, etiket, ses kes, paylaş, kapağı kaydet), şarkı bilgileri ve çalar ayarları.\n"
           + "Yeni: Canlı Radyo. Sol menüden açılır; Türkiye ve dünya radyolarını açık radyo dizininden getirir, arayıp tek dokunuşla çalar. Uygulama arka plandayken de çalmaya devam eder, bildirimden durdurulur. Çalarken müzik duraklar.\n"

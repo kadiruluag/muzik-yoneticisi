@@ -37,9 +37,12 @@ public final class RadioView extends FrameLayout implements RadioPlayer.Listener
     private final ListView list;
     private final EditText search;
     private final TextView status, nowName, nowSub;
+    private ImageView nowArt;
+    private Ctl cPrev, cPlay, cNext, cRec, cStop;
+    private TextView cFav;
     private final LinearLayout nowBar;
     private final List<TextView> chips = new ArrayList<>();
-    private int country = 0;   // 0 Türkiye, 1 Dünya
+    private int country = 0;   // 0 Türkiye, 1 Dünya, 2 Favoriler
     private String query = "";
     private int gen;
     private final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
@@ -86,7 +89,7 @@ public final class RadioView extends FrameLayout implements RadioPlayer.Listener
 
         LinearLayout cr = new LinearLayout(a);
         cr.setPadding(Theme.dp(16), Theme.dp(10), Theme.dp(16), Theme.dp(4));
-        String[] cn = {"Türkiye", "Dünya"};
+        String[] cn = {"Türkiye", "Dünya", "Favoriler"};
         for (int i = 0; i < cn.length; i++) {
             final int k = i;
             TextView c = Theme.text(a, cn[i], 13, Theme.TEXT2, true);
@@ -110,27 +113,65 @@ public final class RadioView extends FrameLayout implements RadioPlayer.Listener
         list.setClipToPadding(false);
         list.setPadding(Theme.dp(12), Theme.dp(4), Theme.dp(12), Theme.dp(16));
         list.setAdapter(adapter);
-        list.setOnItemClickListener((p, v, pos, id) -> { St s = cur.get(pos); RadioPlayer.play(a, s.name, s.url, s.url2); });
+        list.setOnItemClickListener((p, v, pos, id) -> {
+            List<String[]> ql = new ArrayList<>();
+            for (St x : cur) ql.add(new String[]{x.name, x.url, x.url2 == null ? "" : x.url2, x.icon == null ? "" : x.icon});
+            RadioPlayer.setQueue(ql, pos);
+            St s = cur.get(pos);
+            RadioPlayer.play(a, s.name, s.url, s.url2);
+        });
         col.addView(list, new LinearLayout.LayoutParams(-1, 0, 1f));
 
         nowBar = new LinearLayout(a);
-        nowBar.setGravity(Gravity.CENTER_VERTICAL);
-        nowBar.setPadding(Theme.dp(18), Theme.dp(10), Theme.dp(12), Theme.dp(10));
-        nowBar.setBackground(Theme.rounded(Theme.SURFACE, 22));
+        nowBar.setOrientation(LinearLayout.VERTICAL);
+        nowBar.setPadding(Theme.dp(14), Theme.dp(12), Theme.dp(14), Theme.dp(8));
+        nowBar.setBackground(Theme.rounded(Theme.SURFACE, 24));
+        LinearLayout top = new LinearLayout(a);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        nowArt = new ImageView(a);
+        nowArt.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        nowArt.setBackground(Theme.rounded(Theme.SURFACE3, 14));
+        nowArt.setClipToOutline(true);
+        top.addView(nowArt, new LinearLayout.LayoutParams(Theme.dp(60), Theme.dp(60)));
         LinearLayout nt = new LinearLayout(a);
         nt.setOrientation(LinearLayout.VERTICAL);
         nowName = Theme.text(a, "", 15, Theme.TEXT, true);
         nowName.setSingleLine(true);
+        nowName.setEllipsize(android.text.TextUtils.TruncateAt.END);
         nowSub = Theme.text(a, "", 12, Theme.TEXT3, false);
+        nowSub.setSingleLine(true);
+        nowSub.setEllipsize(android.text.TextUtils.TruncateAt.END);
         nt.addView(nowName);
         nt.addView(nowSub);
-        nowBar.addView(nt, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView stop = Theme.text(a, "Durdur", 14, Color.WHITE, true);
-        stop.setGravity(Gravity.CENTER);
-        stop.setPadding(Theme.dp(18), Theme.dp(10), Theme.dp(18), Theme.dp(10));
-        stop.setBackground(Theme.rounded(0xFFE5484D, 18));
-        stop.setOnClickListener(v -> RadioPlayer.stop());
-        nowBar.addView(stop, new LinearLayout.LayoutParams(-2, -2));
+        LinearLayout.LayoutParams ntp = new LinearLayout.LayoutParams(0, -2, 1f);
+        ntp.leftMargin = Theme.dp(12);
+        top.addView(nt, ntp);
+        nowBar.addView(top, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout ctl = new LinearLayout(a);
+        ctl.setGravity(Gravity.CENTER);
+        ctl.setPadding(0, Theme.dp(6), 0, 0);
+        cPrev = new Ctl(a, 0); cPlay = new Ctl(a, 2); cNext = new Ctl(a, 3); cRec = new Ctl(a, 4); cStop = new Ctl(a, 5);
+        cFav = Theme.text(a, "♡", 26, Theme.TEXT2, false);
+        cFav.setGravity(Gravity.CENTER);
+        View[] cs = {cRec, cPrev, cPlay, cNext, cFav, cStop};
+        for (View v : cs) {
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, Theme.dp(46), 1f);
+            ctl.addView(v, cl);
+            v.setBackground(Theme.rippleCircle(0));
+        }
+        cPrev.setOnClickListener(v -> RadioPlayer.prev(a));
+        cNext.setOnClickListener(v -> RadioPlayer.next(a));
+        cPlay.setOnClickListener(v -> RadioPlayer.toggle(a));
+        cRec.setOnClickListener(v -> RadioPlayer.toggleRecord());
+        cStop.setOnClickListener(v -> RadioPlayer.stop());
+        cFav.setOnClickListener(v -> {
+            String[] c = RadioPlayer.current();
+            if (c == null) { c = new String[]{RadioPlayer.name(), RadioPlayer.url(), "", ""}; }
+            toggleFav(c);
+            onRadioChanged();
+            if (country == 2) load();
+        });
+        nowBar.addView(ctl, new LinearLayout.LayoutParams(-1, -2));
         LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(-1, -2);
         nl.leftMargin = Theme.dp(12); nl.rightMargin = Theme.dp(12); nl.bottomMargin = Theme.dp(14);
         col.addView(nowBar, nl);
@@ -164,12 +205,76 @@ public final class RadioView extends FrameLayout implements RadioPlayer.Listener
     }
 
     @Override public void onRadioChanged() {
-        boolean on = RadioPlayer.active() || !RadioPlayer.error().isEmpty();
         nowBar.setVisibility(RadioPlayer.active() ? VISIBLE : GONE);
         nowName.setText(RadioPlayer.name());
-        nowSub.setText(RadioPlayer.ready() ? "Canlı yayın çalıyor" : "Bağlanıyor…");
+        String sub;
+        if (RadioPlayer.paused()) sub = "Duraklatıldı";
+        else if (!RadioPlayer.ready()) sub = "Bağlanıyor…";
+        else if (!RadioPlayer.track().isEmpty()) sub = RadioPlayer.track();
+        else sub = "Canlı yayın çalıyor";
+        if (RadioPlayer.recording()) sub = "● Kayıtta  ·  " + sub;
+        nowSub.setText(sub);
+        cPlay.type = RadioPlayer.paused() ? 1 : 2;
+        cPlay.invalidate();
+        cRec.color = RadioPlayer.recording() ? 0xFFE5484D : Theme.TEXT2;
+        cRec.invalidate();
+        String[] c = RadioPlayer.current();
+        String cu = c != null ? c[1] : RadioPlayer.url();
+        boolean fv = isFav(cu);
+        cFav.setText(fv ? "♥" : "♡");
+        cFav.setTextColor(fv ? 0xFFFF2D55 : Theme.TEXT2);
+        android.graphics.Bitmap ab = RadioPlayer.art();
+        if (ab == null && c != null && c[3] != null && !c[3].isEmpty()) ab = MEM.get(c[3]);
+        if (ab != null) nowArt.setImageBitmap(ab); else nowArt.setImageDrawable(new IconDrawable(IconView.VOLUME, Theme.ACCENT));
+        String note = RadioPlayer.takeNote();
+        if (!note.isEmpty()) Utils.toast(a, note);
         if (!RadioPlayer.error().isEmpty() && !RadioPlayer.active()) Utils.toast(a, RadioPlayer.error() + " — başka bir kanal dene");
         render();
+    }
+
+    // ------------------------------------------------------------------ favoriler
+
+    private static List<String[]> favs() {
+        List<String[]> r = new ArrayList<>();
+        for (String l : Prefs.get("radio_favs", "").split("\n")) {
+            if (l.trim().isEmpty()) continue;
+            String[] p = l.split("\t", -1);
+            if (p.length >= 4) r.add(p);
+        }
+        return r;
+    }
+    private static boolean isFav(String url) { for (String[] f : favs()) if (f[1].equals(url)) return true; return false; }
+    private static void toggleFav(String[] s) {
+        List<String[]> l = favs();
+        boolean removed = false;
+        for (int i = 0; i < l.size(); i++) if (l.get(i)[1].equals(s[1])) { l.remove(i); removed = true; break; }
+        if (!removed) l.add(0, new String[]{s[0], s[1], s[2] == null ? "" : s[2], s[3] == null ? "" : s[3]});
+        StringBuilder sb = new StringBuilder();
+        for (String[] f : l) sb.append(f[0].replace('\t', ' ').replace('\n', ' ')).append('\t').append(f[1]).append('\t').append(f[2]).append('\t').append(f[3]).append('\n');
+        Prefs.put("radio_favs", sb.toString());
+    }
+
+    /** Oynatma düğmeleri için küçük çizim görünümü. */
+    private static final class Ctl extends View {
+        int type, color = Theme.TEXT;
+        private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        Ctl(android.content.Context c, int t) { super(c); type = t; color = t == 4 ? Theme.TEXT2 : Theme.TEXT; }
+        @Override protected void onDraw(android.graphics.Canvas cv) {
+            float w = getWidth(), h = getHeight(), cx = w / 2, cy = h / 2, s = Theme.dp(9);
+            p.setColor(color);
+            p.setStyle(android.graphics.Paint.Style.FILL);
+            android.graphics.Path pa = new android.graphics.Path();
+            switch (type) {
+                case 0: cv.drawRect(cx - s, cy - s, cx - s + Theme.dp(3), cy + s, p);
+                    pa.moveTo(cx + s, cy - s); pa.lineTo(cx + s, cy + s); pa.lineTo(cx - s + Theme.dp(4), cy); pa.close(); cv.drawPath(pa, p); break;
+                case 1: pa.moveTo(cx - s * 0.7f, cy - s * 1.2f); pa.lineTo(cx - s * 0.7f, cy + s * 1.2f); pa.lineTo(cx + s * 1.1f, cy); pa.close(); cv.drawPath(pa, p); break;
+                case 2: cv.drawRect(cx - s * 0.8f, cy - s, cx - s * 0.2f, cy + s, p); cv.drawRect(cx + s * 0.2f, cy - s, cx + s * 0.8f, cy + s, p); break;
+                case 3: cv.drawRect(cx + s - Theme.dp(3), cy - s, cx + s, cy + s, p);
+                    pa.moveTo(cx - s, cy - s); pa.lineTo(cx - s, cy + s); pa.lineTo(cx + s - Theme.dp(4), cy); pa.close(); cv.drawPath(pa, p); break;
+                case 4: cv.drawCircle(cx, cy, s * 0.9f, p); break;
+                default: cv.drawRect(cx - s * 0.8f, cy - s * 0.8f, cx + s * 0.8f, cy + s * 0.8f, p);
+            }
+        }
     }
 
     // ------------------------------------------------------------------ veri
@@ -205,6 +310,18 @@ public final class RadioView extends FrameLayout implements RadioPlayer.Listener
         final int my = ++gen;
         final String q = query;
         final int ct = country;
+        if (ct == 2) {
+            List<St> fl = new ArrayList<>();
+            for (String[] f : favs()) {
+                if (!q.isEmpty() && !f[0].toLowerCase().contains(q.toLowerCase())) continue;
+                St s = new St(); s.name = f[0]; s.url = f[1]; s.url2 = f[2]; s.icon = f[3]; s.info = "Favori";
+                fl.add(s);
+            }
+            cur = fl;
+            status.setText(fl.isEmpty() ? "Henüz favori yok. Bir kanalın ♡ simgesine dokun." : fl.size() + " favori");
+            adapter.notifyDataSetChanged();
+            return;
+        }
         final File cf = cacheFile();
         // 1) önbellek varsa hemen göster
         final String cachedJson = cf.exists() ? readFile(cf) : null;
@@ -368,13 +485,24 @@ public final class RadioView extends FrameLayout implements RadioPlayer.Listener
                 LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1f);
                 tl.leftMargin = Theme.dp(14);
                 row.addView(tx, tl);
-                row.addView(new IconView(a, IconView.PLAY, Theme.TEXT3), new LinearLayout.LayoutParams(Theme.dp(22), Theme.dp(22)));
-                row.setTag(new Object[]{iv, ph, n, i});
+                TextView hb = Theme.text(a, "♡", 24, Theme.TEXT3, false);
+                hb.setGravity(Gravity.CENTER);
+                row.addView(hb, new LinearLayout.LayoutParams(Theme.dp(44), Theme.dp(44)));
+                row.setTag(new Object[]{iv, ph, n, i, hb});
                 row.setBackground(Theme.ripple(Theme.rounded(Color.TRANSPARENT, 0), 0));
             } else row = (LinearLayout) cv;
             Object[] hs = (Object[]) row.getTag();
             ImageView iv = (ImageView) hs[0]; TextView ph = (TextView) hs[1], n = (TextView) hs[2], i = (TextView) hs[3];
-            St s = cur.get(pos);
+            final St s = cur.get(pos);
+            final TextView hb = (TextView) hs[4];
+            boolean fav = isFav(s.url);
+            hb.setText(fav ? "♥" : "♡");
+            hb.setTextColor(fav ? 0xFFFF2D55 : Theme.TEXT3);
+            hb.setOnClickListener(v -> {
+                toggleFav(new String[]{s.name, s.url, s.url2 == null ? "" : s.url2, s.icon == null ? "" : s.icon});
+                if (country == 2) load(); else adapter.notifyDataSetChanged();
+                onRadioChanged();
+            });
             boolean on = RadioPlayer.active() && s.url.equals(RadioPlayer.url());
             n.setText(s.name);
             n.setTextColor(on ? Theme.ACCENT : Theme.TEXT);

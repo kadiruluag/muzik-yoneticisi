@@ -95,6 +95,8 @@ public final class SettingsView extends FrameLayout {
         toggle(DemoView.RENAME, "Etiket kaydedince dosya adını güncelle", "rename_on_save", false,
                 "Etiketi kaydettiğinde dosya adı otomatik “Sanatçı - Şarkı” olarak güncellenir.", null);
         startGroup("Çalar");
+        toggle(DemoView.MUSIC_ONLY, "Radyo albüm resimlerini internetten çek", "radio_art", true,
+                "Canlı Radyo'da çalan şarkının adı yayından okunur ve albüm resmi internetten bulunup çalar ekranında ve bildirimde gösterilir. Kapalıyken kanalın kendi simgesi görünür.", null);
         templateCard();
         animCard();
         startGroup("Ses kesme");

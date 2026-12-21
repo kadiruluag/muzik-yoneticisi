@@ -29,7 +29,13 @@ public class RadioService extends Service implements RadioPlayer.Listener {
     }
 
     @Override public int onStartCommand(Intent i, int flags, int startId) {
-        if (i != null && "stop".equals(i.getAction())) RadioPlayer.stop();
+        if (i != null) {
+            String ac = i.getAction();
+            if ("stop".equals(ac)) RadioPlayer.stop();
+            else if ("next".equals(ac)) RadioPlayer.next(getApplicationContext());
+            else if ("prev".equals(ac)) RadioPlayer.prev(getApplicationContext());
+            else if ("toggle".equals(ac)) RadioPlayer.toggle(getApplicationContext());
+        }
         show();
         return START_NOT_STICKY;
     }
@@ -43,9 +49,16 @@ public class RadioService extends Service implements RadioPlayer.Listener {
         Notification.Builder nb = new Notification.Builder(this, CH)
                 .setSmallIcon(android.R.drawable.ic_media_play)
                 .setContentTitle(t)
-                .setContentText(RadioPlayer.ready() ? "Canlı yayın" : (RadioPlayer.error().isEmpty() ? "Bağlanıyor…" : RadioPlayer.error()))
+                .setLargeIcon(RadioPlayer.art())
+                .setContentText(RadioPlayer.paused() ? "Duraklatıldı" : RadioPlayer.ready() ? (RadioPlayer.track().isEmpty() ? "Canlı yayın" : RadioPlayer.track()) : (RadioPlayer.error().isEmpty() ? "Bağlanıyor…" : RadioPlayer.error()))
                 .setContentIntent(PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT))
                 .setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false)
+                .addAction(new Notification.Action.Builder(Icon.createWithResource(this, android.R.drawable.ic_media_previous), "Önceki",
+                        PendingIntent.getService(this, 11, new Intent(this, RadioService.class).setAction("prev"), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build())
+                .addAction(new Notification.Action.Builder(Icon.createWithResource(this, RadioPlayer.paused() ? android.R.drawable.ic_media_play : android.R.drawable.ic_media_pause), RadioPlayer.paused() ? "Başlat" : "Duraklat",
+                        PendingIntent.getService(this, 12, new Intent(this, RadioService.class).setAction("toggle"), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build())
+                .addAction(new Notification.Action.Builder(Icon.createWithResource(this, android.R.drawable.ic_media_next), "Sonraki",
+                        PendingIntent.getService(this, 13, new Intent(this, RadioService.class).setAction("next"), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build())
                 .addAction(new Notification.Action.Builder(Icon.createWithResource(this, android.R.drawable.ic_menu_close_clear_cancel), "Durdur",
                         PendingIntent.getService(this, 9, stop, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build());
         Notification n = nb.build();
