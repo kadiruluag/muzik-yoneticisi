@@ -52,18 +52,17 @@ public final class VideoArt {
         return saved.split("\\|");
     }
 
-    static String html(String id, int start) {
-        return "<html><head><meta name='viewport' content='width=device-width,initial-scale=1'>"
-                + "<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#p{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}</style></head><body>"
-                + "<div id='p'></div><script src='https://www.youtube.com/iframe_api'></script><script>"
-                + "var S=" + start + ",p;"
-                + "function onYouTubeIframeAPIReady(){p=new YT.Player('p',{width:'100%',height:'100%',videoId:'" + id + "',"
-                + "playerVars:{autoplay:1,mute:1,controls:0,playsinline:1,rel:0,modestbranding:1,disablekb:1,fs:0,iv_load_policy:3,start:S},"
-                + "events:{onReady:function(e){e.target.mute();e.target.seekTo(S,true);e.target.playVideo();"
-                + "setInterval(function(){try{if(window.A)A.rep(p.getCurrentTime(),p.getDuration())}catch(x){}},400)},"
-                + "onStateChange:function(e){if(e.data===0){p.seekTo(S,true);p.playVideo()}}}})}"
-                + "function seek(t){p.seekTo(t,true);p.playVideo()}"
-                + "</script></body></html>";
+    /** Sayfadaki video öğesini ekranı kaplatır, sessize alır, başlangıca döngüler ve süreyi bildirir. */
+    static String script(int start) {
+        return "(function(){if(window.__va){window.__vs=" + start + ";return}window.__va=1;window.__vs=" + start + ";"
+                + "var st=document.createElement('style');st.textContent='html,body{overflow:hidden!important;background:#000!important}"
+                + "video{position:fixed!important;left:0!important;top:0!important;width:100vw!important;height:100vh!important;"
+                + "object-fit:cover!important;z-index:2147483647!important;background:#000!important}';document.head.appendChild(st);"
+                + "setInterval(function(){var v=document.querySelector('video');if(!v)return;v.muted=true;v.volume=0;"
+                + "if(v.paused)v.play().catch(function(){});"
+                + "if(!v.__b){v.__b=1;v.addEventListener('ended',function(){v.currentTime=window.__vs;v.play()})}"
+                + "try{if(window.A)A.rep(v.currentTime,v.duration||0)}catch(e){}},400);"
+                + "window.seek=function(t){var v=document.querySelector('video');if(v){v.currentTime=t;v.play()}};})()";
     }
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
@@ -81,7 +80,12 @@ public final class VideoArt {
     }
 
     public static void load(WebView w, String id, int start) {
-        w.loadDataWithBaseURL("https://www.youtube.com", html(id, start), "text/html", "utf-8", null);
+        w.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView v, String url) {
+                v.evaluateJavascript(script(start), null);
+            }
+        });
+        w.loadUrl("https://m.youtube.com/watch?v=" + id + "&t=" + start + "s");
     }
 
     public static void stop(WebView w) {
