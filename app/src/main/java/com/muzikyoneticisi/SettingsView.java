@@ -82,6 +82,8 @@ public final class SettingsView extends FrameLayout {
         toggle(DemoView.THEME, Prefs.flag("light", false) ? "Aydınlık mod" : "Karanlık mod", "light", false,
                 "Aydınlık ve karanlık mod arasında geçiş yapar. Aydınlık mod gündüz açık havada okumayı kolaylaştırır, karanlık mod geceleri gözü yormaz. Hazır arka plan stili seçiliyse o sıfırlanır.", () -> { Prefs.put("style_idx", "-1"); host.refresh(); });
         photoCard();
+        toggle(DemoView.VIZ, "Bass titreşimi", "bass_fx", false,
+                "Müzikte bas vurdukça arka plandaki fotoğraf sarsılıp yakınlaşır ve uygulamadaki simgeler titrer. Kendi fotoğrafını koyduysan etkisi en güzel görünür. Pil harcamasını artırır.", host::refresh);
         toggle(DemoView.THEME, "AMOLED siyah (koyu temada)", "amoled", false,
                 "Arka planı tam siyah yapar; OLED ekranlarda pil tasarrufu sağlar ve siyahlar derinleşir.", host::refresh);
         startGroup("Dosyalar");
@@ -619,6 +621,7 @@ public final class SettingsView extends FrameLayout {
         slider(body, "Köşe yuvarlaklığı", "ui_radius", 0, 200, 100, "%", true, "Kartların, düğmelerin, listelerin ve pencerelerin köşelerini yuvarlar. Sola sürükleyince keskin köşeli, sağa sürükleyince hap gibi yuvarlak olur.", "radius");
         slider(body, "Yazı boyutu", "ui_font", 80, 140, 100, "%", true, "Uygulamadaki bütün yazıları (şarkı adları, menüler, ayarlar) büyütür ya da küçültür. Gözün zorlanıyorsa büyüt.", "font");
         slider(body, "Liste satır aralığı", "ui_density", 60, 160, 100, "%", true, "Dosya listesindeki satırların yüksekliği. Küçültünce ekrana daha çok dosya sığar, büyütünce parmakla dokunması kolaylaşır.", "density");
+        slider(body, "Bass titreşim şiddeti", "bass_fx_amt", 0, 200, 100, "%", false);
         LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, Theme.dp(44));
         rl.topMargin = Theme.dp(18);
         body.addView(pill("Temayı sıfırla", Theme.SURFACE3, () -> {

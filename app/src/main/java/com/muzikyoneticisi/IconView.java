@@ -35,6 +35,10 @@ public class IconView extends View {
     }
 
     public IconView set(int kind) { this.kind = kind; invalidate(); return this; }
+    @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); BassFx.register(this); }
+
+    @Override protected void onDetachedFromWindow() { BassFx.unregister(this); super.onDetachedFromWindow(); }
+
     public IconView tint(int color) { this.color = color; invalidate(); return this; }
 
     @Override

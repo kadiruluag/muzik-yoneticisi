@@ -120,6 +120,10 @@ public final class PhotoBg {
             m.postTranslate((getBounds().width() - bmp.getWidth() * s) / 2f, (getBounds().height() - bmp.getHeight() * s) / 2f);
             c.save();
             c.clipRect(getBounds());
+            if (BassFx.enabled) {
+                c.translate(BassFx.dx, BassFx.dy);
+                c.scale(BassFx.sc, BassFx.sc, getBounds().width() / 2f, getBounds().height() / 2f);
+            }
             c.drawBitmap(bmp, m, paint);
             c.restore();
         }

@@ -139,6 +139,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     @Override
     protected void onResume() {
         super.onResume();
+        if (rootFrame != null) BassFx.sync(rootFrame);
         if (!uiBuilt && hasAccess()) {
             if (permView != null) rootFrame.removeView(permView);
             buildUi();
@@ -151,6 +152,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     @Override
     protected void onPause() {
         super.onPause();
+        BassFx.stop();
         if (uiBuilt) {
             for (int i = 0; i < 2; i++) if (panes[i].dir() != null) Prefs.put("pane" + i, panes[i].dir().getAbsolutePath());
             Prefs.puti("page", pager.page());
@@ -771,6 +773,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         Theme.init(this);
         Theme.styleWindow(this);
         rootFrame.setBackground(Theme.pageBg(this));
+        BassFx.sync(rootFrame);
         int y = settingsView.scrollPos();
         rootFrame.removeView(settingsView);
         settingsView = new SettingsView(this, settingsHost());
