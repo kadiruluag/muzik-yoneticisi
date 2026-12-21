@@ -67,7 +67,6 @@ public final class PlayerUi implements Player.Listener {
     private final Runnable autoHide = this::collapseSide;
     // albüm videosu
     private FrameLayout coverBox;
-    private android.webkit.WebView vw, mw;
     private FrameLayout cBox;
     private IconView favIcon;
 
@@ -103,8 +102,6 @@ public final class PlayerUi implements Player.Listener {
             favIcon.set(fv ? IconView.HEART_FILL : IconView.HEART).tint(fv ? 0xFFFF1133 : Theme.TEXT2);
         }
     }
-    private String mwKey = "";
-    private String vwKey = "";
     private android.graphics.Bitmap curCover;
     private EqPanel eqPanel;
     private VizView vizView;
@@ -141,14 +138,7 @@ public final class PlayerUi implements Player.Listener {
         cBox.addView(cCover, new FrameLayout.LayoutParams(-1, -1));
         cBox.setClipToOutline(true);
         cBox.setBackground(Theme.rounded(Theme.SURFACE3, 10));
-        cBox.setOnClickListener(v -> {
-            String[] sv0 = VideoArt.parse(Prefs.get(savedKey(), ""));
-            if (mw != null && mw.getVisibility() == View.VISIBLE && sv0 != null) {
-                int st0 = 0;
-                try { st0 = Integer.parseInt(sv0[1]); } catch (Exception ignore) { }
-                VideoArt.fullscreen(act, sv0[0], st0);
-            } else showPopup();
-        });
+        cBox.setOnClickListener(v -> showPopup());
         row.addView(cBox, new LinearLayout.LayoutParams(Theme.dp(42), Theme.dp(42)));
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -260,7 +250,7 @@ public final class PlayerUi implements Player.Listener {
         vizView.setVisibility(View.GONE);
         coverBox.addView(vizView, new FrameLayout.LayoutParams(-1, -1));
         coverBox.setOnClickListener(v -> showPhoto());
-        LongPress.on(coverBox, 380, this::toggleVideo);
+        LongPress.on(coverBox, 380, this::coverMenu);
         top.addView(coverBox, new LinearLayout.LayoutParams(Theme.dp(84), Theme.dp(84)));
         LinearLayout tc = new LinearLayout(a);
         tc.setOrientation(LinearLayout.VERTICAL);
@@ -642,81 +632,11 @@ public final class PlayerUi implements Player.Listener {
         }
     }
 
-    private String savedKey() {
-        File f = pl.current();
-        return f == null ? "" : "yt:" + f.getAbsolutePath();
-    }
-
-    private boolean videoOn() { return Prefs.flag("ytOn", false); }
-
-    /** Pop-up açık + video modu açık + bu şarkıda video varsa oynatır; aksi halde durdurur. */
-    private void syncVideo() {
-        String[] sv = VideoArt.parse(Prefs.get(savedKey(), ""));
-        // mini player: küçük karede sessiz video; dokununca tam ekran
-        boolean wantMini = compact.getVisibility() == View.VISIBLE && videoOn() && sv != null && pl.hasTrack();
-        if (!wantMini) {
-            if (mw != null) { VideoArt.stop(mw); mw.setVisibility(View.GONE); }
-            mwKey = "";
-        } else {
-            if (mw == null) {
-                mw = VideoArt.create(act, null);
-                mw.setClickable(false);
-                mw.setFocusable(false);
-                mw.setOnTouchListener((v, e) -> true);
-                cBox.addView(mw, new FrameLayout.LayoutParams(-1, -1));
-            }
-            mw.setVisibility(View.VISIBLE);
-            String mk = sv[0] + "|" + sv[1];
-            if (!mk.equals(mwKey)) {
-                mwKey = mk;
-                int ms = 0;
-                try { ms = Integer.parseInt(sv[1]); } catch (Exception ignore) { }
-                VideoArt.load(mw, sv[0], ms);
-            }
-        }
-        boolean want = popupShown && mode == 0 && videoOn() && sv != null && pl.hasTrack();
-        if (!want) {
-            if (vw != null) { VideoArt.stop(vw); vw.setVisibility(View.GONE); }
-            vwKey = "";
-            return;
-        }
-        if (vw == null) {
-            vw = VideoArt.create(act, null);
-            vw.setClickable(false);
-            vw.setFocusable(false);
-            vw.setOnTouchListener((v, e) -> true);
-            coverBox.addView(vw, new FrameLayout.LayoutParams(-1, -1));
-        }
-        vw.setVisibility(View.VISIBLE);
-        String key = sv[0] + "|" + sv[1];
-        if (!key.equals(vwKey)) {
-            vwKey = key;
-            int st = 0;
-            try { st = Integer.parseInt(sv[1]); } catch (Exception ignore) {}
-            VideoArt.load(vw, sv[0], st);
-        }
-    }
-
-    /** Uzun basış: video modunu aç/kapat. Videosu yoksa seçtirir. */
-    private void toggleVideo() {
-        String[] sv = VideoArt.parse(Prefs.get(savedKey(), ""));
-        if (sv == null) {
-            Utils.toast(act, "Bu şarkıya henüz video seçilmedi");
-            pickVideo();
-            return;
-        }
-        boolean on = !videoOn();
-        Prefs.putFlag("ytOn", on);
-        Utils.toast(act, on ? "Albüm videosu açık (sessiz)" : "Albüm videosu kapalı");
-        syncVideo();
-    }
-
     /** Albüm alanındaki görselleştirici stilini uygular (video açıkken gizlenir). */
     public void applyViz() {
         int st = Viz.style();
-        boolean videoShown = vw != null && vw.getVisibility() == View.VISIBLE;
         vizView.setStyle(st);
-        vizView.setVisibility(st > 0 && !videoShown ? View.VISIBLE : View.GONE);
+        vizView.setVisibility(st > 0 ? View.VISIBLE : View.GONE);
     }
 
     private void setViz(int st) {
@@ -770,45 +690,9 @@ public final class PlayerUi implements Player.Listener {
         d.show();
     }
 
-    private void pickVideo() {
-        String q = (curArtist + " " + curTitle).trim();
-        final String key = savedKey();
-        VideoArt.pick(act, q, (id, st) -> {
-            Prefs.put(key, id + "|" + st);
-            Prefs.putFlag("ytOn", true);
-            vwKey = "";
-            syncVideo();
-            Utils.toast(act, "Video albüm resmi oldu · uzun bas: aç/kapat");
-        });
-    }
-
     private void coverMenu() {
         if (!pl.hasTrack()) return;
-        final String key = savedKey();
-        final String[] sv = VideoArt.parse(Prefs.get(key, ""));
-        Sheet sh = new Sheet(act).title("Albüm videosu ve tema");
-        sh.item(IconView.SEARCH, "YouTube’da ara, en güzel yeri seç", this::pickVideo);
-        sh.item(IconView.PASTE, "YouTube linki yapıştır", () -> Sheet.input(act, "YouTube linki", "https://youtu.be/…", "", "Kaydet", link -> {
-            String id = VideoArt.idFrom(link);
-            if (id == null) { Utils.toast(act, "Geçerli bir YouTube linki değil"); return; }
-            Prefs.put(key, id + "|" + VideoArt.startFrom(link));
-            Prefs.putFlag("ytOn", true);
-            vwKey = "";
-            syncVideo();
-        }));
-        if (sv != null) {
-            sh.item(IconView.PLAY, videoOn() ? "Videoyu kapat (fotoğraf)" : "Videoyu aç", this::toggleVideo);
-            sh.item(IconView.IMAGE, "Tam ekran video", () -> {
-                int st = 0;
-                try { st = Integer.parseInt(sv[1]); } catch (Exception ignore) {}
-                VideoArt.fullscreen(act, sv[0], st);
-            });
-            sh.item(IconView.TRASH, "Bu şarkıdan videoyu kaldır", Theme.DANGER, () -> {
-                Prefs.put(key, "");
-                vwKey = "";
-                syncVideo();
-            });
-        }
+        Sheet sh = new Sheet(act).title("Görselleştirici ve tema");
         sh.item(IconView.VOLUME, "Görselleştirici: " + Viz.NAMES[Viz.style()], () -> Sheet.choose(act, "Görselleştirici",
                 java.util.Arrays.asList(Viz.NAMES), this::setViz));
         sh.item(IconView.WAND, "Tam ekran çalar teması", () -> Sheet.choose(act, "Tam ekran çalar teması",
@@ -1105,7 +989,6 @@ public final class PlayerUi implements Player.Listener {
                 if (cb != null) { cCover.setImageBitmap(cb); pCover.setImageBitmap(cb); sCover.setImageBitmap(cb); }
             });
         }
-        syncVideo();
         applyViz();
     }
 

@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.46 — Yeni görselleştiriciler, kalp",
-            "Görselleştiriciler baştan tasarlandı: Neon Çubuk, Ayna Dalga, Parçacık, Radar, Gökkuşağı Halka, Kalp Atışı ve Işık Tüneli. Telefon ses verisini vermezse otomatik yedek hareket devreye girer. Seçince efekt yakınlaşarak belirir.\n"
+            "YouTube albüm videosu özelliği tamamen kaldırıldı. Albüm resmine uzun basınca görselleştirici ve çalar teması menüsü açılır.\n"
+          + "Görselleştiriciler baştan tasarlandı: Neon Çubuk, Ayna Dalga, Parçacık, Radar, Gökkuşağı Halka, Kalp Atışı ve Işık Tüneli. Telefon ses verisini vermezse otomatik yedek hareket devreye girer. Seçince efekt yakınlaşarak belirir.\n"
           + "Favori simgesi kalp oldu. Favoriye alınca içi kıpkırmızı dolar, sıçrar ve etrafa küçük kalpler uçar.\n"
           + "Tema ya da renk seçince Ayarlar’daki açık kart kapanmaz, özelleştirmeye kaldığın yerden devam edersin; seçtiğin örnek küçük bir animasyonla büyür.\n"
           + "Tema ayarlarının altında artık ne işe yaradığını anlatan yazı ve kaydırırken canlı değişen örnek kutu var (köşe yuvarlaklığı, yazı boyutu, satır aralığı, fotoğraf görünürlüğü, karartma, bulanıklık, canlılık, panel opaklığı, renk tonu)."},
@@ -20,7 +21,6 @@ public final class Changelog {
             "Çalma listeleri ve Favoriler: bir müziğe uzun basıp “Favorilere ekle” ya da “Çalma listesine ekle” de. Mini player şeridindeki yıldıza dokununca çalan şarkı favoriye girer, uzun basınca bir listeye eklenir.\n"
           + "Listenin içinde ▲▼ ile sırayı değiştirirsin (uzun bas: en üste / en alta), ✕ ile çıkarırsın. Çal ve Karışık çal var. “Müzik ara ve ekle” ile şarkı, sanatçı ya da dosya adıyla arayıp birden çok parça eklersin.\n"
           + "Ses kes: bir müziğe uzun bas > “Ses kes”. Dalga üzerinde başlangıç ve bitişi sürükle, ±0.1 sn ince ayar yap, seçimi dinle. MP3, WAV ve M4A kayıpsız kesilir (yeniden kodlanmaz). Kesince ad otomatik verilir (anahtardan kapatılır) ve tek dokunuşla paylaşırsın.\n"
-          + "Albüm videosu: önce gömülü oynatıcıyla sessiz oynar, olmazsa YouTube sayfasına düşer. Mini playerdaki küçük karede görünür; dokununca sessiz, tam ekran pencerede açılır.\n"
           + "Uygulamadan çıksan ya da son uygulamalardan kaydırsan bile çalan müzik arka planda devam eder.\n"
           + "Menüde “Dosya adını kopyala”: uzantısız ve ortadaki tire olmadan kopyalar.\n"
           + "Klasörlerin altında, içine girmeden dosya sayısı ve toplam MB görünür.\n"
