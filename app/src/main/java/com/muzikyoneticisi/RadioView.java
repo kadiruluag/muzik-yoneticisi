@@ -26,7 +26,7 @@ import org.json.JSONObject;
 
 /** Canlı Radyo: açık radyo dizini (radio-browser.info) üzerinden kanal arar ve çalar. */
 public final class RadioView extends FrameLayout implements RadioPlayer.Listener {
-    public interface Host { void close(); }
+    public interface Host { void close(); void openRecordings(java.io.File dir); }
 
     private static final class St { String name, url, url2, info, icon; }
 
@@ -39,7 +39,8 @@ public final class RadioView extends FrameLayout implements RadioPlayer.Listener
     private final TextView status, nowName, nowSub;
     private ImageView nowArt;
     private Ctl cPrev, cPlay, cNext, cRec, cStop;
-    private TextView cFav;
+    private TextView cFav, cPlayLbl, cRecLbl;
+    private final List<View> ctlViews = new ArrayList<>();
     private final LinearLayout nowBar;
     private final List<TextView> chips = new ArrayList<>();
     private int country = 0;   // 0 Türkiye, 1 Dünya, 2 Favoriler
@@ -89,7 +90,7 @@ public final class RadioView extends FrameLayout implements RadioPlayer.Listener
 
         LinearLayout cr = new LinearLayout(a);
         cr.setPadding(Theme.dp(16), Theme.dp(10), Theme.dp(16), Theme.dp(4));
-        String[] cn = {"Türkiye", "Dünya", "Favoriler"};
+        String[] cn = {"Türkiye", "Dünya", "Favoriler", "Kayıtlar"};
         for (int i = 0; i < cn.length; i++) {
             final int k = i;
             TextView c = Theme.text(a, cn[i], 13, Theme.TEXT2, true);
@@ -98,7 +99,15 @@ public final class RadioView extends FrameLayout implements RadioPlayer.Listener
             lp.rightMargin = Theme.dp(8);
             cr.addView(c, lp);
             chips.add(c);
-            c.setOnClickListener(v -> { country = k; paintChips(); load(); });
+            c.setOnClickListener(v -> {
+                if (k == 3) {
+                    java.io.File d = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_MUSIC), "Radyo Kayıtları");
+                    d.mkdirs();
+                    host.openRecordings(d);
+                    return;
+                }
+                country = k; paintChips(); load();
+            });
         }
         col.addView(cr, new LinearLayout.LayoutParams(-1, -2));
 
@@ -154,10 +163,20 @@ public final class RadioView extends FrameLayout implements RadioPlayer.Listener
         cFav = Theme.text(a, "♡", 26, Theme.TEXT2, false);
         cFav.setGravity(Gravity.CENTER);
         View[] cs = {cRec, cPrev, cPlay, cNext, cFav, cStop};
-        for (View v : cs) {
-            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, Theme.dp(46), 1f);
-            ctl.addView(v, cl);
-            v.setBackground(Theme.rippleCircle(0));
+        String[] lb = {"Kayıt", "Önceki", "Duraklat", "Sonraki", "Favori", "Durdur"};
+        for (int k = 0; k < cs.length; k++) {
+            LinearLayout cell = new LinearLayout(a);
+            cell.setOrientation(LinearLayout.VERTICAL);
+            cell.setGravity(Gravity.CENTER_HORIZONTAL);
+            cs[k].setBackground(Theme.rippleCircle(0));
+            cell.addView(cs[k], new LinearLayout.LayoutParams(Theme.dp(50), Theme.dp(42)));
+            TextView t = Theme.text(a, lb[k], 10, Theme.TEXT3, false);
+            t.setGravity(Gravity.CENTER);
+            if (k == 2) cPlayLbl = t;
+            if (k == 0) cRecLbl = t;
+            cell.addView(t, new LinearLayout.LayoutParams(-2, -2));
+            ctl.addView(cell, new LinearLayout.LayoutParams(0, -2, 1f));
+            ctlViews.add(cell);
         }
         cPrev.setOnClickListener(v -> RadioPlayer.prev(a));
         cNext.setOnClickListener(v -> RadioPlayer.next(a));
@@ -205,15 +224,20 @@ public final class RadioView extends FrameLayout implements RadioPlayer.Listener
     }
 
     @Override public void onRadioChanged() {
-        nowBar.setVisibility(RadioPlayer.active() ? VISIBLE : GONE);
-        nowName.setText(RadioPlayer.name());
+        nowBar.setVisibility(VISIBLE);
+        float al = RadioPlayer.active() ? 1f : 0.45f;
+        for (View cv : ctlViews) cv.setAlpha(al);
+        nowName.setText(RadioPlayer.active() ? RadioPlayer.name() : "Radyo çalmıyor");
         String sub;
-        if (RadioPlayer.paused()) sub = "Duraklatıldı";
+        if (!RadioPlayer.active()) sub = "Listeden bir kanal seç";
+        else if (RadioPlayer.paused()) sub = "Duraklatıldı";
         else if (!RadioPlayer.ready()) sub = "Bağlanıyor…";
         else if (!RadioPlayer.track().isEmpty()) sub = RadioPlayer.track();
         else sub = "Canlı yayın çalıyor";
         if (RadioPlayer.recording()) sub = "● Kayıtta  ·  " + sub;
         nowSub.setText(sub);
+        cPlayLbl.setText(RadioPlayer.paused() ? "Başlat" : "Duraklat");
+        cRecLbl.setText(RadioPlayer.recording() ? "Kaydı bitir" : "Kayıt");
         cPlay.type = RadioPlayer.paused() ? 1 : 2;
         cPlay.invalidate();
         cRec.color = RadioPlayer.recording() ? 0xFFE5484D : Theme.TEXT2;

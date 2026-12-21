@@ -739,7 +739,10 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     private void openRadio() {
         if (radioView != null) return;
         closeDrawer();
-        radioView = new RadioView(this, () -> closeRadio());
+        radioView = new RadioView(this, new RadioView.Host() {
+            @Override public void close() { closeRadio(); }
+            @Override public void openRecordings(File dir) { closeRadio(); active().open(dir); }
+        });
         rootFrame.addView(radioView, new FrameLayout.LayoutParams(-1, -1));
         Anim.enter(radioView, Anim.RIGHT, Theme.dp(120));
     }
