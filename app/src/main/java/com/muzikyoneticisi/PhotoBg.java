@@ -60,7 +60,7 @@ public final class PhotoBg {
     }
 
     private static String key() {
-        return Prefs.get("bg_blur", "0") + "|" + Prefs.get("bg_dim", "25") + "|" + Prefs.flag("bg_gray", false) + "|" + Prefs.get("bg_hue", "-1") + "|" + Prefs.get("bg_sat", "100");
+        return Prefs.get("bg_blur", "0") + "|" + Prefs.get("bg_dim", "38") + "|" + Prefs.flag("bg_gray", false) + "|" + Prefs.get("bg_hue", "-1") + "|" + Prefs.get("bg_sat", "100");
     }
 
     private static int gi(String k, int def) { try { return Integer.parseInt(Prefs.get(k, "" + def)); } catch (Exception e) { return def; } }
@@ -72,7 +72,7 @@ public final class PhotoBg {
         if (processed != null && k.equals(processedKey)) return processed;
         Bitmap src = BitmapFactory.decodeFile(file(c).getAbsolutePath());
         if (src == null) return null;
-        int blur = gi("bg_blur", 0), dim = gi("bg_dim", 25), hue = gi("bg_hue", -1), sat = gi("bg_sat", 100);
+        int blur = gi("bg_blur", 0), dim = gi("bg_dim", 38), hue = gi("bg_hue", -1), sat = gi("bg_sat", 100);
         boolean gray = Prefs.flag("bg_gray", false);
         Bitmap b = src;
         if (blur > 0) {

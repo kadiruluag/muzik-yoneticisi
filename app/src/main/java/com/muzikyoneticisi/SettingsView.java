@@ -549,10 +549,10 @@ public final class SettingsView extends FrameLayout {
         body.addView(btns, bl);
         if (!PhotoBg.file(a).exists()) return;
         slider(body, "Fotoğraf görünürlüğü (şeffaflık)", "bg_alpha", 5, 100, 55, "%", true, "Seçtiğin fotoğrafın arka planda ne kadar belirgin görüneceğini ayarlar. Düşük değerde silik, yüksekte net görünür.", "bg_alpha");
-        slider(body, "Karartma", "bg_dim", 0, 80, 25, "%", true, "Fotoğrafın üstüne siyah bir tül çeker. Parlak fotoğraflarda yazıların okunmasını kolaylaştırır.", "bg_dim");
+        slider(body, "Karartma", "bg_dim", 0, 80, 38, "%", true, "Fotoğrafın üstüne siyah bir tül çeker. Parlak fotoğraflarda yazıların okunmasını kolaylaştırır.", "bg_dim");
         slider(body, "Bulanıklık", "bg_blur", 0, 20, 0, "", true, "Fotoğrafı flulaştırır, detaylar kaybolur ve arkada sadece renkler kalır. Listeler daha rahat okunur.", "bg_blur");
         slider(body, "Renk canlılığı", "bg_sat", 0, 200, 100, "%", true, "Fotoğrafın renklerini soldurur (sola) ya da çok canlı yapar (sağa). Tam sola siyah-beyaz olur.", "bg_sat");
-        slider(body, "Panel opaklığı", "card_alpha", 30, 100, 78, "%", true, "Listelerin, kartların ve ayar satırlarının arkasındaki panelin ne kadar dolu olduğunu belirler. Düşükse fotoğraf panellerin arkasından görünür.", "card_alpha");
+        slider(body, "Panel opaklığı", "card_alpha", 30, 100, 86, "%", true, "Listelerin, kartların ve ayar satırlarının arkasındaki panelin ne kadar dolu olduğunu belirler. Düşükse fotoğraf panellerin arkasından görünür.", "card_alpha");
         slider(body, "Fotoğraf renk tonu filtresi", "bg_hue", 0, 360, 0, "°", true, "Fotoğrafın üstüne seçtiğin renkten yarı saydam bir filtre koyar; fotoğrafı temanın rengine uydurur.", "bg_hue");
         LinearLayout row = new LinearLayout(a);
         TextView gray = pill(Prefs.flag("bg_gray", false) ? "Siyah-beyaz: Açık" : "Siyah-beyaz: Kapalı", Prefs.flag("bg_gray", false) ? TEAL : Theme.SURFACE3,

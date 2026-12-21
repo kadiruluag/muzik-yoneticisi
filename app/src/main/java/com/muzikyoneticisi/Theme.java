@@ -69,7 +69,9 @@ public final class Theme {
         densityScale = gi("ui_density", 100) / 100f;
         photoOn = PhotoBg.enabled(c);
         if (photoOn) {
-            int ca = gi("card_alpha", 78) * 255 / 100;
+            int ca = gi("card_alpha", 86) * 255 / 100;
+            if (light) { TEXT = 0xFF000000; TEXT2 = 0xFF22283A; TEXT3 = 0xFF454C62; }
+            else { TEXT = 0xFFFFFFFF; TEXT2 = 0xFFE4E8F4; TEXT3 = 0xFFBCC2D4; }
             SURFACE = withAlpha(SURFACE, ca); SURFACE2 = withAlpha(SURFACE2, ca); SURFACE3 = withAlpha(SURFACE3, Math.min(255, ca + 30));
         }
     }
@@ -148,6 +150,7 @@ public final class Theme {
         t.setTextColor(color);
         t.setTypeface(bold ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
         t.setIncludeFontPadding(false);
+        if (photoOn) t.setShadowLayer(dp(3), 0, dp(1), light ? 0x66FFFFFF : 0xAA000000);
         return t;
     }
 
