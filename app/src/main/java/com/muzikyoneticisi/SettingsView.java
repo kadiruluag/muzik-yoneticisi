@@ -3,6 +3,7 @@ package com.muzikyoneticisi;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -330,7 +331,8 @@ public final class SettingsView extends FrameLayout {
             cell.setOnClickListener(v -> {
                 setI(key, idx);
                 if (kind == 1) setI("accent_hue", -1);
-                host.recreateUi();
+                sw.animate().scaleX(1.3f).scaleY(1.3f).setDuration(110).withEndAction(() ->
+                        sw.animate().scaleX(1f).scaleY(1f).setDuration(110).withEndAction(host::recreateUi).start()).start();
             });
             LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(Theme.dp(62), -2);
             row.addView(cell, cl);
@@ -345,6 +347,10 @@ public final class SettingsView extends FrameLayout {
 
     /** Değeri bırakınca uygulanan kaydırıcı. */
     private void slider(LinearLayout body, String title, String key, int min, int max, int def, String unit, boolean recreate) {
+        slider(body, title, key, min, max, def, unit, recreate, null, null);
+    }
+
+    private void slider(LinearLayout body, String title, String key, int min, int max, int def, String unit, boolean recreate, String explain, String kind) {
         int cur = Math.max(min, Math.min(max, gi(key, def)));
         LinearLayout head = new LinearLayout(a);
         head.setGravity(Gravity.CENTER_VERTICAL);
@@ -355,13 +361,15 @@ public final class SettingsView extends FrameLayout {
         LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(-1, -2);
         hl.topMargin = Theme.dp(14);
         body.addView(head, hl);
+        final java.util.function.IntConsumer upd = kind == null ? null : buildPreview(body, kind, explain);
         android.widget.SeekBar sb = new android.widget.SeekBar(a);
         sb.setMax(max - min);
         sb.setProgress(cur - min);
         sb.setProgressTintList(android.content.res.ColorStateList.valueOf(Theme.ACCENT));
         sb.setThumbTintList(android.content.res.ColorStateList.valueOf(Theme.ACCENT));
+        if (upd != null) upd.accept(cur);
         sb.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(android.widget.SeekBar s, int p, boolean user) { v.setText((p + min) + unit); }
+            @Override public void onProgressChanged(android.widget.SeekBar s, int p, boolean user) { v.setText((p + min) + unit); if (upd != null) upd.accept(p + min); }
             @Override public void onStartTrackingTouch(android.widget.SeekBar s) { }
             @Override public void onStopTrackingTouch(android.widget.SeekBar s) {
                 setI(key, s.getProgress() + min);
@@ -370,6 +378,110 @@ public final class SettingsView extends FrameLayout {
             }
         });
         body.addView(sb, new LinearLayout.LayoutParams(-1, Theme.dp(34)));
+    }
+
+
+    private static GradientDrawable sceneBg() {
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF2B5876, 0xFFFF7E5F, 0xFFFEB47B});
+        g.setCornerRadius(Theme.dp(14));
+        return g;
+    }
+
+    /** Ayarın ne işe yaradığını anlatan yazı + kaydırırken canlı değişen örnek kutu. */
+    private java.util.function.IntConsumer buildPreview(LinearLayout body, String kind, String explain) {
+        TextView ex = Theme.text(a, explain, 12, Theme.TEXT2, false);
+        ex.setLineSpacing(Theme.dp(2), 1f);
+        LinearLayout.LayoutParams el = new LinearLayout.LayoutParams(-1, -2);
+        el.topMargin = Theme.dp(6);
+        body.addView(ex, el);
+        final FrameLayout box = new FrameLayout(a);
+        box.setBackground(sceneBg());
+        box.setClipToOutline(true);
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, Theme.dp(96));
+        bl.topMargin = Theme.dp(8);
+        bl.bottomMargin = Theme.dp(2);
+        body.addView(box, bl);
+        final TextView label = Theme.text(a, "", 12, 0xFF1B1D22, true);
+        label.setGravity(Gravity.CENTER);
+        switch (kind) {
+            case "radius": {
+                label.setText("Kart · düğme · pencere");
+                label.setTextColor(0xFF1B1D22);
+                box.addView(label, new FrameLayout.LayoutParams(Theme.dp(190), Theme.dp(54), Gravity.CENTER));
+                return v -> { GradientDrawable g = new GradientDrawable(); g.setColor(0xF2FFFFFF); g.setCornerRadius(Theme.dp(27) * v / 200f); label.setBackground(g); };
+            }
+            case "font": {
+                label.setText("Örnek Şarkı Adı\nSanatçı");
+                label.setGravity(Gravity.CENTER);
+                label.setTextColor(0xFFFFFFFF);
+                box.addView(label, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+                return v -> label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16f * v / 100f);
+            }
+            case "density": {
+                final LinearLayout col = new LinearLayout(a);
+                col.setOrientation(LinearLayout.VERTICAL);
+                col.setGravity(Gravity.CENTER);
+                final TextView[] rows = new TextView[3];
+                for (int i = 0; i < 3; i++) {
+                    rows[i] = Theme.text(a, "Dosya satırı " + (i + 1), 12, 0xFF1B1D22, true);
+                    GradientDrawable g = new GradientDrawable(); g.setColor(0xE6FFFFFF); g.setCornerRadius(Theme.dp(8));
+                    rows[i].setBackground(g);
+                    rows[i].setGravity(Gravity.CENTER_VERTICAL);
+                    LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(Theme.dp(190), -2);
+                    rl.topMargin = Theme.dp(2);
+                    col.addView(rows[i], rl);
+                }
+                box.addView(col, new FrameLayout.LayoutParams(-1, -1));
+                return v -> { int pd = Math.round(Theme.dp(7) * v / 100f); for (TextView r : rows) r.setPadding(Theme.dp(12), pd, Theme.dp(12), pd); };
+            }
+            case "bg_alpha": {
+                label.setText("Fotoğraf");
+                final View cover = new View(a);
+                box.addView(cover, new FrameLayout.LayoutParams(-1, -1));
+                label.setTextColor(Theme.TEXT);
+                label.setText("Uygulama ekranı");
+                box.addView(label, new FrameLayout.LayoutParams(-1, -1));
+                return v -> cover.setBackgroundColor((Theme.BG & 0x00FFFFFF) | ((255 - v * 255 / 100) << 24));
+            }
+            case "card_alpha": {
+                label.setText("Panel");
+                label.setTextColor(Theme.TEXT);
+                box.addView(label, new FrameLayout.LayoutParams(Theme.dp(190), Theme.dp(54), Gravity.CENTER));
+                return v -> { GradientDrawable g = new GradientDrawable(); g.setColor((Theme.SURFACE2 & 0x00FFFFFF) | ((v * 255 / 100) << 24)); g.setCornerRadius(Theme.dp(14)); label.setBackground(g); };
+            }
+            case "bg_dim": {
+                final View cover = new View(a);
+                box.addView(cover, new FrameLayout.LayoutParams(-1, -1));
+                return v -> cover.setBackgroundColor(Math.min(220, v * 255 / 100) << 24);
+            }
+            case "bg_blur": {
+                final View pic = new View(a);
+                GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xFFFFFFFF, 0xFF111111, 0xFFFFFFFF, 0xFF111111, 0xFFFFFFFF});
+                pic.setBackground(g);
+                box.addView(pic, new FrameLayout.LayoutParams(-1, -1));
+                return v -> { if (android.os.Build.VERSION.SDK_INT >= 31 && v > 0) pic.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(v * 2.5f, v * 2.5f, android.graphics.Shader.TileMode.CLAMP)); else if (android.os.Build.VERSION.SDK_INT >= 31) pic.setRenderEffect(null); pic.setAlpha(1f - Math.min(0.5f, v / 40f)); };
+            }
+            case "bg_sat": {
+                return v -> {
+                    android.graphics.ColorMatrix cm = new android.graphics.ColorMatrix();
+                    cm.setSaturation(v / 100f);
+                    android.graphics.Paint pt = new android.graphics.Paint();
+                    pt.setColorFilter(new android.graphics.ColorMatrixColorFilter(cm));
+                    box.setLayerType(View.LAYER_TYPE_HARDWARE, pt);
+                };
+            }
+            case "bg_hue": {
+                final View cover = new View(a);
+                box.addView(cover, new FrameLayout.LayoutParams(-1, -1));
+                return v -> cover.setBackgroundColor(Color.HSVToColor(110, new float[]{v, 0.85f, 0.95f}));
+            }
+            default: { // accent_hue
+                label.setText("Düğme · vurgu");
+                label.setTextColor(0xFFFFFFFF);
+                box.addView(label, new FrameLayout.LayoutParams(Theme.dp(170), Theme.dp(44), Gravity.CENTER));
+                return v -> { GradientDrawable g = new GradientDrawable(); g.setColor(Color.HSVToColor(new float[]{v, 0.62f, 1f})); g.setCornerRadius(Theme.dp(22)); label.setBackground(g); };
+            }
+        }
     }
 
     private TextView pill(String s, int color, Runnable r) {
@@ -393,11 +505,11 @@ public final class SettingsView extends FrameLayout {
         swatches(body, 0);
         subTitle(body, "Vurgu rengi (" + ThemePresets.accentCount() + ")");
         swatches(body, 1);
-        slider(body, "Özel vurgu rengi (hue)", "accent_hue", 0, 360, 0, "°", true);
+        slider(body, "Özel vurgu rengi (hue)", "accent_hue", 0, 360, 0, "°", true, "Düğmelerin, seçili öğelerin ve çubukların ana rengini tek tek değil, renk çemberindeki yerine göre seçersin. Bıraktığında bütün uygulamaya uygulanır.", "accent");
         subTitle(body, "Görünüm");
-        slider(body, "Köşe yuvarlaklığı", "ui_radius", 0, 200, 100, "%", true);
-        slider(body, "Yazı boyutu", "ui_font", 80, 140, 100, "%", true);
-        slider(body, "Liste satır aralığı", "ui_density", 60, 160, 100, "%", true);
+        slider(body, "Köşe yuvarlaklığı", "ui_radius", 0, 200, 100, "%", true, "Kartların, düğmelerin, listelerin ve pencerelerin köşelerini yuvarlar. Sola sürükleyince keskin köşeli, sağa sürükleyince hap gibi yuvarlak olur.", "radius");
+        slider(body, "Yazı boyutu", "ui_font", 80, 140, 100, "%", true, "Uygulamadaki bütün yazıları (şarkı adları, menüler, ayarlar) büyütür ya da küçültür. Gözün zorlanıyorsa büyüt.", "font");
+        slider(body, "Liste satır aralığı", "ui_density", 60, 160, 100, "%", true, "Dosya listesindeki satırların yüksekliği. Küçültünce ekrana daha çok dosya sığar, büyütünce parmakla dokunması kolaylaşır.", "density");
         LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, Theme.dp(44));
         rl.topMargin = Theme.dp(18);
         body.addView(pill("Temayı sıfırla", Theme.SURFACE3, () -> {
@@ -436,12 +548,12 @@ public final class SettingsView extends FrameLayout {
         bl.topMargin = Theme.dp(14);
         body.addView(btns, bl);
         if (!PhotoBg.file(a).exists()) return;
-        slider(body, "Fotoğraf görünürlüğü (şeffaflık)", "bg_alpha", 5, 100, 55, "%", true);
-        slider(body, "Karartma", "bg_dim", 0, 80, 25, "%", true);
-        slider(body, "Bulanıklık", "bg_blur", 0, 20, 0, "", true);
-        slider(body, "Renk canlılığı", "bg_sat", 0, 200, 100, "%", true);
-        slider(body, "Panel opaklığı", "card_alpha", 30, 100, 78, "%", true);
-        slider(body, "Fotoğraf renk tonu filtresi", "bg_hue", 0, 360, 0, "°", true);
+        slider(body, "Fotoğraf görünürlüğü (şeffaflık)", "bg_alpha", 5, 100, 55, "%", true, "Seçtiğin fotoğrafın arka planda ne kadar belirgin görüneceğini ayarlar. Düşük değerde silik, yüksekte net görünür.", "bg_alpha");
+        slider(body, "Karartma", "bg_dim", 0, 80, 25, "%", true, "Fotoğrafın üstüne siyah bir tül çeker. Parlak fotoğraflarda yazıların okunmasını kolaylaştırır.", "bg_dim");
+        slider(body, "Bulanıklık", "bg_blur", 0, 20, 0, "", true, "Fotoğrafı flulaştırır, detaylar kaybolur ve arkada sadece renkler kalır. Listeler daha rahat okunur.", "bg_blur");
+        slider(body, "Renk canlılığı", "bg_sat", 0, 200, 100, "%", true, "Fotoğrafın renklerini soldurur (sola) ya da çok canlı yapar (sağa). Tam sola siyah-beyaz olur.", "bg_sat");
+        slider(body, "Panel opaklığı", "card_alpha", 30, 100, 78, "%", true, "Listelerin, kartların ve ayar satırlarının arkasındaki panelin ne kadar dolu olduğunu belirler. Düşükse fotoğraf panellerin arkasından görünür.", "card_alpha");
+        slider(body, "Fotoğraf renk tonu filtresi", "bg_hue", 0, 360, 0, "°", true, "Fotoğrafın üstüne seçtiğin renkten yarı saydam bir filtre koyar; fotoğrafı temanın rengine uydurur.", "bg_hue");
         LinearLayout row = new LinearLayout(a);
         TextView gray = pill(Prefs.flag("bg_gray", false) ? "Siyah-beyaz: Açık" : "Siyah-beyaz: Kapalı", Prefs.flag("bg_gray", false) ? TEAL : Theme.SURFACE3,
                 () -> { Prefs.putFlag("bg_gray", !Prefs.flag("bg_gray", false)); PhotoBg.invalidate(); host.recreateUi(); });

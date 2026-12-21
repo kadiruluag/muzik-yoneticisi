@@ -8,7 +8,8 @@ public final class Changelog {
         {"Sürüm 1.46 — Yeni görselleştiriciler, kalp",
             "Görselleştiriciler baştan tasarlandı: Neon Çubuk, Ayna Dalga, Parçacık, Radar, Gökkuşağı Halka, Kalp Atışı ve Işık Tüneli. Telefon ses verisini vermezse otomatik yedek hareket devreye girer. Seçince efekt yakınlaşarak belirir.\n"
           + "Favori simgesi kalp oldu. Favoriye alınca içi kıpkırmızı dolar, sıçrar ve etrafa küçük kalpler uçar.\n"
-          + "Tema ya da renk seçince Ayarlar’daki açık kart kapanmaz, özelleştirmeye kaldığın yerden devam edersin."},
+          + "Tema ya da renk seçince Ayarlar’daki açık kart kapanmaz, özelleştirmeye kaldığın yerden devam edersin; seçtiğin örnek küçük bir animasyonla büyür.\n"
+          + "Tema ayarlarının altında artık ne işe yaradığını anlatan yazı ve kaydırırken canlı değişen örnek kutu var (köşe yuvarlaklığı, yazı boyutu, satır aralığı, fotoğraf görünürlüğü, karartma, bulanıklık, canlılık, panel opaklığı, renk tonu)."},
         {"Sürüm 1.45 — Tema bölümü",
             "Ayarlar > Tema: 40 arka plan stili × 14 vurgu rengi = 560 hazır tema. Kaydırarak seç, birleşimi sen yap. Koyu, AMOLED, krem, nane, lavanta gibi açık ve koyu stiller var.\n"
           + "Özel vurgu rengi kaydırıcısı: 360 tonun hepsi. Köşe yuvarlaklığı, yazı boyutu ve liste satır aralığı ayarlanır. “Temayı sıfırla” hepsini başa alır.\n"
