@@ -605,7 +605,20 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         List<Storage.Place> places = Storage.places();
         if (!places.isEmpty()) {
             drawerHeader("Hızlı erişim");
-            for (Storage.Place p : places) drawerItem(p.icon, p.label, () -> active().open(p.dir), null);
+            final List<Storage.Place> ordered = new ArrayList<>(places);
+            final List<String> pOrd = new ArrayList<>(java.util.Arrays.asList(Prefs.get("places_order", "").split("\n")));
+            java.util.Collections.sort(ordered, (x, y) -> {
+                int ix = pOrd.indexOf(x.label), iy = pOrd.indexOf(y.label);
+                return Integer.compare(ix < 0 ? 999 : ix, iy < 0 ? 999 : iy);
+            });
+            final List<View> prow = new ArrayList<>();
+            final List<String> pkeys = new ArrayList<>();
+            for (Storage.Place p : ordered) {
+                drawerItem(p.icon, p.label, () -> active().open(p.dir), null);
+                prow.add(drawerPanel.getChildAt(drawerPanel.getChildCount() - 1));
+                pkeys.add(p.label);
+            }
+            attachReorder(prow, pkeys, order -> Prefs.put("places_order", String.join("\n", order)), null);
         }
         List<String> bm = Prefs.bookmarks();
         drawerHeader("Yer imleri");
@@ -614,13 +627,20 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             h.setPadding(Theme.dp(22), 0, Theme.dp(22), Theme.dp(6));
             drawerPanel.addView(h);
         }
+        final List<View> brow = new ArrayList<>();
+        final List<String> bkeys = new ArrayList<>();
+        final List<Runnable> bmenus = new ArrayList<>();
         for (String p : bm) {
             final File f = new File(p);
             String par = f.getParent() == null ? "" : f.getParent();
             final TextView[] stv = new TextView[1];
             stv[0] = drawerItem2(IconView.BOOKMARK, bmLabel(p), f.isDirectory() ? par : "Klasör bulunamadı", () -> active().open(f), () -> bookmarkMenu(p));
             if (f.isDirectory() && stv[0] != null) FolderStats.get(f, fst -> stv[0].setText(FolderStats.text(fst) + "  ·  " + par));
+            brow.add(drawerPanel.getChildAt(drawerPanel.getChildCount() - 1));
+            bkeys.add(p);
+            bmenus.add(() -> bookmarkMenu(p));
         }
+        attachReorder(brow, bkeys, order -> Prefs.saveBookmarks(order), bmenus);
         drawerHeader("Çalma listeleri");
         drawerItem2(IconView.STAR, "Favoriler", Playlists.count(Playlists.FAV) + " parça", () -> openPlaylists(Playlists.FAV), null);
         drawerItem2(IconView.LIST, "Çalma listelerim", (Playlists.names().size() - 1) + " liste", () -> openPlaylists(null), null);
@@ -802,12 +822,85 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         tp.leftMargin = Theme.dp(14);
         row.addView(tcol, tp);
         row.setOnClickListener(v -> { closeDrawer(); r.run(); });
-        if (longPress != null) row.setOnLongClickListener(v -> {
-            Sheet.confirm(this, "Yer imi silinsin mi?", label, "Sil", true, longPress);
-            return true;
-        });
         drawerPanel.addView(row, new LinearLayout.LayoutParams(-1, subText == null ? Theme.dp(52) : Theme.dp(60)));
         return st;
+    }
+
+    /**
+     * Uzun basıp sürükleyerek sıra değiştirme. Parmak çekildikten kısa süre sonra yeni sıra kendiliğinden kaydedilir.
+     * Sürüklemeden bırakılırsa (menu verilmişse) düzenleme menüsü açılır.
+     */
+    private void attachReorder(final List<View> rows, final List<String> keys, final java.util.function.Consumer<List<String>> save, final List<Runnable> menus) {
+        if (rows.isEmpty()) return;
+        final int slop = android.view.ViewConfiguration.get(this).getScaledTouchSlop();
+        final Runnable[] pending = new Runnable[1];
+        for (int idx = 0; idx < rows.size(); idx++) {
+            final int start = idx;
+            final View row = rows.get(idx);
+            final float[] d = new float[2];
+            final boolean[] st = new boolean[3];   // 0 sürükleme modu, 1 hareket etti, 2 yer değişti
+            final int[] target = {start};
+            final Runnable fire = () -> {
+                st[0] = true;
+                row.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                row.setElevation(Theme.dp(10));
+                row.setBackground(Theme.rounded(Theme.SURFACE3, 14));
+                row.animate().scaleX(1.04f).scaleY(1.04f).setDuration(120).start();
+                if (row.getParent() != null) row.getParent().requestDisallowInterceptTouchEvent(true);
+            };
+            row.setOnTouchListener((v, e) -> {
+                switch (e.getActionMasked()) {
+                    case android.view.MotionEvent.ACTION_DOWN:
+                        st[0] = false; st[1] = false; st[2] = false; target[0] = start;
+                        d[0] = e.getRawX(); d[1] = e.getRawY();
+                        v.postDelayed(fire, 380);
+                        return false;
+                    case android.view.MotionEvent.ACTION_MOVE: {
+                        float dy = e.getRawY() - d[1];
+                        if (!st[0]) {
+                            if (Math.abs(dy) > slop * 2 || Math.abs(e.getRawX() - d[0]) > slop * 2) v.removeCallbacks(fire);
+                            return false;
+                        }
+                        if (Math.abs(dy) > slop) st[1] = true;
+                        if (row.getParent() != null) row.getParent().requestDisallowInterceptTouchEvent(true);
+                        row.setTranslationY(dy);
+                        float h = row.getHeight();
+                        int nt = Math.max(0, Math.min(rows.size() - 1, Math.round(start + dy / h)));
+                        if (nt != target[0]) { target[0] = nt; row.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK); }
+                        for (int j = 0; j < rows.size(); j++) {
+                            if (j == start) continue;
+                            float to = 0;
+                            if (start < j && j <= nt) to = -h;
+                            else if (nt <= j && j < start) to = h;
+                            rows.get(j).animate().translationY(to).setDuration(110).start();
+                        }
+                        return true;
+                    }
+                    case android.view.MotionEvent.ACTION_UP:
+                    case android.view.MotionEvent.ACTION_CANCEL: {
+                        v.removeCallbacks(fire);
+                        if (!st[0]) return false;
+                        st[0] = false;
+                        row.animate().scaleX(1f).scaleY(1f).setDuration(100).start();
+                        row.setElevation(0);
+                        row.setBackground(Theme.ripple(Theme.rounded(Color.TRANSPARENT, 0), 0));
+                        for (View o : rows) o.animate().translationY(0).setDuration(100).start();
+                        if (!st[1] || target[0] == start) {
+                            if (!st[1] && menus != null && e.getActionMasked() == android.view.MotionEvent.ACTION_UP) menus.get(start).run();
+                            return true;
+                        }
+                        final List<String> order = new ArrayList<>(keys);
+                        String k = order.remove(start);
+                        order.add(target[0], k);
+                        if (pending[0] != null) drawerPanel.removeCallbacks(pending[0]);
+                        pending[0] = () -> { save.accept(order); Utils.toast(this, "Sıra kaydedildi"); rebuildDrawer(); };
+                        drawerPanel.postDelayed(pending[0], 600);
+                        return true;
+                    }
+                }
+                return false;
+            });
+        }
     }
 
     private String bmLabel(String path) {
