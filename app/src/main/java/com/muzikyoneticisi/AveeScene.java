@@ -38,7 +38,7 @@ public final class AveeScene {
         public float[] spec = new float[128]; // 0..1, 128 örnek
     }
 
-    private static final class Src { Bitmap bmp; Movie movie; Bitmap tmp; float ds = 1f; int w, h; }
+    private static final class Src { Bitmap bmp; Bitmap[] frames; int dur = 1000; int w, h; }
 
     private static final class Meas {
         String what = "Nothing"; float a, b;
@@ -69,6 +69,7 @@ public final class AveeScene {
         int pFrom = -1, pTo = 0;
         // durum
         float phase;
+        Paint pc; int pcKey;
         Bitmap acc, acc2, tmpA, tmpB;
         float[][] part; // x,y,vx,vy,age,life,size,rand
     }
@@ -236,7 +237,7 @@ public final class AveeScene {
                 if (s2 != null) { e.seg2 = s2.optString("v", "None"); e.c2a = subInt(s2, "colorFrom", -1); e.c2b = subInt(s2, "colorTo", -1); e.mult2 = (float) subD(s2, "barHeightMultiplier", 1); }
                 break; }
             case "Particles":
-                e.count = Math.min(160, intv(j, "CountLimit", 100));
+                e.count = Math.min(80, intv(j, "CountLimit", 100));
                 e.pScale = num(j, "particleScale", 1f); e.speed = num(j, "Speed", 100f); e.speedRnd = num(j, "speedRandom", 50f);
                 e.life = Math.max(1f, num(j, "lifetime", 6f));
                 float[] g2 = pair(j, "gravity", 0f, 0f); e.gx = g2[0]; e.gy = g2[1];
@@ -293,9 +294,19 @@ public final class AveeScene {
         if (head[0] == 'G' && head[1] == 'I' && head[2] == 'F') {
             Movie m = Movie.decodeFile(f.getAbsolutePath());
             if (m != null && m.width() > 0 && m.duration() > 0) {
-                s.movie = m; s.w = m.width(); s.h = m.height();
-                s.ds = Math.min(1f, 640f / s.w);
-                s.tmp = Bitmap.createBitmap(Math.max(1, Math.round(s.w * s.ds)), Math.max(1, Math.round(s.h * s.ds)), Bitmap.Config.ARGB_8888);
+                s.w = m.width(); s.h = m.height(); s.dur = m.duration();
+                float ds = Math.min(1f, 320f / s.w);
+                int fw = Math.max(1, Math.round(s.w * ds)), fh = Math.max(1, Math.round(s.h * ds));
+                int n = Math.max(6, Math.min(36, s.dur / 50));
+                s.frames = new Bitmap[n];
+                for (int i = 0; i < n; i++) {
+                    Bitmap fb = Bitmap.createBitmap(fw, fh, Bitmap.Config.ARGB_8888);
+                    m.setTime((int) ((long) i * s.dur / n));
+                    Canvas tc = new Canvas(fb);
+                    tc.scale(ds, ds);
+                    m.draw(tc, 0, 0);
+                    s.frames[i] = fb;
+                }
                 return s;
             }
         }
@@ -303,7 +314,7 @@ public final class AveeScene {
         o.inJustDecodeBounds = true;
         BitmapFactory.decodeFile(f.getAbsolutePath(), o);
         int ss = 1;
-        while (Math.max(o.outWidth, o.outHeight) / ss > 1100) ss *= 2;
+        while (Math.max(o.outWidth, o.outHeight) / ss > 800) ss *= 2;
         o = new BitmapFactory.Options();
         o.inSampleSize = ss;
         Bitmap b = BitmapFactory.decodeFile(f.getAbsolutePath(), o);
@@ -372,18 +383,21 @@ public final class AveeScene {
     }
 
     private Paint paint(El e, int color, float alphaMul) {
-        Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
         int col = color;
         if (e.mColor.on()) {
             float t = Math.max(0f, Math.min(1f, mv(e.mColor) * Math.max(0.2f, e.mColor.a)));
             col = lerpC(e.color, e.colorTo, t);
         }
         float r = Color.red(col) / 255f, g = Color.green(col) / 255f, b = Color.blue(col) / 255f, a = Color.alpha(col) / 255f * e.opacity * alphaMul;
+        int key = col * 31 + Math.round(e.sat * 100) * 7 + Math.round(e.opacity * alphaMul * 100) + e.blend.hashCode();
+        if (e.pc != null && e.pcKey == key) return e.pc;
+        Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
         ColorMatrix cm = new ColorMatrix();
         cm.setSaturation(e.sat);
         cm.postConcat(new ColorMatrix(new float[]{r, 0, 0, 0, 0, 0, g, 0, 0, 0, 0, 0, b, 0, 0, 0, 0, 0, a, 0}));
         p.setColorFilter(new ColorMatrixColorFilter(cm));
         p.setXfermode(xfer(e.blend));
+        e.pc = p; e.pcKey = key;
         return p;
     }
 
@@ -433,7 +447,7 @@ public final class AveeScene {
         } else {
             Src s = src(e.img);
             if (s == null) return;
-            if (s.movie != null) {
+            if (s.frames != null) {
                 float sp;
                 switch (e.mAnim.what) {
                     case "Beat": sp = e.mAnim.a * (0.25f + 5f * fr.beat); break;
@@ -443,14 +457,9 @@ public final class AveeScene {
                     default: sp = 1f; break;
                 }
                 e.phase += dt * sp;
-                int dur = s.movie.duration();
-                int tm = (int) (((e.phase * 1000f) % dur + dur) % dur);
-                s.movie.setTime(tm);
-                s.tmp.eraseColor(0);
-                Canvas tc = new Canvas(s.tmp);
-                tc.scale(s.ds, s.ds);
-                s.movie.draw(tc, 0, 0);
-                bmp = s.tmp;
+                float fq = (e.phase * 1000f / s.dur) % 1f;
+                if (fq < 0) fq += 1f;
+                bmp = s.frames[Math.min(s.frames.length - 1, (int) (fq * s.frames.length))];
             } else bmp = s.bmp;
             w = s.w; h = s.h;
         }

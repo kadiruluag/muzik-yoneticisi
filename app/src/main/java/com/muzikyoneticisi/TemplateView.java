@@ -16,11 +16,11 @@ import java.io.File;
 public final class TemplateView extends View {
     private static HandlerThread thread;
     private static Handler bg;
-    private static final int RW = 512, RH = 288;
+    private static final int RW = 384, RH = 216;
     private static final float[] bands = new float[Viz.N];
     private static AveeScene cachedScene;
     private static String cachedName = "";
-    private static float env;
+    private static float env, avg, peak = 0.3f;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final boolean fit;
@@ -110,7 +110,7 @@ public final class TemplateView extends View {
                 });
             }
             lastTick = now;
-            ui.postDelayed(this, 40);
+            ui.postDelayed(this, 33);
         }
     };
 
@@ -127,8 +127,13 @@ public final class TemplateView extends View {
         }
         if (!have) for (int i = 0; i < bands.length; i++) bands[i] *= 0.85f;
         float bass = (bands[0] + bands[1] + bands[2] + bands[3] + bands[4]) / 5f;
-        float target = Math.max(0f, Math.min(1f, (bass - 0.30f) * 2.2f));
-        env += (target - env) * (target > env ? 0.7f : 0.12f);
+        float mx = 0f;
+        for (float x : bands) mx = Math.max(mx, x);
+        peak = Math.max(mx, peak * 0.995f);
+        float gain = 0.85f / Math.max(0.25f, peak);
+        avg += (bass - avg) * 0.04f;
+        float target = have ? Math.max(0f, Math.min(1f, (bass - avg * 0.9f) * 4.5f * gain + (bass > 0.5f ? 0.2f : 0f))) : 0f;
+        env += (target - env) * (target > env ? 0.8f : 0.2f);
         frame.beat = env;
         int n = 128;
         for (int j = 0; j < n; j++) {
@@ -136,7 +141,8 @@ public final class TemplateView extends View {
             float u = k / (float) (n / 2 - 1) * (bands.length - 1);
             int i0 = (int) u, i1 = Math.min(bands.length - 1, i0 + 1);
             float fr = u - i0;
-            frame.spec[j] = Math.min(1f, (bands[i0] * (1f - fr) + bands[i1] * fr) * 1.15f);
+            float val = (bands[i0] * (1f - fr) + bands[i1] * fr) * gain;
+            frame.spec[j] = Math.max(0f, Math.min(1f, val * val * 1.6f + val * 0.3f));
         }
     }
 
