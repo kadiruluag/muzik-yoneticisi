@@ -43,6 +43,14 @@ public class TagEditorActivity extends Activity {
     private String[] paths;
     private int index;
     private File file;
+    private TextView nameView;
+
+    private void updateNameView() {
+        if (nameView == null || file == null) return;
+        String n = file.getName();
+        int d = n.lastIndexOf('.');
+        nameView.setText(d > 0 ? n.substring(0, d) : n);
+    }
     private Id3.Tag tag;
     private boolean editable = true;
     private boolean dirty;
@@ -202,6 +210,23 @@ public class TagEditorActivity extends Activity {
         fLyrics = field("Söz", true, null);
 
         section("Temel bilgiler");
+        nameView = Theme.text(this, "", 15, Theme.TEXT, true);
+        nameView.setTextIsSelectable(true);
+        nameView.setPadding(Theme.dp(14), Theme.dp(12), Theme.dp(14), Theme.dp(12));
+        nameView.setBackground(Theme.rounded(Theme.SURFACE2, 14));
+        nameView.setOnClickListener(v -> {
+            android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("dosya adı", nameView.getText()));
+            Utils.toast(this, "Dosya adı kopyalandı");
+        });
+        TextView nameLabel = Theme.text(this, "Dosya adı · dokun: kopyala", 12, Theme.TEXT3, false);
+        LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(-2, -2);
+        nl.topMargin = Theme.dp(10);
+        nl.leftMargin = Theme.dp(4);
+        content.addView(nameLabel, nl);
+        LinearLayout.LayoutParams nv = new LinearLayout.LayoutParams(-1, -2);
+        nv.topMargin = Theme.dp(6);
+        content.addView(nameView, nv);
         addField(fTitle);
         addField(fArtist);
         addField(fAlbum);
@@ -291,6 +316,7 @@ public class TagEditorActivity extends Activity {
         index = i;
         file = new File(paths[i]);
         titleView.setText(file.getName());
+        updateNameView();
         subView.setText(paths.length > 1 ? (i + 1) + " / " + paths.length : file.getParent());
         prevBtn.setEnabled(i > 0);
         prevBtn.setAlpha(i > 0 ? 1f : 0.4f);
@@ -596,6 +622,7 @@ public class TagEditorActivity extends Activity {
                 paths[index] = dst.getAbsolutePath();
                 file = dst;
                 titleView.setText(dst.getName());
+                updateNameView();
                 Thumbs.get().invalidate(old);
                 FileOps.scan(this, old, dst);
                 setResult(RESULT_OK);
@@ -646,6 +673,7 @@ public class TagEditorActivity extends Activity {
                 paths[index] = fres.getAbsolutePath();
                 file = fres;
                 titleView.setText(fres.getName());
+                updateNameView();
                 dirty = false;
                 setResult(RESULT_OK);
                 Utils.toast(this, "Etiketler kaydedildi");
