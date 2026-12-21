@@ -237,7 +237,7 @@ public final class AveeScene {
                 if (s2 != null) { e.seg2 = s2.optString("v", "None"); e.c2a = subInt(s2, "colorFrom", -1); e.c2b = subInt(s2, "colorTo", -1); e.mult2 = (float) subD(s2, "barHeightMultiplier", 1); }
                 break; }
             case "Particles":
-                e.count = Math.min(80, intv(j, "CountLimit", 100));
+                e.count = Math.min(120, intv(j, "CountLimit", 100));
                 e.pScale = num(j, "particleScale", 1f); e.speed = num(j, "Speed", 100f); e.speedRnd = num(j, "speedRandom", 50f);
                 e.life = Math.max(1f, num(j, "lifetime", 6f));
                 float[] g2 = pair(j, "gravity", 0f, 0f); e.gx = g2[0]; e.gy = g2[1];
@@ -295,9 +295,9 @@ public final class AveeScene {
             Movie m = Movie.decodeFile(f.getAbsolutePath());
             if (m != null && m.width() > 0 && m.duration() > 0) {
                 s.w = m.width(); s.h = m.height(); s.dur = m.duration();
-                float ds = Math.min(1f, 320f / s.w);
+                float ds = Math.min(1f, 480f / s.w);
                 int fw = Math.max(1, Math.round(s.w * ds)), fh = Math.max(1, Math.round(s.h * ds));
-                int n = Math.max(6, Math.min(36, s.dur / 50));
+                int n = Math.max(6, Math.min(28, s.dur / 50));
                 s.frames = new Bitmap[n];
                 for (int i = 0; i < n; i++) {
                     Bitmap fb = Bitmap.createBitmap(fw, fh, Bitmap.Config.ARGB_8888);
@@ -314,7 +314,7 @@ public final class AveeScene {
         o.inJustDecodeBounds = true;
         BitmapFactory.decodeFile(f.getAbsolutePath(), o);
         int ss = 1;
-        while (Math.max(o.outWidth, o.outHeight) / ss > 800) ss *= 2;
+        while (Math.max(o.outWidth, o.outHeight) / ss > 1100) ss *= 2;
         o = new BitmapFactory.Options();
         o.inSampleSize = ss;
         Bitmap b = BitmapFactory.decodeFile(f.getAbsolutePath(), o);

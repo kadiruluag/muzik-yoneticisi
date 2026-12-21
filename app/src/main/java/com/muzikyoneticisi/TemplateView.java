@@ -16,7 +16,7 @@ import java.io.File;
 public final class TemplateView extends View {
     private static HandlerThread thread;
     private static Handler bg;
-    private static final int RW = 384, RH = 216;
+    private static final int RW = 720, RH = 405;
     private static final float[] bands = new float[Viz.N];
     private static AveeScene cachedScene;
     private static String cachedName = "";
