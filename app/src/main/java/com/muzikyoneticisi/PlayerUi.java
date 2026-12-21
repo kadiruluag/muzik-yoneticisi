@@ -191,7 +191,7 @@ public final class PlayerUi implements Player.Listener {
         vizView.setVisibility(View.GONE);
         coverBox.addView(vizView, new FrameLayout.LayoutParams(-1, -1));
         coverBox.setOnClickListener(v -> showPhoto());
-        coverBox.setOnLongClickListener(v -> { toggleVideo(); return true; });
+        LongPress.on(coverBox, 380, this::toggleVideo);
         top.addView(coverBox, new LinearLayout.LayoutParams(Theme.dp(84), Theme.dp(84)));
         LinearLayout tc = new LinearLayout(a);
         tc.setOrientation(LinearLayout.VERTICAL);
@@ -842,7 +842,7 @@ public final class PlayerUi implements Player.Listener {
         f.setBackground(Theme.rippleCircle(0));
         f.addView(new IconView(act, icon, Theme.TEXT2), new FrameLayout.LayoutParams(Theme.dp(24), Theme.dp(24), Gravity.CENTER));
         f.setOnClickListener(v -> pl.seekBy(deltaMs));
-        f.setOnLongClickListener(v -> { pl.seekBy(deltaMs * 3); return true; });
+        LongPress.on(f, 380, () -> pl.seekBy(deltaMs * 3));
         return f;
     }
 
@@ -855,7 +855,7 @@ public final class PlayerUi implements Player.Listener {
         t.setGravity(Gravity.CENTER);
         f.addView(t, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
         f.setOnClickListener(v -> pl.seekBy(deltaMs));
-        f.setOnLongClickListener(v -> { pl.seekBy(deltaMs * 3); Utils.toast(act, (deltaMs > 0 ? "+" : "-") + "30 sn"); return true; });
+        LongPress.on(f, 380, () -> { pl.seekBy(deltaMs * 3); Utils.toast(act, (deltaMs > 0 ? "+" : "-") + "30 sn"); });
         return f;
     }
 
@@ -866,13 +866,10 @@ public final class PlayerUi implements Player.Listener {
         f.addView(new IconView(act, icon, Theme.TEXT2), new FrameLayout.LayoutParams(Theme.dp(22), Theme.dp(22), Gravity.CENTER));
         f.setContentDescription(label);
         f.setOnClickListener(v -> r.run());
-        f.setOnLongClickListener(v -> {
-            v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
-            CharSequence d = v.getContentDescription();
-            android.widget.Toast t = android.widget.Toast.makeText(act, d, android.widget.Toast.LENGTH_SHORT);
+        LongPress.on(f, 350, () -> {
+            android.widget.Toast t = android.widget.Toast.makeText(act, f.getContentDescription(), android.widget.Toast.LENGTH_SHORT);
             t.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, Theme.dp(120));
             t.show();
-            return true;
         });
         return f;
     }

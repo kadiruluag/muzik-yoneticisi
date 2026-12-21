@@ -470,7 +470,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
                     c.setPadding(0, Theme.dp(9), 0, (int) (Theme.dp(9) * f + Theme.dp(9) * (1 - f)));
                 });
                 va.start();
-            }, 1000);
+            }, 3000);
         }
         c.setOnClickListener(v -> r.run());
         hint(c, label);
@@ -483,12 +483,10 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     private void hint(View v, String label) {
         v.setContentDescription(label);
         v.setTooltipText(label);
-        v.setOnLongClickListener(x -> {
-            x.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+        LongPress.on(v, 350, () -> {
             android.widget.Toast t = android.widget.Toast.makeText(this, label, android.widget.Toast.LENGTH_SHORT);
             t.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, Theme.dp(120));
             t.show();
-            return true;
         });
     }
 
