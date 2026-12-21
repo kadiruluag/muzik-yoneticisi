@@ -184,6 +184,7 @@ Değişiklikler kaydedilsin mi?
 Değiştirilme:  
 Dil
 Dil / Language
+Dil seç…
 Disco
 Disco House
 Discogs

@@ -53,7 +53,7 @@ public final class SettingsView extends FrameLayout {
         sv.setOverScrollMode(View.OVER_SCROLL_NEVER);
         list = new LinearLayout(a);
         list.setOrientation(LinearLayout.VERTICAL);
-        list.setPadding(Theme.dp(14), Theme.dp(4), Theme.dp(14), Theme.dp(30));
+        list.setPadding(Theme.dp(16), Theme.dp(6), Theme.dp(16), Theme.dp(30));
         sv.addView(list);
         col.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
         addView(col, new FrameLayout.LayoutParams(-1, -1));
@@ -62,17 +62,18 @@ public final class SettingsView extends FrameLayout {
 
     private void build() {
         list.removeAllViews();
-        choice(DemoView.LANG, "Dil", currentLangLabel(),
-                "Uygulama 100’ü aşkın dile çevrilir. “Otomatik” telefonunun dilini kullanır. Çeviriler internetten bir kez alınır ve cihaza kaydedilir; sonra internetsiz de görünür. Dosya ve şarkı adların hiç değişmez.",
-                this::pickLanguage);
+        startGroup();
+        langCard();
         toggle(DemoView.THEME, "Beyaz tema", "light", false,
                 "Uygulamayı koyu temadan beyaz temaya çevirir. Gündüz açık havada okumayı kolaylaştırır.", host::recreateUi);
+        startGroup();
         toggle(DemoView.MUSIC_ONLY, "Yalnızca müzikleri göster", "music_only", true,
                 "Açıkken klasörlerde sadece müzik dosyaları (mp3, flac, wav…) ve klasörler görünür; resim, belge gibi dosyalar gizlenir.", host::reload);
         toggle(DemoView.HIDDEN, "Gizli dosyaları göster", "hidden", false,
                 "Adı nokta ile başlayan gizli dosya ve klasörleri (.gizli gibi) listeye ekler.", host::reload);
         toggle(DemoView.RENAME, "Etiket kaydedince dosya adını güncelle", "rename_on_save", false,
                 "Etiketi kaydettiğinde dosya adı otomatik “Sanatçı - Şarkı” olarak güncellenir.", null);
+        startGroup();
         vizCard();
         animCard();
     }
@@ -82,72 +83,148 @@ public final class SettingsView extends FrameLayout {
         return l.equals("auto") ? "Otomatik · " + I18n.nameOf(I18n.lang()) : I18n.nameOf(l);
     }
 
+    private static final int TEAL = 0xFF62D2CF;
+    private LinearLayout curGroup;
+
+    private void startGroup() {
+        curGroup = new LinearLayout(a);
+        curGroup.setOrientation(LinearLayout.VERTICAL);
+        curGroup.setBackground(Theme.rounded(Theme.SURFACE, 26));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.bottomMargin = Theme.dp(14);
+        list.addView(curGroup, lp);
+    }
+
+    private static int iconOf(int demo) {
+        switch (demo) {
+            case DemoView.LANG: return IconView.GLOBE;
+            case DemoView.THEME: return IconView.STAR;
+            case DemoView.MUSIC_ONLY: return IconView.NOTE;
+            case DemoView.HIDDEN: return IconView.EYE;
+            case DemoView.RENAME: return IconView.EDIT;
+            case DemoView.VIZ: return IconView.EQ;
+            default: return IconView.PLAY;
+        }
+    }
+
+    private static int colorOf(int demo) {
+        switch (demo) {
+            case DemoView.LANG: return TEAL;
+            case DemoView.THEME: return 0xFFF6C344;
+            case DemoView.MUSIC_ONLY: return 0xFF5DD39E;
+            case DemoView.HIDDEN: return 0xFF7FA6F8;
+            case DemoView.RENAME: return 0xFFF0883E;
+            case DemoView.VIZ: return 0xFFB07CFF;
+            default: return 0xFFFF6B8B;
+        }
+    }
+
+    /** Ayar satırı (simge, başlık, sağ taraf) + dokununca açılan animasyon/açıklama gövdesi. Dönen gövdenin 0. çocuğu boş yer tutucudur. */
     private LinearLayout card(int demo, String title, View right, String desc) {
-        LinearLayout c = new LinearLayout(a);
-        c.setOrientation(LinearLayout.VERTICAL);
-        c.setBackground(Theme.rounded(Theme.SURFACE, 18));
-        c.setPadding(Theme.dp(14), Theme.dp(14), Theme.dp(14), Theme.dp(14));
-        LinearLayout head = new LinearLayout(a);
-        head.setGravity(Gravity.CENTER_VERTICAL);
-        TextView t = Theme.text(a, title, 16, Theme.TEXT, true);
-        head.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
-        head.addView(right, new LinearLayout.LayoutParams(-2, -2));
-        c.addView(head, new LinearLayout.LayoutParams(-1, -2));
+        boolean isSwitch = "sw".equals(right.getTag());
+        if (curGroup.getChildCount() > 0) {
+            View div = new View(a);
+            div.setBackgroundColor(Theme.SURFACE3);
+            div.setAlpha(0.6f);
+            LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(-1, Math.max(1, Theme.dp(0.6f)));
+            dl.leftMargin = Theme.dp(64);
+            dl.rightMargin = Theme.dp(18);
+            curGroup.addView(div, dl);
+        }
+        LinearLayout item = new LinearLayout(a);
+        item.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout row = new LinearLayout(a);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(Theme.dp(64));
+        row.setPadding(Theme.dp(18), Theme.dp(8), Theme.dp(18), Theme.dp(8));
+        row.setBackground(Theme.ripple(Theme.rounded(Color.TRANSPARENT, 0), 0));
+        row.addView(new IconView(a, iconOf(demo), colorOf(demo)), new LinearLayout.LayoutParams(Theme.dp(26), Theme.dp(26)));
+        TextView t = Theme.text(a, title, 16, Theme.TEXT, false);
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1f);
+        tl.leftMargin = Theme.dp(16);
+        tl.rightMargin = Theme.dp(8);
+        row.addView(t, tl);
+        row.addView(right, new LinearLayout.LayoutParams(-2, -2));
+        final View chev;
+        if (!isSwitch) {
+            chev = new IconView(a, IconView.CHEVRON, Theme.TEXT3);
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(Theme.dp(18), Theme.dp(18));
+            cl.leftMargin = Theme.dp(4);
+            row.addView(chev, cl);
+        } else chev = null;
+        item.addView(row, new LinearLayout.LayoutParams(-1, -2));
+        final LinearLayout body = new LinearLayout(a);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(Theme.dp(18), 0, Theme.dp(18), Theme.dp(16));
+        body.setVisibility(View.GONE);
+        body.addView(new View(a), new LinearLayout.LayoutParams(0, 0));
         LinearLayout.LayoutParams dp = new LinearLayout.LayoutParams(-1, Theme.dp(128));
-        dp.topMargin = Theme.dp(12);
-        c.addView(new DemoView(a, demo), dp);
+        body.addView(new DemoView(a, demo), dp);
         TextView d = Theme.text(a, desc, 13, Theme.TEXT2, false);
         d.setLineSpacing(Theme.dp(2), 1f);
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-1, -2);
         tp.topMargin = Theme.dp(12);
-        c.addView(d, tp);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.bottomMargin = Theme.dp(12);
-        list.addView(c, lp);
-        return c;
+        body.addView(d, tp);
+        item.addView(body, new LinearLayout.LayoutParams(-1, -2));
+        row.setOnClickListener(v -> {
+            boolean open = body.getVisibility() != View.VISIBLE;
+            body.setVisibility(open ? View.VISIBLE : View.GONE);
+            if (chev != null) chev.animate().rotation(open ? 90f : 0f).setDuration(Anim.dur(160)).start();
+            if (open) Anim.enter(body, Anim.TOP, Theme.dp(16));
+        });
+        curGroup.addView(item, new LinearLayout.LayoutParams(-1, -2));
+        return body;
     }
 
     private void toggle(int demo, String title, String key, boolean def, String desc, Runnable after) {
         LinearLayout sw = new LinearLayout(a);
+        sw.setTag("sw");
         sw.setGravity(Gravity.CENTER_VERTICAL);
-        TextView st = Theme.text(a, "", 12, Theme.TEXT3, true);
+        TextView st = Theme.text(a, "", 12, Theme.TEXT3, false);
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-2, -2);
-        sp.rightMargin = Theme.dp(8);
+        sp.rightMargin = Theme.dp(10);
         sw.addView(st, sp);
         FrameLayout track = new FrameLayout(a);
         View knob = new View(a);
-        knob.setBackground(Theme.rounded(Color.WHITE, 12));
-        track.addView(knob, new FrameLayout.LayoutParams(Theme.dp(20), Theme.dp(20), Gravity.CENTER_VERTICAL | Gravity.START));
-        sw.addView(track, new LinearLayout.LayoutParams(Theme.dp(48), Theme.dp(28)));
+        track.addView(knob, new FrameLayout.LayoutParams(Theme.dp(22), Theme.dp(22), Gravity.CENTER_VERTICAL | Gravity.START));
+        sw.addView(track, new LinearLayout.LayoutParams(Theme.dp(52), Theme.dp(30)));
         Runnable paint = () -> {
             boolean on = Prefs.flag(key, def);
-            track.setBackground(Theme.rounded(on ? Theme.OK : Theme.SURFACE3, 14));
+            track.setBackground(Theme.rounded(on ? TEAL : Theme.SURFACE3, 15));
+            android.graphics.drawable.GradientDrawable kd = Theme.rounded(Color.WHITE, 11);
+            if (!on) kd.setStroke(Theme.dp(1.5f), Theme.TEXT3);
+            knob.setBackground(kd);
             st.setText(on ? "Açık" : "Kapalı");
-            st.setTextColor(on ? Theme.OK : Theme.TEXT3);
-            knob.animate().translationX(on ? Theme.dp(25) : Theme.dp(3)).setDuration(140).start();
+            st.setTextColor(on ? TEAL : Theme.TEXT3);
+            knob.animate().translationX(on ? Theme.dp(27) : Theme.dp(4)).setDuration(Anim.dur(150)).start();
         };
         paint.run();
-        LinearLayout c = card(demo, title, sw, desc);
+        card(demo, title, sw, desc);
         sw.setOnClickListener(v -> {
             Prefs.putFlag(key, !Prefs.flag(key, def));
             paint.run();
             if (after != null) after.run();
         });
-        c.setOnClickListener(v -> sw.performClick());
     }
 
-    private void choice(int demo, String title, String value, String desc, Runnable r) {
-        LinearLayout chip = new LinearLayout(a);
-        chip.setGravity(Gravity.CENTER_VERTICAL);
-        chip.setBackground(Theme.rounded(Theme.SURFACE3, 16));
-        chip.setPadding(Theme.dp(12), Theme.dp(6), Theme.dp(8), Theme.dp(6));
-        TextView v = Theme.text(a, value, 13, Theme.ACCENT, true);
-        v.setSingleLine(true);
-        chip.addView(v);
-        chip.addView(new IconView(a, IconView.CHEVRON, Theme.ACCENT), new LinearLayout.LayoutParams(Theme.dp(16), Theme.dp(16)));
-        LinearLayout c = card(demo, title, chip, desc);
-        chip.setOnClickListener(x -> r.run());
-        c.setOnClickListener(x -> r.run());
+    private TextView valueText(String v) {
+        TextView x = Theme.text(a, v, 14, Theme.TEXT3, false);
+        x.setSingleLine(true);
+        x.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        x.setMaxWidth(Theme.dp(150));
+        return x;
+    }
+
+    private void langCard() {
+        LinearLayout body = card(DemoView.LANG, "Dil", valueText(currentLangLabel()),
+                "Uygulama 100’ü aşkın dile çevrilir. “Otomatik” telefonunun dilini kullanır. Çeviriler internetten bir kez alınır ve cihaza kaydedilir; sonra internetsiz de görünür. Dosya ve şarkı adların hiç değişmez.");
+        TextView btn = Theme.text(a, "Dil seç…", 14, Color.WHITE, true);
+        btn.setGravity(Gravity.CENTER);
+        btn.setBackground(Theme.rounded(TEAL, 18));
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, Theme.dp(44));
+        bl.topMargin = Theme.dp(12);
+        body.addView(btn, bl);
+        btn.setOnClickListener(v -> pickLanguage());
     }
 
     private void vizCard() {
