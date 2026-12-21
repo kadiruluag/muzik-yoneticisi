@@ -8,7 +8,10 @@ import android.view.ViewConfiguration;
 public final class LongPress {
     private LongPress() {}
 
-    public static void on(View v, long ms, Runnable r) {
+    public static void on(View v, long ms, Runnable r) { on(v, ms, r, null); }
+
+    /** swipe: -1 sola, +1 sağa kaydırma. Kaydırınca tıklama tetiklenmez. */
+    public static void on(View v, long ms, Runnable r, java.util.function.IntConsumer swipe) {
         v.setClickable(true);
         final int slop = ViewConfiguration.get(v.getContext()).getScaledTouchSlop() * 3;
         final float[] d = new float[2];
@@ -31,6 +34,15 @@ public final class LongPress {
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
                     view.removeCallbacks(fire);
+                    if (swipe != null && e.getActionMasked() == MotionEvent.ACTION_UP && !fired[0]) {
+                        float dx = e.getRawX() - d[0], dy = e.getRawY() - d[1];
+                        float min = view.getResources().getDisplayMetrics().density * 70f;
+                        if (Math.abs(dx) > min && Math.abs(dx) > Math.abs(dy) * 1.5f) {
+                            view.setPressed(false);
+                            swipe.accept(dx < 0 ? 1 : -1);
+                            return true;
+                        }
+                    }
                     if (fired[0]) {
                         fired[0] = false;
                         view.setPressed(false);

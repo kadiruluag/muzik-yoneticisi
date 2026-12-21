@@ -21,6 +21,7 @@ public final class TemplateView extends FrameLayout {
         if (want.isEmpty()) {
             if (child instanceof GlTemplateView) ((GlTemplateView) child).setTemplate("");
             else if (child instanceof TemplateViewCpu) ((TemplateViewCpu) child).setTemplate("");
+            if (child != null) { removeView(child); child = null; }
             return;
         }
         if (gpu) {

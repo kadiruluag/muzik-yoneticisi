@@ -709,11 +709,12 @@ public final class PlayerUi implements Player.Listener {
         final ImageView art = new ImageView(act);
         art.setScaleType(ImageView.ScaleType.CENTER_CROP);
         artBox.addView(art, new FrameLayout.LayoutParams(-1, -1));
-        String tn = Templates.selected(act);
-        TemplateView tv = null;
-        if (!tn.isEmpty()) { tv = new TemplateView(act, false); artBox.addView(tv, new FrameLayout.LayoutParams(-1, -1)); tv.setTemplate(tn); tplView.setVisibility(View.GONE); }
+        final TemplateView tv = new TemplateView(act, false);
+        artBox.addView(tv, new FrameLayout.LayoutParams(-1, -1));
+        tv.setTemplate(Templates.selected(act));
+        tplView.setVisibility(View.GONE);
         artBox.setOnClickListener(v -> showPhoto());
-        LongPress.on(artBox, 380, () -> { d.dismiss(); coverMenu(); });
+        LongPress.on(artBox, 380, () -> { d.dismiss(); coverMenu(); }, dir -> cycleTemplate(dir, tv));
         LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(-1, 0, 1f);
         ap.topMargin = Theme.dp(8); ap.bottomMargin = Theme.dp(16); ap.gravity = Gravity.CENTER_HORIZONTAL;
         root.addView(artBox, ap);
@@ -829,6 +830,21 @@ public final class PlayerUi implements Player.Listener {
         d.show();
     }
 
+    /** Sağa/sola kaydırınca bir sonraki / önceki şablona geçer (başta "Kapalı" var). */
+    private void cycleTemplate(int dir, TemplateView tv) {
+        java.util.List<String> all = new java.util.ArrayList<>();
+        all.add("");
+        all.addAll(Templates.list(act));
+        if (all.size() < 2) { Utils.toast(act, "Henüz şablon yok"); return; }
+        int i = all.indexOf(Templates.selected(act));
+        if (i < 0) i = 0;
+        i = (i + dir + all.size()) % all.size();
+        String n = all.get(i);
+        Templates.select(n);
+        tv.setTemplate(n);
+        Utils.toast(act, n.isEmpty() ? "Şablon: Kapalı" : "Şablon: " + n);
+    }
+
     private View actCell(IconView ic, Runnable r) {
         FrameLayout f = new FrameLayout(act);
         f.setBackground(Theme.rippleCircle(0));
@@ -848,12 +864,10 @@ public final class PlayerUi implements Player.Listener {
         iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
         if (curCover != null) iv.setImageBitmap(curCover);
         root.addView(iv, new FrameLayout.LayoutParams(-1, -1));
-        if (!tn.isEmpty()) {
-            TemplateView big = new TemplateView(act, true);
-            root.addView(big, new FrameLayout.LayoutParams(-1, -1));
-            big.setTemplate(tn);
-            tplView.setVisibility(View.GONE);
-        }
+        final TemplateView big = new TemplateView(act, true);
+        root.addView(big, new FrameLayout.LayoutParams(-1, -1));
+        big.setTemplate(tn);
+        tplView.setVisibility(View.GONE);
         FrameLayout x = new FrameLayout(act);
         x.setBackground(Theme.rounded(0x99000000, 22));
         x.addView(new IconView(act, IconView.CLOSE, Color.WHITE), new FrameLayout.LayoutParams(Theme.dp(20), Theme.dp(20), Gravity.CENTER));
@@ -862,6 +876,7 @@ public final class PlayerUi implements Player.Listener {
         xp.topMargin = Theme.dp(36); xp.rightMargin = Theme.dp(14);
         root.addView(x, xp);
         root.setOnClickListener(v -> d.dismiss());
+        LongPress.on(root, 100000, () -> { }, dir -> cycleTemplate(dir, big));
         d.setOnDismissListener(di -> applyTemplate());
         d.setContentView(root);
         d.show();
