@@ -1,0 +1,50 @@
+package com.muzikyoneticisi;
+
+/** Ayarlar > Güncelleme notları. Her sürümde en üste yeni bir bölüm eklenir. */
+public final class Changelog {
+    private Changelog() {}
+
+    public static final String[][] ENTRIES = {
+        {"Sürüm 1.45 — Tema bölümü",
+            "Ayarlar > Tema: 40 arka plan stili × 14 vurgu rengi = 560 hazır tema. Kaydırarak seç, birleşimi sen yap. Koyu, AMOLED, krem, nane, lavanta gibi açık ve koyu stiller var.\n"
+          + "Özel vurgu rengi kaydırıcısı: 360 tonun hepsi. Köşe yuvarlaklığı, yazı boyutu ve liste satır aralığı ayarlanır. “Temayı sıfırla” hepsini başa alır.\n"
+          + "AMOLED siyah anahtarı: koyu temada arka plan tam siyah olur.\n"
+          + "Kendi fotoğrafın: telefondan bir resmi uygulamanın arka planı yap. Görünürlük, karartma, bulanıklık, renk canlılığı, siyah-beyaz, renk tonu filtresi ve panel opaklığı ayarlanır. Açıp kapatabilir ya da silebilirsin.\n"
+          + "Çalma listeleri, Favoriler ve Ses kes özelliği bu sürümle birlikte gelir (ayrıntı aşağıda)."},
+        {"Sürüm 1.44 — Listeler, kesme, video",
+            "Çalma listeleri ve Favoriler: bir müziğe uzun basıp “Favorilere ekle” ya da “Çalma listesine ekle” de. Mini player şeridindeki yıldıza dokununca çalan şarkı favoriye girer, uzun basınca bir listeye eklenir.\n"
+          + "Listenin içinde ▲▼ ile sırayı değiştirirsin (uzun bas: en üste / en alta), ✕ ile çıkarırsın. Çal ve Karışık çal var. “Müzik ara ve ekle” ile şarkı, sanatçı ya da dosya adıyla arayıp birden çok parça eklersin.\n"
+          + "Ses kes: bir müziğe uzun bas > “Ses kes”. Dalga üzerinde başlangıç ve bitişi sürükle, ±0.1 sn ince ayar yap, seçimi dinle. MP3, WAV ve M4A kayıpsız kesilir (yeniden kodlanmaz). Kesince ad otomatik verilir (anahtardan kapatılır) ve tek dokunuşla paylaşırsın.\n"
+          + "Albüm videosu: önce gömülü oynatıcıyla sessiz oynar, olmazsa YouTube sayfasına düşer. Mini playerdaki küçük karede görünür; dokununca sessiz, tam ekran pencerede açılır.\n"
+          + "Uygulamadan çıksan ya da son uygulamalardan kaydırsan bile çalan müzik arka planda devam eder.\n"
+          + "Menüde “Dosya adını kopyala”: uzantısız ve ortadaki tire olmadan kopyalar.\n"
+          + "Klasörlerin altında, içine girmeden dosya sayısı ve toplam MB görünür.\n"
+          + "Yer imleri ayrıntılı: ad, yol, dosya sayısı ve MB. Uzun basınca yeniden adlandır, yukarı taşı, diğer panelde aç, sil.\n"
+          + "Çekmece simgeleri yenilendi: renkli karolar, dişli (Ayarlar), çöp kutusu simgeleri."},
+        {"Sürüm 1.40–1.43 — Ayarlar yenilendi",
+            "Ayarlar telefon ayarları gibi gruplu liste oldu. Satıra dokununca animasyonlu açıklama açılır; anahtar turkuaz renkte, yanında Açık/Kapalı yazar.\n"
+          + "Geçiş animasyonları: Kapalı, Kayma, Solma, Yakınlaşma, Esnek, Dönerek + hız (Hızlı, Normal, Yavaş). Seçtiğin her yerde kullanılır.\n"
+          + "Görselleştirici seçerken her stilin önizlemesi görünür.\n"
+          + "Dil paketi: İngilizce uygulamanın içinde, diğer diller bir kez indirilip cihaza kaydedilir ve sonra internetsiz çalışır.\n"
+          + "Çöp kutusu satırında dosya sayısı ve boyut yukarı-aşağı kayarak dönüşümlü gösterilir.\n"
+          + "Etiket düzenleyicide Kaydet’e uzun basınca çıkış.\n"
+          + "Tema ya da dil değişince Ayarlar açık kalır, ana ekrana atmaz."},
+        {"Sürüm 1.35–1.39",
+            "Açık/kapalı anahtarlar. Varsayılan klasör Music (uzun bas: kök). Player geçişleri kaydırarak: mini ↔ pop up ↔ tam ekran.\n"
+          + "100’ü aşkın dil desteği, gereksiz izinler kaldırıldı, izinler girişte istenir.\n"
+          + "Ayarlar sekmesi: her ayarın animasyonlu açıklaması."},
+        {"Sürüm 1.22–1.34",
+            "Gerçek zamanlı görselleştiriciler: SoundCloud, Hoparlör, Spektrum, Halka, Aurora (dosyadan hesaplanır, mikrofon gerekmez).\n"
+          + "Baloncuk menü (uzun bas), klasöre kopyala / taşı seçici, Mini player · Pop up player · Tam ekran player adları.\n"
+          + "Etiket düzenleyici: dosya adı satırı, adı kopyala, “Diğer yerlere bak” ile tür bilgisi (Traxsource, Beatport, iTunes, Deezer, MusicBrainz), BPM otomatik.\n"
+          + "✨ Yapay zekâ yorumu düğmesi: dosya adını kopyalayıp Claude sohbetini açar.\n"
+          + "MusicBrainz kapak hatası düzeltildi. Yeni ileri/geri sarma simgeleri. Üst klasör düğmesi kaldırıldı (geri tuşu).\n"
+          + "Sürüm numarası artık her derlemede artar; aynı imzayla üzerine kurulur."},
+        {"Temel özellikler",
+            "Xplore tarzı çift panelli dosya yöneticisi: kaydırarak panel değiştir, sekmeler, yer imleri, arama, sıralama, çoklu seçim.\n"
+          + "Kopyala, taşı, yeniden adlandır, toplu yeniden adlandır, ZIP, paylaş, çöp kutusu, kopya müzik bulucu.\n"
+          + "MP3 ve FLAC etiket düzenleme: başlık, sanatçı, albüm, tür, yıl, parça, kapak, söz; internetten bilgi ve kapak bulma; Türkçe karakter onarma.\n"
+          + "Yerleşik müzik çalar: pop up / mini / tam ekran, ekolayzır, bas güçlendirme, sistem medya kontrolleri, YouTube albüm videosu.\n"
+          + "Yalnızca müzikleri göster filtresi, gizli dosyalar, beyaz tema."},
+    };
+}

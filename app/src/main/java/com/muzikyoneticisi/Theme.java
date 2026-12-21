@@ -31,6 +31,17 @@ public final class Theme {
     private Theme() {}
 
     public static boolean light;
+    public static float radiusScale = 1f, fontScale = 1f, densityScale = 1f;
+    public static boolean photoOn;
+
+    private static int gi(String k, int def) { try { return Integer.parseInt(Prefs.get(k, "" + def)); } catch (Exception e) { return def; } }
+
+    private static int withAlpha(int c, int a) { return (c & 0x00FFFFFF) | (Math.max(0, Math.min(255, a)) << 24); }
+
+    /** Fotoğraf arka planı açıkken panellerin yerinde şeffaf, değilse düz arka plan rengi. */
+    public static int paneBg() { return photoOn ? android.graphics.Color.TRANSPARENT : BG; }
+
+    public static android.graphics.drawable.Drawable pageBg(Context c) { return PhotoBg.page(c); }
     private static int rippleColor = 0x33FFFFFF;
 
     /** Kayıtlı ayara göre koyu / beyaz renk paletini kurar. Prefs.init'ten sonra çağrılmalı. */
@@ -48,12 +59,26 @@ public final class Theme {
             ACCENT = 0xFF8B6CFF; ACCENT2 = 0xFF22D3EE; DANGER = 0xFFFF5C7A; OK = 0xFF34D399; WARN = 0xFFFBBF24;
             rippleColor = 0x33FFFFFF;
         }
+        // hazır tema + vurgu rengi
+        int st = gi("style_idx", -1), ac = gi("accent_idx", -1), hue = gi("accent_hue", -1);
+        if (st >= 0 || ac >= 0 || hue >= 0) ThemePresets.apply(st, ac, hue);
+        if (Prefs.flag("amoled", false) && !light) { BG = 0xFF000000; SURFACE = 0xFF0B0B0D; SURFACE2 = 0xFF141417; SURFACE3 = 0xFF222226; }
+        rippleColor = light ? 0x26000000 : 0x33FFFFFF;
+        radiusScale = gi("ui_radius", 100) / 100f;
+        fontScale = gi("ui_font", 100) / 100f;
+        densityScale = gi("ui_density", 100) / 100f;
+        photoOn = PhotoBg.enabled(c);
+        if (photoOn) {
+            int ca = gi("card_alpha", 78) * 255 / 100;
+            SURFACE = withAlpha(SURFACE, ca); SURFACE2 = withAlpha(SURFACE2, ca); SURFACE3 = withAlpha(SURFACE3, Math.min(255, ca + 30));
+        }
     }
 
     /** Durum / gezinme çubuğu simgelerini temaya uydurur. */
     public static void styleWindow(android.app.Activity a) {
         a.getWindow().setStatusBarColor(BG);
         a.getWindow().setNavigationBarColor(BG);
+        if (photoOn) a.getWindow().setBackgroundDrawable(PhotoBg.page(a));
         int f = light ? (android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR) : 0;
         a.getWindow().getDecorView().setSystemUiVisibility(f);
     }
@@ -65,14 +90,14 @@ public final class Theme {
     public static GradientDrawable rounded(int color, float radiusDp) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(color);
-        d.setCornerRadius(dp(radiusDp));
+        d.setCornerRadius(dp(radiusDp * radiusScale));
         return d;
     }
 
     public static GradientDrawable roundedTop(int color, float radiusDp) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(color);
-        float r = dp(radiusDp);
+        float r = dp(radiusDp * radiusScale);
         d.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
         return d;
     }
@@ -85,8 +110,8 @@ public final class Theme {
 
     public static GradientDrawable accentGradient(float radiusDp) {
         GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{0xFF8B6CFF, 0xFF5B8CFF});
-        d.setCornerRadius(dp(radiusDp));
+                new int[]{ACCENT, ACCENT2});
+        d.setCornerRadius(dp(radiusDp * radiusScale));
         return d;
     }
 
@@ -101,7 +126,7 @@ public final class Theme {
     public static Drawable ripple(Drawable content, float radiusDp) {
         GradientDrawable mask = new GradientDrawable();
         mask.setColor(Color.WHITE);
-        mask.setCornerRadius(dp(radiusDp));
+        mask.setCornerRadius(dp(radiusDp * radiusScale));
         return new RippleDrawable(ColorStateList.valueOf(rippleColor), content, mask);
     }
 
@@ -119,7 +144,7 @@ public final class Theme {
     public static TextView text(Context c, String s, float sp, int color, boolean bold) {
         TextView t = new TView(c);
         t.setText(s);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp * fontScale);
         t.setTextColor(color);
         t.setTypeface(bold ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
         t.setIncludeFontPadding(false);

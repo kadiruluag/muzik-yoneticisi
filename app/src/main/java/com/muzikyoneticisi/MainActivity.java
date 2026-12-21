@@ -68,11 +68,12 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         super.onCreate(b);
         Prefs.init(this);
         I18n.init(this);
+        Playlists.init(this);
         if (I18n.active() && !I18n.hasPack(I18n.lang())) I18n.downloadPack(I18n.lang(), (d, t) -> { }, () -> { });
         Theme.init(this);
         Theme.styleWindow(this);
         rootFrame = new FrameLayout(this);
-        rootFrame.setBackgroundColor(Theme.BG);
+        rootFrame.setBackground(Theme.pageBg(this));
         if (I18n.isRtl()) rootFrame.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         setContentView(rootFrame);
         if (hasAccess()) buildUi(); else showPermissionScreen();
@@ -426,6 +427,14 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             });
             addSelAction(IconView.WAND, "Toplu yeniden adlandır / klasörle", "Toplu", () -> BatchTools.renameDialog(this, sel, () -> { p.clearSelection(); reloadAll(); }));
         }
+        boolean anyAud = false;
+        for (File sf : sel) if (sf.isFile() && Utils.kindOf(sf) == Utils.K_AUDIO) anyAud = true;
+        if (anyAud) addSelAction(IconView.LIST, "Çalma listesine ekle", "Listeye", () -> {
+            List<File> au = new ArrayList<>();
+            for (File sf : sel) if (sf.isFile() && Utils.kindOf(sf) == Utils.K_AUDIO) au.add(sf);
+            PlaylistView.pickAndAdd(this, au);
+            p.clearSelection();
+        });
         addSelAction(IconView.SHARE, "Paylaş", "Paylaş", this::shareSelected);
         addSelAction(IconView.ARCHIVE, "ZIP olarak sıkıştır", "ZIP", () -> zip(sel));
         if (single && sel.get(0).getName().toLowerCase(Locale.ROOT).endsWith(".zip"))
@@ -612,6 +621,9 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             stv[0] = drawerItem2(IconView.BOOKMARK, bmLabel(p), f.isDirectory() ? par : "Klasör bulunamadı", () -> active().open(f), () -> bookmarkMenu(p));
             if (f.isDirectory() && stv[0] != null) FolderStats.get(f, fst -> stv[0].setText(FolderStats.text(fst) + "  ·  " + par));
         }
+        drawerHeader("Çalma listeleri");
+        drawerItem2(IconView.STAR, "Favoriler", Playlists.count(Playlists.FAV) + " parça", () -> openPlaylists(Playlists.FAV), null);
+        drawerItem2(IconView.LIST, "Çalma listelerim", (Playlists.names().size() - 1) + " liste", () -> openPlaylists(null), null);
         drawerHeader("Araçlar");
         File[] binItems = FileOps.trashDir().listFiles();
         int binCount = binItems == null ? 0 : binItems.length;
@@ -666,6 +678,22 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         drawerPanel.addView(row, new LinearLayout.LayoutParams(-1, Theme.dp(52)));
     }
 
+    private PlaylistView playlistView;
+
+    private void openPlaylists(String name) {
+        if (playlistView != null) return;
+        playlistView = new PlaylistView(this, () -> closePlaylists(), name);
+        rootFrame.addView(playlistView, new FrameLayout.LayoutParams(-1, -1));
+        Anim.enter(playlistView, Anim.RIGHT, Theme.dp(120));
+    }
+
+    private void closePlaylists() {
+        if (playlistView == null) return;
+        final PlaylistView pv = playlistView;
+        playlistView = null;
+        Anim.exit(pv, Anim.RIGHT, Theme.dp(120), () -> rootFrame.removeView(pv));
+    }
+
     private SettingsView settingsView;
     private static boolean reopenSettings;
     private static int settingsScroll;
@@ -711,6 +739,8 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             case IconView.BIN_CLEAR: return 0xFFFB923C;
             case IconView.COPY: return 0xFFC084FC;
             case IconView.GEAR: return 0xFF94A3B8;
+            case IconView.STAR: return 0xFFFBBF24;
+            case IconView.LIST: return 0xFF62D2CF;
             case IconView.SCISSORS: return 0xFFF472B6;
             case IconView.PALETTE: return 0xFFFF6B8B;
             default: return Theme.ACCENT;
@@ -1036,6 +1066,10 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         m.item(IconView.MOVE, "Klasöre taşı…", () -> pickAndTransfer(one, true));
         m.item(IconView.EDIT, "Yeniden adlandır", () -> rename(f));
         m.item(IconView.COPY, "Dosya adını kopyala", () -> Utils.copyName(this, f));
+        if (audio) {
+            m.item(IconView.STAR, Playlists.isFav(f.getAbsolutePath()) ? "Favorilerden çıkar" : "Favorilere ekle", () -> PlaylistView.toggleFav(this, f));
+            m.item(IconView.LIST, "Çalma listesine ekle…", () -> PlaylistView.pickAndAdd(this, new ArrayList<>(one)));
+        }
         if (!dir && AudioCut.supports(f)) m.item(IconView.SCISSORS, "Ses kes (MP3 / WAV / M4A)", () -> startActivity(new Intent(this, CutActivity.class).putExtra("path", f.getAbsolutePath())));
         if (Utils.isTaggable(f)) m.item(IconView.TAG, "Etiketi düzenle", () -> openTagEditor(new ArrayList<>(one), 0));
         if (!dir) m.item(IconView.SHARE, "Paylaş", () -> { p.selectOnly(f); shareSelected(); });
@@ -1221,6 +1255,11 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
+        if (req == 7701 && res == RESULT_OK && data != null && data.getData() != null) {
+            if (PhotoBg.save(this, data.getData())) { keepSettings(); recreate(); }
+            else Utils.toastLong(this, "Fotoğraf okunamadı.");
+            return;
+        }
         if (req == REQ_TAG && uiBuilt) {
             active().clearSelection();
             reloadAll();
@@ -1377,6 +1416,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     @Override
     public void onBackPressed() {
         if (settingsView != null) { closeSettings(); return; }
+        if (playlistView != null) { playlistView.back(); return; }
         if (!uiBuilt) { super.onBackPressed(); return; }
         if (playerUi.isPopupShown()) { playerUi.hidePopup(); return; }
         if (drawerOpen) { closeDrawer(); return; }

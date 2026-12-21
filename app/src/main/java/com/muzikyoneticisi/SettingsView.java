@@ -1,10 +1,12 @@
 package com.muzikyoneticisi;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.graphics.Color;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -32,7 +34,7 @@ public final class SettingsView extends FrameLayout {
         super(a);
         this.a = a;
         this.host = host;
-        setBackgroundColor(Theme.BG);
+        setBackground(Theme.pageBg(a));
         setClickable(true);
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -64,8 +66,10 @@ public final class SettingsView extends FrameLayout {
         list.removeAllViews();
         startGroup();
         langCard();
+        startGroup();
+        themeCard();
         toggle(DemoView.THEME, "Beyaz tema", "light", false,
-                "Uygulamayı koyu temadan beyaz temaya çevirir. Gündüz açık havada okumayı kolaylaştırır.", host::recreateUi);
+                "Uygulamayı koyu temadan beyaz temaya çevirir. Gündüz açık havada okumayı kolaylaştırır. Hazır arka plan stili seçiliyse o sıfırlanır.", () -> { Prefs.put("style_idx", "-1"); host.recreateUi(); });
         startGroup();
         toggle(DemoView.MUSIC_ONLY, "Yalnızca müzikleri göster", "music_only", true,
                 "Açıkken klasörlerde sadece müzik dosyaları (mp3, flac, wav…) ve klasörler görünür; resim, belge gibi dosyalar gizlenir.", host::reload);
@@ -73,9 +77,17 @@ public final class SettingsView extends FrameLayout {
                 "Adı nokta ile başlayan gizli dosya ve klasörleri (.gizli gibi) listeye ekler.", host::reload);
         toggle(DemoView.RENAME, "Etiket kaydedince dosya adını güncelle", "rename_on_save", false,
                 "Etiketi kaydettiğinde dosya adı otomatik “Sanatçı - Şarkı” olarak güncellenir.", null);
+        toggle(DemoView.THEME, "AMOLED siyah (koyu temada)", "amoled", false,
+                "Arka planı tam siyah yapar; OLED ekranlarda pil tasarrufu sağlar ve siyahlar derinleşir.", host::recreateUi);
+        startGroup();
+        photoCard();
         startGroup();
         vizCard();
         animCard();
+        startGroup();
+        cutCard();
+        startGroup();
+        changelogCard();
     }
 
     private String currentLangLabel() {
@@ -258,6 +270,210 @@ public final class SettingsView extends FrameLayout {
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
         hp.topMargin = Theme.dp(12);
         c.addView(hs, 2, hp);
+    }
+
+
+    private int gi(String k, int def) { try { return Integer.parseInt(Prefs.get(k, "" + def)); } catch (Exception e) { return def; } }
+
+    private void setI(String k, int v) { Prefs.put(k, "" + v); }
+
+    private TextView subTitle(LinearLayout body, String s) {
+        TextView t = Theme.text(a, s, 13, Theme.TEXT2, true);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = Theme.dp(16);
+        lp.bottomMargin = Theme.dp(8);
+        body.addView(t, lp);
+        return t;
+    }
+
+    /** Yatay kaydırmalı renk örnekleri. kind 0: arka plan stili, 1: vurgu rengi. */
+    private void swatches(LinearLayout body, int kind) {
+        HorizontalScrollView hs = new HorizontalScrollView(a);
+        hs.setHorizontalScrollBarEnabled(false);
+        LinearLayout row = new LinearLayout(a);
+        Object[][] items = kind == 0 ? ThemePresets.STYLES : ThemePresets.ACCENTS;
+        String key = kind == 0 ? "style_idx" : "accent_idx";
+        int sel = gi(key, -1);
+        for (int i = 0; i < items.length; i++) {
+            final int idx = i;
+            LinearLayout cell = new LinearLayout(a);
+            cell.setOrientation(LinearLayout.VERTICAL);
+            cell.setGravity(Gravity.CENTER_HORIZONTAL);
+            FrameLayout sw = new FrameLayout(a);
+            int c1 = (Integer) items[i][1];
+            android.graphics.drawable.GradientDrawable g = kind == 0 ? Theme.rounded(c1, 14) : Theme.circle(c1);
+            g.setStroke(Theme.dp(sel == i ? 3 : 1), sel == i ? Theme.ACCENT : Theme.SURFACE3);
+            sw.setBackground(g);
+            if (kind == 0) {
+                View bar = new View(a);
+                bar.setBackground(Theme.rounded((Integer) STYLE_BAR(i), 4));
+                sw.addView(bar, new FrameLayout.LayoutParams(Theme.dp(34), Theme.dp(8), Gravity.CENTER));
+            } else {
+                View dot = new View(a);
+                dot.setBackground(Theme.circle((Integer) items[i][2]));
+                sw.addView(dot, new FrameLayout.LayoutParams(Theme.dp(14), Theme.dp(14), Gravity.CENTER));
+            }
+            cell.addView(sw, new LinearLayout.LayoutParams(Theme.dp(kind == 0 ? 54 : 44), Theme.dp(kind == 0 ? 54 : 44)));
+            TextView n = Theme.text(a, (String) items[i][0], 10, sel == i ? Theme.ACCENT : Theme.TEXT3, false);
+            n.setSingleLine(true);
+            n.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(Theme.dp(60), -2);
+            nl.topMargin = Theme.dp(4);
+            cell.addView(n, nl);
+            cell.setOnClickListener(v -> {
+                setI(key, idx);
+                if (kind == 1) setI("accent_hue", -1);
+                host.recreateUi();
+            });
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(Theme.dp(62), -2);
+            row.addView(cell, cl);
+        }
+        hs.addView(row);
+        body.addView(hs, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    private static int STYLE_BAR(int i) {
+        return ((Integer) ThemePresets.STYLES[i][2]) == 1 ? 0xFF8A90A3 : 0xFF5D6378;
+    }
+
+    /** Değeri bırakınca uygulanan kaydırıcı. */
+    private void slider(LinearLayout body, String title, String key, int min, int max, int def, String unit, boolean recreate) {
+        int cur = Math.max(min, Math.min(max, gi(key, def)));
+        LinearLayout head = new LinearLayout(a);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        TextView t = Theme.text(a, title, 14, Theme.TEXT, false);
+        head.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView v = Theme.text(a, cur + unit, 13, Theme.ACCENT, true);
+        head.addView(v, new LinearLayout.LayoutParams(-2, -2));
+        LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(-1, -2);
+        hl.topMargin = Theme.dp(14);
+        body.addView(head, hl);
+        android.widget.SeekBar sb = new android.widget.SeekBar(a);
+        sb.setMax(max - min);
+        sb.setProgress(cur - min);
+        sb.setProgressTintList(android.content.res.ColorStateList.valueOf(Theme.ACCENT));
+        sb.setThumbTintList(android.content.res.ColorStateList.valueOf(Theme.ACCENT));
+        sb.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(android.widget.SeekBar s, int p, boolean user) { v.setText((p + min) + unit); }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar s) { }
+            @Override public void onStopTrackingTouch(android.widget.SeekBar s) {
+                setI(key, s.getProgress() + min);
+                PhotoBg.invalidate();
+                if (recreate) host.recreateUi();
+            }
+        });
+        body.addView(sb, new LinearLayout.LayoutParams(-1, Theme.dp(34)));
+    }
+
+    private TextView pill(String s, int color, Runnable r) {
+        TextView b = Theme.text(a, s, 14, Color.WHITE, true);
+        b.setGravity(Gravity.CENTER);
+        b.setBackground(Theme.rounded(color, 18));
+        b.setOnClickListener(v -> r.run());
+        return b;
+    }
+
+    private void themeCard() {
+        int st = gi("style_idx", -1), ac = gi("accent_idx", -1);
+        String cur = (st >= 0 ? (String) ThemePresets.STYLES[st][0] : "Varsayılan") + (ac >= 0 ? " · " + ThemePresets.ACCENTS[ac][0] : "");
+        LinearLayout body = card(DemoView.THEME, "Tema", valueText(cur), "");
+        body.removeAllViews();
+        body.addView(new View(a), new LinearLayout.LayoutParams(0, 0));
+        TextView info = Theme.text(a, ThemePresets.total() + " hazır tema: bir arka plan + bir vurgu rengi seç, birleşimleri sen yap. Kaydırarak hepsine bak.", 13, Theme.TEXT2, false);
+        info.setLineSpacing(Theme.dp(2), 1f);
+        body.addView(info);
+        subTitle(body, "Arka plan stili (" + ThemePresets.styleCount() + ")");
+        swatches(body, 0);
+        subTitle(body, "Vurgu rengi (" + ThemePresets.accentCount() + ")");
+        swatches(body, 1);
+        slider(body, "Özel vurgu rengi (hue)", "accent_hue", 0, 360, 0, "°", true);
+        subTitle(body, "Görünüm");
+        slider(body, "Köşe yuvarlaklığı", "ui_radius", 0, 200, 100, "%", true);
+        slider(body, "Yazı boyutu", "ui_font", 80, 140, 100, "%", true);
+        slider(body, "Liste satır aralığı", "ui_density", 60, 160, 100, "%", true);
+        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, Theme.dp(44));
+        rl.topMargin = Theme.dp(18);
+        body.addView(pill("Temayı sıfırla", Theme.SURFACE3, () -> {
+            for (String k : new String[]{"style_idx", "accent_idx", "accent_hue", "ui_radius", "ui_font", "ui_density"}) Prefs.put(k, "-1");
+            setI("ui_radius", 100); setI("ui_font", 100); setI("ui_density", 100);
+            host.recreateUi();
+        }), rl);
+    }
+
+    private void photoCard() {
+        LinearLayout body = card(DemoView.THEME, "Kendi fotoğrafın", valueText(PhotoBg.enabled(a) ? "Açık" : "Kapalı"), "");
+        body.removeAllViews();
+        body.addView(new View(a), new LinearLayout.LayoutParams(0, 0));
+        TextView info = Theme.text(a, "Telefonundan bir fotoğrafı uygulamanın arka planı yap. Görünürlük, bulanıklık, karartma, siyah-beyaz ve renk tonuyla kişiselleştir. Paneller yarı saydam kalır, yazılar okunur.", 13, Theme.TEXT2, false);
+        info.setLineSpacing(Theme.dp(2), 1f);
+        body.addView(info);
+        LinearLayout btns = new LinearLayout(a);
+        TextView pick = pill(PhotoBg.file(a).exists() ? "Fotoğrafı değiştir" : "Fotoğraf seç", TEAL, () -> {
+            Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+            i.setType("image/*");
+            a.startActivityForResult(Intent.createChooser(i, "Arka plan fotoğrafı"), 7701);
+        });
+        btns.addView(pick, new LinearLayout.LayoutParams(0, Theme.dp(44), 1f));
+        if (PhotoBg.file(a).exists()) {
+            boolean on = PhotoBg.enabled(a);
+            TextView sw = pill(on ? "Kapat" : "Aç", Theme.SURFACE3, () -> { Prefs.putFlag("bg_on", !PhotoBg.enabled(a)); PhotoBg.invalidate(); host.recreateUi(); });
+            LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(Theme.dp(80), Theme.dp(44));
+            sl.leftMargin = Theme.dp(8);
+            btns.addView(sw, sl);
+            TextView rm = pill("Sil", 0xFFE5484D, () -> { PhotoBg.remove(a); host.recreateUi(); });
+            LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(Theme.dp(64), Theme.dp(44));
+            ml.leftMargin = Theme.dp(8);
+            btns.addView(rm, ml);
+        }
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, -2);
+        bl.topMargin = Theme.dp(14);
+        body.addView(btns, bl);
+        if (!PhotoBg.file(a).exists()) return;
+        slider(body, "Fotoğraf görünürlüğü (şeffaflık)", "bg_alpha", 5, 100, 55, "%", true);
+        slider(body, "Karartma", "bg_dim", 0, 80, 25, "%", true);
+        slider(body, "Bulanıklık", "bg_blur", 0, 20, 0, "", true);
+        slider(body, "Renk canlılığı", "bg_sat", 0, 200, 100, "%", true);
+        slider(body, "Panel opaklığı", "card_alpha", 30, 100, 78, "%", true);
+        slider(body, "Fotoğraf renk tonu filtresi", "bg_hue", 0, 360, 0, "°", true);
+        LinearLayout row = new LinearLayout(a);
+        TextView gray = pill(Prefs.flag("bg_gray", false) ? "Siyah-beyaz: Açık" : "Siyah-beyaz: Kapalı", Prefs.flag("bg_gray", false) ? TEAL : Theme.SURFACE3,
+                () -> { Prefs.putFlag("bg_gray", !Prefs.flag("bg_gray", false)); PhotoBg.invalidate(); host.recreateUi(); });
+        row.addView(gray, new LinearLayout.LayoutParams(0, Theme.dp(44), 1f));
+        TextView tintOff = pill("Filtreyi kaldır", Theme.SURFACE3, () -> { Prefs.put("bg_hue", "-1"); PhotoBg.invalidate(); host.recreateUi(); });
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, Theme.dp(44), 1f);
+        tl.leftMargin = Theme.dp(8);
+        row.addView(tintOff, tl);
+        LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(-1, -2);
+        gl.topMargin = Theme.dp(18);
+        body.addView(row, gl);
+    }
+
+    private void cutCard() {
+        toggleSimple("Kesince otomatik adlandır", "cut_autoname", true);
+    }
+
+    private void toggleSimple(String title, String key, boolean def) {
+        toggle(DemoView.RENAME, title, key, def, "Ses keserken kesit hemen “Ad (kesit 0:30-1:00)” diye kaydedilir. Kapalıyken kesmeden önce adını sorar. Kesitten sonra paylaşabilirsin.", null);
+    }
+
+    private void changelogCard() {
+        TextView hint = Theme.text(a, "Açmak için dokun", 13, Theme.TEXT3, false);
+        LinearLayout body = card(DemoView.RENAME, "Güncelleme notları", hint, "");
+        body.removeAllViews();
+        body.addView(new View(a), new LinearLayout.LayoutParams(0, 0));
+        for (String[] e : Changelog.ENTRIES) {
+            TextView h = Theme.text(a, e[0], 15, Theme.ACCENT, true);
+            LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(-1, -2);
+            hl.topMargin = Theme.dp(14);
+            body.addView(h, hl);
+            for (String line : e[1].split("\n")) {
+                TextView t = Theme.text(a, "•  " + line, 13, Theme.TEXT2, false);
+                t.setLineSpacing(Theme.dp(2), 1f);
+                LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-1, -2);
+                tl.topMargin = Theme.dp(7);
+                body.addView(t, tl);
+            }
+        }
     }
 
     private void animCard() {

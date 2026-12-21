@@ -69,6 +69,13 @@ public final class PlayerUi implements Player.Listener {
     private FrameLayout coverBox;
     private android.webkit.WebView vw, mw;
     private FrameLayout cBox;
+    private IconView favIcon;
+
+    private void updateFav() {
+        File cf = pl.current();
+        Playlists.init(act);
+        if (favIcon != null) favIcon.tint(cf != null && Playlists.isFav(cf.getAbsolutePath()) ? 0xFFFBBF24 : Theme.TEXT2);
+    }
     private String mwKey = "";
     private String vwKey = "";
     private android.graphics.Bitmap curCover;
@@ -175,6 +182,13 @@ public final class PlayerUi implements Player.Listener {
         cDur.setGravity(Gravity.CENTER);
         srow.addView(cDur, new LinearLayout.LayoutParams(Theme.dp(36), -2));
         srow.addView(smallSkip(IconView.FORWARD, 10000), new LinearLayout.LayoutParams(Theme.dp(32), Theme.dp(32)));
+        FrameLayout favHolder = new FrameLayout(a);
+        favHolder.setBackground(Theme.rippleCircle(0));
+        favIcon = new IconView(a, IconView.STAR, Theme.TEXT2);
+        favHolder.addView(favIcon, new FrameLayout.LayoutParams(Theme.dp(22), Theme.dp(22), Gravity.CENTER));
+        favHolder.setOnClickListener(v -> { File cf = pl.current(); if (cf != null) { PlaylistView.toggleFav(act, cf); updateFav(); } });
+        LongPress.on(favHolder, 400, () -> { File cf = pl.current(); if (cf != null) PlaylistView.pickAndAdd(act, java.util.Collections.singletonList(cf)); });
+        srow.addView(favHolder, new LinearLayout.LayoutParams(Theme.dp(34), Theme.dp(32)));
         compact.addView(srow, new LinearLayout.LayoutParams(-1, -2));
         Swipe sc = (Swipe) compact;
         sc.excl = new View[]{srow};
@@ -1000,6 +1014,7 @@ public final class PlayerUi implements Player.Listener {
 
     private void refresh() {
         boolean has = pl.hasTrack();
+        updateFav();
         // pop-up açıkken şerit yerini korur (INVISIBLE) ki arkadaki liste aşağı/yukarı kaymasın
         compact.setVisibility(!has ? View.GONE : (!popupShown ? View.VISIBLE : (mode == 0 ? View.INVISIBLE : View.GONE)));
         if (!has) {

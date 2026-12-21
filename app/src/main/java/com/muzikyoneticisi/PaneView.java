@@ -77,10 +77,10 @@ public class PaneView extends LinearLayout {
         super(c);
         this.host = host;
         setOrientation(VERTICAL);
-        setBackgroundColor(Theme.BG);
+        setBackgroundColor(Theme.paneBg());
 
         FrameLayout crumbBar = new FrameLayout(c);
-        crumbBar.setBackgroundColor(Theme.BG);
+        crumbBar.setBackgroundColor(Theme.paneBg());
         crumbScroll = new HorizontalScrollView(c);
         crumbScroll.setHorizontalScrollBarEnabled(false);
         crumbScroll.setOverScrollMode(OVER_SCROLL_NEVER);
@@ -92,7 +92,7 @@ public class PaneView extends LinearLayout {
         crumbBar.addView(crumbScroll, new FrameLayout.LayoutParams(-1, -1));
         countView = Theme.text(c, "", 12, Theme.TEXT3, false);
         countView.setPadding(Theme.dp(8), Theme.dp(4), Theme.dp(14), Theme.dp(4));
-        countView.setBackgroundColor(Theme.BG);
+        countView.setBackgroundColor(Theme.paneBg());
         FrameLayout.LayoutParams cp = new FrameLayout.LayoutParams(-2, -2);
         cp.gravity = Gravity.END | Gravity.CENTER_VERTICAL;
         crumbBar.addView(countView, cp);
@@ -535,7 +535,7 @@ public class PaneView extends LinearLayout {
             super(c);
             setOrientation(HORIZONTAL);
             setGravity(Gravity.CENTER_VERTICAL);
-            setPadding(Theme.dp(12), Theme.dp(7), Theme.dp(12), Theme.dp(7));
+            setPadding(Theme.dp(12), Math.round(Theme.dp(7) * Theme.densityScale), Theme.dp(12), Math.round(Theme.dp(7) * Theme.densityScale));
             tile = new FrameLayout(c);
             img = new ImageView(c);
             img.setScaleType(ImageView.ScaleType.CENTER_CROP);
