@@ -49,10 +49,16 @@ public final class SettingsView extends FrameLayout {
         back.addView(new IconView(a, IconView.BACK, Theme.TEXT), new FrameLayout.LayoutParams(Theme.dp(24), Theme.dp(24), Gravity.CENTER));
         back.setOnClickListener(v -> { OPEN.clear(); host.close(); });
         bar.addView(back, new LinearLayout.LayoutParams(Theme.dp(48), Theme.dp(48)));
-        TextView t = Theme.text(a, "Ayarlar", 20, Theme.TEXT, true);
+        LinearLayout titles = new LinearLayout(a);
+        titles.setOrientation(LinearLayout.VERTICAL);
+        titles.addView(Theme.text(a, "Ayarlar", 26, Theme.TEXT, true));
+        TextView subt = Theme.text(a, "Uygulamayı kendine göre düzenle", 12, Theme.TEXT3, false);
+        LinearLayout.LayoutParams sbp = new LinearLayout.LayoutParams(-2, -2);
+        sbp.topMargin = Theme.dp(3);
+        titles.addView(subt, sbp);
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-2, -2);
         tp.leftMargin = Theme.dp(6);
-        bar.addView(t, tp);
+        bar.addView(titles, tp);
         col.addView(bar, new LinearLayout.LayoutParams(-1, -2));
         sv = new ScrollView(a);
         sv.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -67,29 +73,29 @@ public final class SettingsView extends FrameLayout {
 
     private void build() {
         list.removeAllViews();
-        startGroup();
+        startGroup("Genel");
         langCard();
-        startGroup();
+        startGroup("Görünüm");
         themeCard();
         toggle(DemoView.THEME, "Beyaz tema", "light", false,
                 "Uygulamayı koyu temadan beyaz temaya çevirir. Gündüz açık havada okumayı kolaylaştırır. Hazır arka plan stili seçiliyse o sıfırlanır.", () -> { Prefs.put("style_idx", "-1"); host.recreateUi(); });
-        startGroup();
+        toggle(DemoView.THEME, "AMOLED siyah (koyu temada)", "amoled", false,
+                "Arka planı tam siyah yapar; OLED ekranlarda pil tasarrufu sağlar ve siyahlar derinleşir.", host::recreateUi);
+        startGroup("Dosyalar");
         toggle(DemoView.MUSIC_ONLY, "Yalnızca müzikleri göster", "music_only", true,
                 "Açıkken klasörlerde sadece müzik dosyaları (mp3, flac, wav…) ve klasörler görünür; resim, belge gibi dosyalar gizlenir.", host::reload);
         toggle(DemoView.HIDDEN, "Gizli dosyaları göster", "hidden", false,
                 "Adı nokta ile başlayan gizli dosya ve klasörleri (.gizli gibi) listeye ekler.", host::reload);
         toggle(DemoView.RENAME, "Etiket kaydedince dosya adını güncelle", "rename_on_save", false,
                 "Etiketi kaydettiğinde dosya adı otomatik “Sanatçı - Şarkı” olarak güncellenir.", null);
-        toggle(DemoView.THEME, "AMOLED siyah (koyu temada)", "amoled", false,
-                "Arka planı tam siyah yapar; OLED ekranlarda pil tasarrufu sağlar ve siyahlar derinleşir.", host::recreateUi);
-        startGroup();
+        startGroup("Kişiselleştirme");
         photoCard();
-        startGroup();
+        startGroup("Çalar");
         vizCard();
         animCard();
-        startGroup();
+        startGroup("Ses kesme");
         cutCard();
-        startGroup();
+        startGroup("Hakkında");
         changelogCard();
     }
 
@@ -101,12 +107,32 @@ public final class SettingsView extends FrameLayout {
     private static final int TEAL = 0xFF62D2CF;
     private LinearLayout curGroup;
 
-    private void startGroup() {
+    private void startGroup() { startGroup(null); }
+
+    /** Başlıklı grup: küçük renkli başlık + ince çerçeveli yuvarlak kart. */
+    private void startGroup(String label) {
+        if (label != null) {
+            LinearLayout h = new LinearLayout(a);
+            h.setGravity(Gravity.CENTER_VERTICAL);
+            View bar = new View(a);
+            bar.setBackground(Theme.rounded(Theme.ACCENT, 2));
+            h.addView(bar, new LinearLayout.LayoutParams(Theme.dp(3), Theme.dp(12)));
+            TextView t = Theme.text(a, label.toUpperCase(java.util.Locale.ROOT), 11, Theme.ACCENT, true);
+            t.setLetterSpacing(0.12f);
+            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
+            tl.leftMargin = Theme.dp(8);
+            h.addView(t, tl);
+            LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(-1, -2);
+            hl.leftMargin = Theme.dp(10); hl.topMargin = Theme.dp(10); hl.bottomMargin = Theme.dp(8);
+            list.addView(h, hl);
+        }
         curGroup = new LinearLayout(a);
         curGroup.setOrientation(LinearLayout.VERTICAL);
-        curGroup.setBackground(Theme.rounded(Theme.SURFACE, 26));
+        curGroup.setBackground(Theme.outline(Theme.SURFACE, (Theme.SURFACE3 & 0x00FFFFFF) | 0x99000000, 26));
+        curGroup.setClipToOutline(true);
+        curGroup.setElevation(Theme.dp(2));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.bottomMargin = Theme.dp(14);
+        lp.bottomMargin = Theme.dp(10);
         list.addView(curGroup, lp);
     }
 
@@ -142,7 +168,7 @@ public final class SettingsView extends FrameLayout {
             div.setBackgroundColor(Theme.SURFACE3);
             div.setAlpha(0.6f);
             LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(-1, Math.max(1, Theme.dp(0.6f)));
-            dl.leftMargin = Theme.dp(64);
+            dl.leftMargin = Theme.dp(72);
             dl.rightMargin = Theme.dp(18);
             curGroup.addView(div, dl);
         }
@@ -153,7 +179,14 @@ public final class SettingsView extends FrameLayout {
         row.setMinimumHeight(Theme.dp(64));
         row.setPadding(Theme.dp(18), Theme.dp(8), Theme.dp(18), Theme.dp(8));
         row.setBackground(Theme.ripple(Theme.rounded(Color.TRANSPARENT, 0), 0));
-        row.addView(new IconView(a, iconOf(demo), colorOf(demo)), new LinearLayout.LayoutParams(Theme.dp(26), Theme.dp(26)));
+        FrameLayout tile = new FrameLayout(a);
+        int tc = colorOf(demo);
+        android.graphics.drawable.GradientDrawable tg = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR, new int[]{tc, Color.rgb((int) (Color.red(tc) * 0.62f), (int) (Color.green(tc) * 0.62f), (int) (Color.blue(tc) * 0.62f))});
+        tg.setCornerRadius(Theme.dp(12));
+        tile.setBackground(tg);
+        tile.addView(new IconView(a, iconOf(demo), Color.WHITE), new FrameLayout.LayoutParams(Theme.dp(21), Theme.dp(21), Gravity.CENTER));
+        row.addView(tile, new LinearLayout.LayoutParams(Theme.dp(38), Theme.dp(38)));
         TextView t = Theme.text(a, title, 16, Theme.TEXT, false);
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1f);
         tl.leftMargin = Theme.dp(16);

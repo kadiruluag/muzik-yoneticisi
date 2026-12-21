@@ -16,7 +16,7 @@ import java.util.List;
 public final class Online {
     private Online() {}
 
-    public static final String UA = "MuzikYoneticisi/1.0 ( kisisel-kullanim )";
+    public static final String UA = "MuzikYoneticisi/1.47 ( https://github.com/kadiruluag/muzik-yoneticisi )";
 
     public static final class Result {
         public String source = "";

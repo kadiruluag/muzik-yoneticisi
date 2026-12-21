@@ -39,13 +39,24 @@ public final class GenreLookup {
     }
 
     private static String page(String url) throws Exception {
-        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-        c.setConnectTimeout(15000);
-        c.setReadTimeout(25000);
-        c.setInstanceFollowRedirects(true);
-        c.setRequestProperty("User-Agent", BROWSER_UA);
-        c.setRequestProperty("Accept-Language", "en-US,en;q=0.8");
-        if (c.getResponseCode() != 200) throw new Exception("HTTP " + c.getResponseCode());
+        HttpURLConnection c = null;
+        int code = 0;
+        for (int attempt = 0; attempt < 2; attempt++) {
+            c = (HttpURLConnection) new URL(url).openConnection();
+            c.setConnectTimeout(15000);
+            c.setReadTimeout(25000);
+            c.setInstanceFollowRedirects(true);
+            c.setRequestProperty("User-Agent", BROWSER_UA);
+            c.setRequestProperty("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
+            c.setRequestProperty("Accept-Language", "en-US,en;q=0.9");
+            c.setRequestProperty("Referer", "https://www.google.com/");
+            c.setRequestProperty("Upgrade-Insecure-Requests", "1");
+            code = c.getResponseCode();
+            if (code == 200 || (code != 429 && code != 503 && code != 403)) break;
+            c.disconnect();
+            try { Thread.sleep(1500); } catch (InterruptedException ignored) { }
+        }
+        if (code != 200) { c.disconnect(); throw new Exception("HTTP " + code); }
         try (InputStream in = c.getInputStream()) {
             ByteArrayOutputStream o = new ByteArrayOutputStream();
             byte[] buf = new byte[16384];
@@ -70,7 +81,9 @@ public final class GenreLookup {
     }
 
     private static String fromTraxsource(String artist, String title) throws Exception {
-        String h = page("https://www.traxsource.com/search?term=" + enc(artist + " " + title));
+        String h;
+        try { h = page("https://www.traxsource.com/search?term=" + enc(artist + " " + title)); }
+        catch (Exception e) { h = page("https://www.traxsource.com/search/tracks?term=" + enc(artist + " " + title)); }
         String t = norm(title);
         Matcher m = Pattern.compile("<a[^>]*href=\"/title/[^\"]*\"[^>]*>([^<]+)</a>").matcher(h);
         while (m.find()) {
@@ -110,8 +123,13 @@ public final class GenreLookup {
         return "";
     }
 
+    /** Lucene özel karakterlerini kaçırır (parantez, iki nokta, tırnak… 400 hatası verirdi). */
+    private static String lucene(String s) {
+        return s.replaceAll("([\\\\+\\-!(){}\\[\\]^\"~*?:/&|])", "\\\\$1");
+    }
+
     private static String fromMusicBrainz(String artist, String title) throws Exception {
-        for (Online.Result r : Online.musicbrainz("recording:\"" + title + "\" AND artist:\"" + artist + "\"")) if (matches(r, artist, title) && !r.genre.isEmpty()) return r.genre;
+        for (Online.Result r : Online.musicbrainz("recording:\"" + lucene(title) + "\" AND artist:\"" + lucene(artist) + "\"")) if (matches(r, artist, title) && !r.genre.isEmpty()) return r.genre;
         return "";
     }
 
@@ -191,7 +209,7 @@ public final class GenreLookup {
                             ok.setText("Uygula: " + fg);
                         });
                     } else {
-                        t.setText(NAMES[idx] + "  ·  " + (ferr != null ? "ulaşılamadı" : "bulunamadı"));
+                        t.setText(NAMES[idx] + "  ·  " + (ferr != null ? "ulaşılamadı" + (ferr.length() > 3 && ferr.length() < 20 ? " (" + ferr + ")" : "") : "bulunamadı"));
                         t.setTextColor(Theme.TEXT3);
                     }
                 });

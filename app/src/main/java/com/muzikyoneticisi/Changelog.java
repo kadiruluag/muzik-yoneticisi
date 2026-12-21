@@ -5,6 +5,9 @@ public final class Changelog {
     private Changelog() {}
 
     public static final String[][] ENTRIES = {
+        {"Sürüm 1.48 — Şık Ayarlar, tür araması",
+            "Ayarlar yenilendi: büyük başlık, bölüm başlıkları (Genel, Görünüm, Dosyalar, Kişiselleştirme, Çalar, Ses kesme, Hakkında), renk geçişli simge karoları ve ince çerçeveli kartlar.\n"
+          + "Tür bulma penceresinde Traxsource ve MusicBrainz “ulaşılamadı” veriyordu: tarayıcı başlıkları, yeniden deneme ve MusicBrainz için doğru kimlik eklendi, özel karakterli şarkı adları artık hata vermiyor. Hâlâ ulaşılamazsa nedeni (HTTP kodu) yanında yazar."},
         {"Sürüm 1.46 — Yeni görselleştiriciler, kalp",
             "YouTube albüm videosu özelliği tamamen kaldırıldı. Bir müziğe uzun basınca menüde “YouTube’da ara” var. Çalardaki ⋮ (seçenekler) düğmesinde de “YouTube’da ara” ve “Ayarlar” kısayolu var; görselleştirici ve çalar teması da orada.\n"
           + "Görselleştiriciler baştan tasarlandı: Neon Çubuk, Ayna Dalga, Parçacık, Radar, Gökkuşağı Halka, Kalp Atışı ve Işık Tüneli. Telefon ses verisini vermezse otomatik yedek hareket devreye girer. Seçince efekt yakınlaşarak belirir.\n"
