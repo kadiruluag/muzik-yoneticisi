@@ -548,6 +548,25 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
 
     private ViewGroup drawerScroll;
 
+    private static int musicCount = -1;
+
+    private String musicCountText(int n) { return n < 0 ? "♪ …" : "♪ " + n + " müzik"; }
+
+    /** Telefonda taranmış (MediaStore) müzik sayısını arka planda sayar. */
+    private void countMusic(final TextView tv) {
+        if (musicCount >= 0) tv.setText(musicCountText(musicCount));
+        new Thread(() -> {
+            int n = -1;
+            try (android.database.Cursor c = getContentResolver().query(android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                    new String[]{android.provider.MediaStore.Audio.Media._ID}, android.provider.MediaStore.Audio.Media.IS_MUSIC + "!=0", null, null)) {
+                if (c != null) n = c.getCount();
+            } catch (Throwable ignored) { }
+            final int fn = n;
+            if (fn >= 0) musicCount = fn;
+            runOnUiThread(() -> { if (fn >= 0) tv.setText(musicCountText(fn)); else tv.setVisibility(View.GONE); });
+        }).start();
+    }
+
     private void rebuildDrawer() {
         drawerPanel.removeAllViews();
         LinearLayout head = new LinearLayout(this);
@@ -579,7 +598,17 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             c.setPadding(Theme.dp(22), Theme.dp(8), Theme.dp(22), Theme.dp(8));
             c.setBackground(Theme.ripple(Theme.rounded(Color.TRANSPARENT, 0), 0));
             TextView n = Theme.text(this, r.label, 15, Theme.TEXT, true);
-            c.addView(n);
+            if (r.dir.equals(Storage.primary())) {
+                LinearLayout top = new LinearLayout(this);
+                top.setGravity(Gravity.CENTER_VERTICAL);
+                top.addView(n, new LinearLayout.LayoutParams(0, -2, 1f));
+                final TextView cnt = Theme.text(this, musicCountText(-1), 12, Theme.ACCENT, true);
+                cnt.setPadding(Theme.dp(10), Theme.dp(3), Theme.dp(10), Theme.dp(3));
+                cnt.setBackground(Theme.rounded((Theme.ACCENT & 0x00FFFFFF) | 0x26000000, 10));
+                top.addView(cnt);
+                c.addView(top, new LinearLayout.LayoutParams(-1, -2));
+                countMusic(cnt);
+            } else c.addView(n);
             if (sp2[1] > 0) {
                 View bar = new View(this);
                 bar.setBackground(Theme.rounded(Theme.SURFACE3, 3));
