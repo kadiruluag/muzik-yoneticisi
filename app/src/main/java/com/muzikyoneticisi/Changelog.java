@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Şablon değişince adı albüm resminin üstünde alttan yukarı süzülüp kaybolur.\n"
+            "“• Single •” gibi etiketlerdeki bozuk karakterler çalar, liste ve kütüphanede her okuma yolunda düzeltilir.\n"
+          + "Şablon değişince adı albüm resminin üstünde alttan yukarı süzülüp kaybolur.\n"
           + "Favoriye alma animasyonu (sıçrayan ve uçuşan kalpler) artık her yerde: çalar, tam ekran çalar, radyo listesi ve radyo çubuğu; menüden favoriye alınca ekranın ortasında kalp belirir.\n"
           + "Sayfa geçişleri ekran kartıyla çiziliyor, daha akıcı; ayarlarda seçim yapınca liste başa dönmüyor.\n"
           + "Şablon gösteriminde (albüm kutusu ve tam ekran) sağa/sola kaydırınca şablonlar arasında gezilir; en başta “Kapalı” da var.\n"

@@ -368,6 +368,7 @@ public final class Id3 {
     /** "â\u0080¢" gibi UTF-8'in Latin-1 sanılmış halini ("•") onarır. */
     static String fixMojibake(String s) {
         if (s == null || s.length() < 2) return s;
+        s = s.replace("\u00e2\u0080\u00a2", "\u2022").replace("\u00e2\ufffd\u00a2", "\u2022").replace("\u00e2\u20ac\u00a2", "\u2022");
         boolean sus = false;
         for (int i = 0; i < s.length(); i++) {
             char c = s.charAt(i);

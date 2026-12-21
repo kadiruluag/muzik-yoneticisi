@@ -147,5 +147,5 @@ public final class Thumbs {
         return m;
     }
 
-    private static String nz(String s) { return s == null ? "" : s.trim(); }
+    private static String nz(String s) { return s == null ? "" : Id3.fixMojibake(s.trim()); }
 }

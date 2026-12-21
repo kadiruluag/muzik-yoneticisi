@@ -42,7 +42,7 @@ public final class Patterns {
         return t;
     }
 
-    private static String nz(String s) { return s == null ? "" : s.trim(); }
+    private static String nz(String s) { return s == null ? "" : Id3.fixMojibake(s.trim()); }
 
     /** Kalıbı uygular; "/" alt klasör demektir. Sonuç uzantısızdır. */
     public static String apply(String pattern, Id3.Tag t, File f, int index) {
