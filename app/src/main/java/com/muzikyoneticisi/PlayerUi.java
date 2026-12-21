@@ -38,7 +38,7 @@ public final class PlayerUi implements Player.Listener {
 
     // şerit
     private final ImageView cCover;
-    private final TextView cTitle, cSub;
+    private final MarqueeText cTitle, cSub;
     private final IconView cPlay;
     private final SeekBar cSeek;
     private final TextView cPos, cDur;
@@ -47,7 +47,7 @@ public final class PlayerUi implements Player.Listener {
     private final LinearLayout card;
     private final ImageView pCover;
     private final TextView pTitle, pArtist, pInfo, pPos, pDur, pQueue;
-    private final WaveSeek seek;
+    private final SeekBar seek;
     private final IconView pPlay;
     private final FrameLayout shuffleChip, repeatChip;
     private TextView repeatBadge;
@@ -105,13 +105,14 @@ public final class PlayerUi implements Player.Listener {
         row.addView(cCover, new LinearLayout.LayoutParams(Theme.dp(42), Theme.dp(42)));
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
-        cTitle = Theme.text(a, "", 14, Theme.TEXT, true);
+        cTitle = new MarqueeText(a);
+        cTitle.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
+        cTitle.setTextColor(Theme.TEXT);
+        cTitle.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         cTitle.setOnClickListener(v -> { File cf = pl.current(); if (cf != null) host.reveal(cf, true); });
-        cTitle.setSingleLine(true);
-        cTitle.setEllipsize(TextUtils.TruncateAt.END);
-        cSub = Theme.text(a, "", 12, Theme.TEXT2, false);
-        cSub.setSingleLine(true);
-        cSub.setEllipsize(TextUtils.TruncateAt.END);
+        cSub = new MarqueeText(a);
+        cSub.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
+        cSub.setTextColor(Theme.TEXT2);
         col.addView(cTitle);
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-2, -2);
         sp.topMargin = Theme.dp(3);
@@ -223,17 +224,24 @@ public final class PlayerUi implements Player.Listener {
         seekRow.setGravity(Gravity.CENTER_VERTICAL);
         pPos = Theme.text(a, "0:00", 12, Theme.TEXT2, false);
         pDur = Theme.text(a, "0:00", 12, Theme.TEXT2, false);
-        seek = new WaveSeek(a);
-        seek.setListener(new WaveSeek.Listener() {
-            @Override public void onChange(int p, boolean u) { if (u && pl.dur() > 0) pPos.setText(Utils.dur((long) pl.dur() * p / 1000)); }
-            @Override public void onStart() { dragging = true; }
-            @Override public void onStop(int p) {
+        seek = new SeekBar(a);
+        seek.setMax(1000);
+        seek.setProgressTintList(ColorStateList.valueOf(Theme.ACCENT));
+        seek.setThumbTintList(ColorStateList.valueOf(Theme.ACCENT));
+        seek.setProgressBackgroundTintList(ColorStateList.valueOf(Theme.SURFACE3));
+        seek.setPadding(Theme.dp(14), 0, Theme.dp(14), 0);
+        seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar s, int p, boolean fromUser) {
+                if (fromUser && pl.dur() > 0) pPos.setText(Utils.dur((long) pl.dur() * p / 1000));
+            }
+            @Override public void onStartTrackingTouch(SeekBar s) { dragging = true; }
+            @Override public void onStopTrackingTouch(SeekBar s) {
                 dragging = false;
-                if (pl.dur() > 0) pl.seekTo((int) ((long) pl.dur() * p / 1000));
+                if (pl.dur() > 0) pl.seekTo((int) ((long) pl.dur() * s.getProgress() / 1000));
             }
         });
         seekRow.addView(pPos, new LinearLayout.LayoutParams(Theme.dp(42), -2));
-        seekRow.addView(seek, new LinearLayout.LayoutParams(0, Theme.dp(54), 1f));
+        seekRow.addView(seek, new LinearLayout.LayoutParams(0, Theme.dp(36), 1f));
         pDur.setGravity(Gravity.END);
         seekRow.addView(pDur, new LinearLayout.LayoutParams(Theme.dp(42), -2));
         LinearLayout.LayoutParams srp = new LinearLayout.LayoutParams(-1, -2);
@@ -613,7 +621,6 @@ public final class PlayerUi implements Player.Listener {
     private void setViz(int st) {
         Viz.setStyle(st);
         if (st == 0) Viz.detach();
-        else if (!Viz.hasPermission(act)) act.requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, 78);
         else Viz.retry(act);
         applyViz();
     }
@@ -963,12 +970,10 @@ public final class PlayerUi implements Player.Listener {
             cCover.setImageDrawable(new IconDrawable(IconView.NOTE, Theme.TEXT3));
             pCover.setImageDrawable(new IconDrawable(IconView.NOTE, Theme.TEXT3));
             sCover.setImageDrawable(new IconDrawable(IconView.NOTE, Theme.TEXT3));
-            seek.setPeaks(null);
             curBpm = 0;
             final File wf = f;
             Wave.analyze(f, r -> {
                 if (!path.equals(loadedPath)) return;
-                seek.setPeaks(r == null ? null : r.peaks);
                 curBpm = r == null ? 0 : r.bpm;
                 if (curBpm > 0 && !pInfo.getText().toString().contains("BPM")) pInfo.setText(pInfo.getText() + " · " + curBpm + " BPM");
             });
@@ -998,6 +1003,8 @@ public final class PlayerUi implements Player.Listener {
     private void setTexts(String title, String artist, String info) {
         cTitle.setText(title);
         cSub.setText(artist.isEmpty() ? "Bilinmeyen sanatçı" : artist);
+        cTitle.setActive(true);
+        cSub.setActive(true);
         pTitle.setText(title);
         pArtist.setText(artist.isEmpty() ? "Bilinmeyen sanatçı" : artist);
         pInfo.setText(info);

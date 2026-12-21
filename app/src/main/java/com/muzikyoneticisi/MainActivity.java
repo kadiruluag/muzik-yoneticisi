@@ -692,11 +692,6 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         if (android.os.Build.VERSION.SDK_INT >= 33
                 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED)
             need.add("android.permission.POST_NOTIFICATIONS");
-        // gerçek zamanlı görselleştirici ses analizi için
-        if (!Viz.hasPermission(this) && !Prefs.flag("viz_asked", false)) {
-            need.add(android.Manifest.permission.RECORD_AUDIO);
-            Prefs.putFlag("viz_asked", true);
-        }
         if (!need.isEmpty()) requestPermissions(need.toArray(new String[0]), 78);
     }
 
