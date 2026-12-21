@@ -250,7 +250,7 @@ public final class PlayerUi implements Player.Listener {
         vizView.setVisibility(View.GONE);
         coverBox.addView(vizView, new FrameLayout.LayoutParams(-1, -1));
         coverBox.setOnClickListener(v -> showPhoto());
-        LongPress.on(coverBox, 380, this::coverMenu);
+        LongPress.on(coverBox, 380, this::searchYoutube);
         top.addView(coverBox, new LinearLayout.LayoutParams(Theme.dp(84), Theme.dp(84)));
         LinearLayout tc = new LinearLayout(a);
         tc.setOrientation(LinearLayout.VERTICAL);
@@ -688,6 +688,20 @@ public final class PlayerUi implements Player.Listener {
         d.setContentView(root);
         d.setOnDismissListener(di -> applyViz());
         d.show();
+    }
+
+    /** Albüm resmine uzun basınca çalan şarkıyı YouTube'da arar (YouTube uygulaması ya da tarayıcı açılır). */
+    private void searchYoutube() {
+        if (!pl.hasTrack()) return;
+        String q = (curArtist + " " + curTitle).trim();
+        if (q.isEmpty() && pl.current() != null) q = pl.current().getName().replaceAll("\\.[^.]+$", "");
+        try {
+            android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                    android.net.Uri.parse("https://www.youtube.com/results?search_query=" + android.net.Uri.encode(q)));
+            i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+            act.startActivity(i);
+            Utils.toast(act, "YouTube’da aranıyor");
+        } catch (Exception e) { Utils.toast(act, "YouTube açılamadı"); }
     }
 
     private void coverMenu() {
