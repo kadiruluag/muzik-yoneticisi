@@ -79,7 +79,64 @@ public final class Player {
 
     public void addListener(Listener l) { if (!listeners.contains(l)) listeners.add(l); }
     public void removeListener(Listener l) { listeners.remove(l); }
-    private void fire() { for (Listener l : new ArrayList<>(listeners)) l.onPlayerChanged(); }
+    private void fire() {
+        saveState(false);
+        for (Listener l : new ArrayList<>(listeners)) l.onPlayerChanged();
+    }
+
+    // ---- güncelleme / kapanma sonrası kaldığı yerden devam
+
+    private long lastSave;
+    private int startPos;
+    private final android.os.Handler tick = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable saver = new Runnable() {
+        @Override public void run() {
+            saveState(true);
+            if (isPlaying()) tick.postDelayed(this, 4000);
+        }
+    };
+
+    private void saveState(boolean force) {
+        try {
+            long now = android.os.SystemClock.uptimeMillis();
+            if (!hasTrack()) return;
+            if (!force && now - lastSave < 1500) return;
+            lastSave = now;
+            org.json.JSONArray a = new org.json.JSONArray();
+            for (File f : queue) a.put(f.getAbsolutePath());
+            org.json.JSONObject o = new org.json.JSONObject();
+            o.put("q", a).put("i", index).put("pos", pos()).put("play", wantPlay).put("rep", repeat).put("shuf", shuffle);
+            Prefs.put("resume_state", o.toString());
+            tick.removeCallbacks(saver);
+            if (isPlaying()) tick.postDelayed(saver, 4000);
+        } catch (Exception ignored) { }
+    }
+
+    /** Kayıtlı sırayı yükler. Güncelleme sonrası çalıyorduysa çalmaya devam eder. Döner: başlatıldı mı. */
+    public boolean restore(boolean onlyIfWasPlaying) {
+        try {
+            if (hasTrack()) return false;
+            String s = Prefs.get("resume_state", "");
+            if (s.isEmpty()) return false;
+            org.json.JSONObject o = new org.json.JSONObject(s);
+            if (onlyIfWasPlaying && !o.optBoolean("play", false)) return false;
+            org.json.JSONArray a = o.getJSONArray("q");
+            List<File> q = new ArrayList<>();
+            int idx = o.optInt("i", 0), mapped = -1;
+            for (int k = 0; k < a.length(); k++) {
+                File f = new File(a.getString(k));
+                if (!f.exists()) continue;
+                if (k == idx) mapped = q.size();
+                q.add(f);
+            }
+            if (q.isEmpty() || mapped < 0) return false;
+            repeat = o.optInt("rep", 0);
+            shuffle = o.optBoolean("shuf", false);
+            startPos = Math.max(0, o.optInt("pos", 0) - 500);
+            play(q, mapped);
+            return true;
+        } catch (Throwable e) { return false; }
+    }
 
     public boolean hasTrack() { return index >= 0 && index < queue.size(); }
     public File current() { return hasTrack() ? queue.get(index) : null; }
@@ -126,6 +183,7 @@ public final class Player {
             mp.setOnPreparedListener(m -> {
                 prepared = true;
                 failures = 0;
+                if (startPos > 0) { try { m.seekTo(startPos); } catch (Exception ignored) { } startPos = 0; }
                 if (wantPlay && requestFocus()) { m.start(); registerNoisy(true); }
                 fire();
             });
@@ -247,6 +305,7 @@ public final class Player {
         try { if (focusReq != null) am.abandonAudioFocusRequest(focusReq); } catch (Exception ignored) { }
         queue.clear();
         index = -1;
+        Prefs.put("resume_state", "");
         fire();
     }
 }
