@@ -10,7 +10,7 @@ public final class Viz {
     private Viz() {}
 
     public static final int N = 40;
-    public static final String[] NAMES = {"Kapalı", "SoundCloud", "Hoparlör", "Spektrum", "Halka", "Aurora"};
+    public static final String[] NAMES = {"Kapalı", "Neon Çubuk", "Ayna Dalga", "Parçacık", "Radar", "Gökkuşağı Halka", "Kalp Atışı", "Işık Tüneli"};
 
     public static final float[] raw = new float[N];
     public static final float[] wave = new float[128];
@@ -20,10 +20,10 @@ public final class Viz {
     private static int session = -1;
 
     public static int style() {
-        try { return Math.max(0, Math.min(NAMES.length - 1, Integer.parseInt(Prefs.get("viz", "1")))); } catch (Exception e) { return 0; }
+        try { return Math.max(0, Math.min(NAMES.length - 1, Integer.parseInt(Prefs.get("viz2", "1")))); } catch (Exception e) { return 0; }
     }
 
-    public static void setStyle(int s) { Prefs.put("viz", "" + s); }
+    public static void setStyle(int s) { Prefs.put("viz2", "" + s); }
 
     public static boolean hasPermission(Context c) {
         return c.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;

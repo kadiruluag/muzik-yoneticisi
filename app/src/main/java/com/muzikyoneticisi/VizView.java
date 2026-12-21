@@ -36,6 +36,18 @@ public class VizView extends View {
     private final android.graphics.Path path = new android.graphics.Path();
     private Bitmap cover, tiny;
     private final float[] ring = new float[4];
+    private int lastStyle = -1;
+    private long styleT, vpathT, liveSeen;
+    private final float[][] pt = new float[70][5];
+    private boolean ptInit;
+
+    /** Visualizer sessizlik veriyorsa (bazı telefonlarda olur) yedek harekete geçilir. */
+    private boolean liveAlive(long now, boolean playing) {
+        float m = 0;
+        for (int i = 0; i < Viz.N; i++) m = Math.max(m, Viz.raw[i]);
+        if (m > 0.02f || !playing) liveSeen = now;
+        return now - liveSeen < 1500;
+    }
 
     public VizView(Context c) {
         super(c);
@@ -60,6 +72,7 @@ public class VizView extends View {
         String cp = cur == null ? "" : cur.getAbsolutePath();
         if (!cp.equals(vpath)) {
             vpath = cp;
+            vpathT = now;
             res = null;
             failed = false;
             if (cur != null) Wave.analyze(cur, r -> { if (cp.equals(vpath)) { res = r; failed = r == null; } });
@@ -70,9 +83,9 @@ public class VizView extends View {
         boolean offline = res != null && res.spec != null;
         if (offline) {
             res.at((int) posMs, in);
-        } else if (Viz.live) {
+        } else if (Viz.live && liveAlive(now, playing)) {
             System.arraycopy(Viz.raw, 0, in, 0, Viz.N);
-        } else if (failed) {
+        } else if (failed || now - vpathT > 2500 || Viz.live) {
             Viz.fake(now, playing);
             System.arraycopy(Viz.raw, 0, in, 0, Viz.N);
         } else {
@@ -99,13 +112,215 @@ public class VizView extends View {
 
         int w = getWidth(), h = getHeight();
         if (w == 0 || h == 0) return;
-        if (style == 2) speaker(c, w, h, now);
-        else if (style == 1 && res != null && res.peaks != null) soundcloud(c, w, h);
-        else if (style == 4) ring(c, w, h, now);
-        else if (style == 5) aurora(c, w, h, now);
-        else bars(c, w, h);
+        if (style != lastStyle) { lastStyle = style; styleT = now; }
+        float intro = Math.min(1f, (now - styleT) / 450f);
+        c.save();
+        float zs = 1.15f - 0.15f * intro;
+        c.scale(zs, zs, w / 2f, h / 2f);
+        p.setAlpha(255);
+        switch (style) {
+            case 2: mirror(c, w, h, now); break;
+            case 3: particles(c, w, h, dt); break;
+            case 4: radar(c, w, h, now); break;
+            case 5: ring(c, w, h, now); break;
+            case 6: heart(c, w, h, now); break;
+            case 7: tunnel(c, w, h, now, dt); break;
+            default: neon(c, w, h); break;
+        }
+        c.restore();
+        if (intro < 1f) { p.setStyle(Paint.Style.FILL); p.setColor(((int) ((1f - intro) * 200) << 24)); c.drawRect(0, 0, w, h, p); }
         postInvalidateOnAnimation();
     }
+
+
+    // ------------------------------------------------------------ yeni stiller
+
+    private int hue(float h, float s, float v) { return android.graphics.Color.HSVToColor(new float[]{((h % 360) + 360) % 360, s, v}); }
+
+    private void neon(Canvas c, int w, int h) {
+        c.drawColor(0xB8000000);
+        int n = 32;
+        float gap = w * 0.014f + 1f, bw = (w - gap * (n + 1)) / n;
+        float base = h * 0.82f;
+        p.setStyle(Paint.Style.FILL);
+        for (int i = 0; i < n; i++) {
+            float v = Math.min(1f, b[i * Viz.N / n] * 1.1f);
+            float x = gap + i * (bw + gap);
+            float hh = Math.max(bw, v * h * 0.7f);
+            int col = hue(190 + i * 150f / n, 0.75f, 1f);
+            p.setColor(col); p.setAlpha(55);
+            rf.set(x - bw * 0.5f, base - hh - bw * 0.5f, x + bw * 1.5f, base + bw * 0.5f);
+            c.drawRoundRect(rf, bw, bw, p);
+            p.setAlpha(255);
+            rf.set(x, base - hh, x + bw, base);
+            c.drawRoundRect(rf, bw / 2, bw / 2, p);
+            p.setColor(col); p.setAlpha(70);
+            rf.set(x, base + bw * 0.6f, x + bw, base + bw * 0.6f + hh * 0.3f);
+            c.drawRoundRect(rf, bw / 2, bw / 2, p);
+            p.setAlpha(255); p.setColor(0xFFFFFFFF);
+            float py = base - Math.max(bw, peak[i * Viz.N / n] * h * 0.7f) - bw;
+            rf.set(x, py, x + bw, py + Math.max(2f, bw * 0.3f));
+            c.drawRoundRect(rf, 2, 2, p);
+        }
+    }
+
+    private void mirror(Canvas c, int w, int h, long now) {
+        c.drawColor(0xBF000000);
+        float mid = h / 2f;
+        int n = 48;
+        for (int layer = 0; layer < 2; layer++) {
+            path.reset();
+            path.moveTo(0, mid);
+            for (int i = 0; i <= n; i++) {
+                float f = Math.abs(i - n / 2f) / (n / 2f);
+                float v = b[Math.min(Viz.N - 1, (int) (f * (Viz.N - 1)))];
+                float wob = (float) Math.sin(now * 0.003 + i * 0.5 + layer * 2) * 0.06f;
+                float y = mid - (v * (layer == 0 ? 0.95f : 0.6f) + wob * v + 0.02f) * h * 0.45f;
+                path.lineTo(w * i / (float) n, y);
+            }
+            path.lineTo(w, mid);
+            for (int i = n; i >= 0; i--) {
+                float f = Math.abs(i - n / 2f) / (n / 2f);
+                float v = b[Math.min(Viz.N - 1, (int) (f * (Viz.N - 1)))];
+                path.lineTo(w * i / (float) n, mid + (v * (layer == 0 ? 0.95f : 0.6f) + 0.02f) * h * 0.45f);
+            }
+            path.close();
+            p.setStyle(Paint.Style.FILL);
+            p.setShader(new LinearGradient(0, 0, w, 0, layer == 0 ? Theme.ACCENT : 0xFFEC4899, layer == 0 ? Theme.ACCENT2 : 0xFFFBBF24, Shader.TileMode.CLAMP));
+            p.setAlpha(layer == 0 ? 190 : 150);
+            c.drawPath(path, p);
+            p.setShader(null);
+        }
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(Math.max(2f, h * 0.008f));
+        p.setColor(0xFFFFFFFF);
+        c.drawLine(0, mid, w, mid, p);
+        p.setStyle(Paint.Style.FILL);
+        p.setAlpha(255);
+    }
+
+    private void particles(Canvas c, int w, int h, float dt) {
+        c.drawColor(0xC0000000);
+        if (!ptInit) {
+            java.util.Random r = new java.util.Random(7);
+            for (float[] q : pt) { q[0] = r.nextFloat(); q[1] = r.nextFloat(); q[2] = 0.3f + r.nextFloat(); q[3] = r.nextFloat() * 360; q[4] = r.nextInt(Viz.N); }
+            ptInit = true;
+        }
+        float s = Math.min(w, h);
+        p.setStyle(Paint.Style.FILL);
+        for (float[] q : pt) {
+            float lv = b[(int) q[4]];
+            q[1] -= dt * (0.04f + lv * 0.5f + bass * 0.25f) * q[2];
+            if (q[1] < -0.05f) { q[1] = 1.05f; q[0] = (float) Math.random(); }
+            float x = w * q[0] + (float) Math.sin(q[1] * 9 + q[3]) * s * 0.02f;
+            float y = h * q[1];
+            float r = s * (0.012f + 0.03f * q[2]) * (1f + lv * 1.8f + pulse * 0.5f);
+            int col = hue(q[3] + q[1] * 120, 0.6f, 1f);
+            p.setColor(col); p.setAlpha(60);
+            c.drawCircle(x, y, r * 2f, p);
+            p.setAlpha(230);
+            c.drawCircle(x, y, r, p);
+        }
+        p.setAlpha(255);
+    }
+
+    private void radar(Canvas c, int w, int h, long now) {
+        c.drawColor(0xD0030A08);
+        float s = Math.min(w, h), cx = w / 2f, cy = h / 2f, R = s * 0.46f;
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(Math.max(1.5f, s * 0.005f));
+        p.setColor(0x6634D399);
+        for (int i = 1; i <= 4; i++) c.drawCircle(cx, cy, R * i / 4f, p);
+        c.drawLine(cx - R, cy, cx + R, cy, p);
+        c.drawLine(cx, cy - R, cx, cy + R, p);
+        float ang = (now % 3000) / 3000f * 360f;
+        p.setStyle(Paint.Style.FILL);
+        android.graphics.SweepGradient sg = new android.graphics.SweepGradient(cx, cy, new int[]{0x0034D399, 0x0034D399, 0x8834D399}, new float[]{0f, 0.7f, 1f});
+        mx.reset();
+        mx.postRotate(ang - 360f * 0.0f, cx, cy);
+        sg.setLocalMatrix(mx);
+        p.setShader(sg);
+        c.drawCircle(cx, cy, R, p);
+        p.setShader(null);
+        for (int i = 0; i < Viz.N; i++) {
+            float a = (float) (Math.PI * 2 * i / Viz.N + now * 0.0002);
+            float v = b[i];
+            float rr = R * (0.18f + v * 0.8f);
+            p.setColor(i % 5 == 0 ? 0xFFFBBF24 : 0xFF86EFAC);
+            p.setAlpha((int) (120 + v * 135));
+            c.drawCircle(cx + (float) Math.cos(a) * rr, cy + (float) Math.sin(a) * rr, s * (0.012f + v * 0.025f), p);
+        }
+        p.setAlpha(255);
+        p.setColor(0xFF34D399);
+        c.drawCircle(cx, cy, s * 0.02f * (1f + pulse), p);
+    }
+
+    private final android.graphics.Path heartPath = new android.graphics.Path();
+
+    private void heart(Canvas c, int w, int h, long now) {
+        c.drawColor(0xC0100208);
+        float s = Math.min(w, h), cx = w / 2f, cy = h * 0.52f;
+        float sc = s * 0.0185f * (1f + pulse * 0.22f + bass * 0.12f);
+        // dışa yayılan çizgiler
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        p.setStrokeWidth(Math.max(2f, s * 0.012f));
+        for (int i = 0; i < 40; i++) {
+            float a = (float) (Math.PI * 2 * i / 40);
+            float v = b[i % Viz.N];
+            float r0 = s * 0.30f * (1f + pulse * 0.1f), r1 = r0 + s * (0.01f + v * 0.14f);
+            p.setColor(hue(340 + v * 30, 0.8f, 1f));
+            p.setAlpha(200);
+            c.drawLine(cx + (float) Math.cos(a) * r0, cy + (float) Math.sin(a) * r0, cx + (float) Math.cos(a) * r1, cy + (float) Math.sin(a) * r1, p);
+        }
+        p.setStrokeCap(Paint.Cap.BUTT);
+        heartPath.reset();
+        heartPath.moveTo(0, 9);
+        heartPath.cubicTo(-7, 3.5f, -9.5f, -0.5f, -9.5f, -3.8f);
+        heartPath.cubicTo(-9.5f, -6.7f, -7.2f, -8.5f, -4.8f, -8.5f);
+        heartPath.cubicTo(-2.8f, -8.5f, -1, -7.4f, 0, -5.6f);
+        heartPath.cubicTo(1, -7.4f, 2.8f, -8.5f, 4.8f, -8.5f);
+        heartPath.cubicTo(7.2f, -8.5f, 9.5f, -6.7f, 9.5f, -3.8f);
+        heartPath.cubicTo(9.5f, -0.5f, 7, 3.5f, 0, 9);
+        heartPath.close();
+        c.save();
+        c.translate(cx, cy);
+        c.scale(sc, sc);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(0xFFFF1133); p.setAlpha(60);
+        c.save(); c.scale(1.25f + pulse * 0.2f, 1.25f + pulse * 0.2f); c.drawPath(heartPath, p); c.restore();
+        p.setShader(new LinearGradient(0, -9, 0, 9, 0xFFFF5C7A, 0xFFB80025, Shader.TileMode.CLAMP));
+        p.setAlpha(255);
+        c.drawPath(heartPath, p);
+        p.setShader(null);
+        p.setColor(0x55FFFFFF);
+        c.drawCircle(-4.6f, -4.6f, 1.6f, p);
+        c.restore();
+        p.setAlpha(255);
+    }
+
+    private void tunnel(Canvas c, int w, int h, long now, float dt) {
+        c.drawColor(0xCC000008);
+        float s = Math.min(w, h), cx = w / 2f, cy = h / 2f;
+        tunT += dt * (0.18f + bass * 0.9f);
+        int n = 9;
+        p.setStyle(Paint.Style.STROKE);
+        for (int k = 0; k < n; k++) {
+            float ph = (tunT + k / (float) n) % 1f;
+            float size = s * 0.04f + ph * ph * s * 0.95f;
+            p.setStrokeWidth(Math.max(2f, s * 0.012f * (0.5f + ph) * (1f + pulse)));
+            p.setColor(hue(now * 0.03f + k * 40, 0.7f, 1f));
+            p.setAlpha((int) (255 * Math.min(1f, ph * 4f) * (1f - ph * 0.7f)));
+            c.save();
+            c.rotate((float) Math.sin(now * 0.0007 + k) * 12f + ph * 30f, cx, cy);
+            rf.set(cx - size / 2f, cy - size / 2f, cx + size / 2f, cy + size / 2f);
+            c.drawRoundRect(rf, size * 0.18f, size * 0.18f, p);
+            c.restore();
+        }
+        p.setAlpha(255);
+        p.setStyle(Paint.Style.FILL);
+    }
+    private float tunT;
 
     // ------------------------------------------------------------ SoundCloud tarzı çubuklar
 

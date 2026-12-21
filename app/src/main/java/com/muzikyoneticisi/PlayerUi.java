@@ -71,10 +71,37 @@ public final class PlayerUi implements Player.Listener {
     private FrameLayout cBox;
     private IconView favIcon;
 
+    /** Favoriye alınınca kalp büyüyüp sıçrar, etrafında küçük kalpler uçar. */
+    private void popHeart() {
+        if (favIcon == null) return;
+        File cf = pl.current();
+        boolean fv = cf != null && Playlists.isFav(cf.getAbsolutePath());
+        favIcon.animate().cancel();
+        favIcon.setScaleX(fv ? 0.4f : 1f); favIcon.setScaleY(fv ? 0.4f : 1f);
+        favIcon.animate().scaleX(1f).scaleY(1f).setDuration(Anim.dur(fv ? 520 : 180)).setInterpolator(new android.view.animation.OvershootInterpolator(fv ? 4f : 1f)).start();
+        if (!fv || !(favIcon.getParent() instanceof FrameLayout)) return;
+        FrameLayout holder = (FrameLayout) favIcon.getParent();
+        holder.setClipChildren(false);
+        if (holder.getParent() instanceof android.view.ViewGroup) ((android.view.ViewGroup) holder.getParent()).setClipChildren(false);
+        for (int i = 0; i < 7; i++) {
+            final IconView h = new IconView(act, IconView.HEART_FILL, i % 2 == 0 ? 0xFFFF1133 : 0xFFFF6B8B);
+            int sz = Theme.dp(8 + (i % 3) * 3);
+            holder.addView(h, new FrameLayout.LayoutParams(sz, sz, Gravity.CENTER));
+            double ang = -Math.PI / 2 + (i - 3) * 0.5;
+            float dist = Theme.dp(34 + (i % 3) * 10);
+            h.setAlpha(0.95f);
+            h.animate().translationX((float) Math.cos(ang) * dist).translationY((float) Math.sin(ang) * dist).alpha(0f).rotation((i - 3) * 20f)
+                    .setDuration(Anim.dur(700)).setStartDelay(i * 25L).withEndAction(() -> holder.removeView(h)).start();
+        }
+    }
+
     private void updateFav() {
         File cf = pl.current();
         Playlists.init(act);
-        if (favIcon != null) favIcon.tint(cf != null && Playlists.isFav(cf.getAbsolutePath()) ? 0xFFFBBF24 : Theme.TEXT2);
+        if (favIcon != null) {
+            boolean fv = cf != null && Playlists.isFav(cf.getAbsolutePath());
+            favIcon.set(fv ? IconView.HEART_FILL : IconView.HEART).tint(fv ? 0xFFFF1133 : Theme.TEXT2);
+        }
     }
     private String mwKey = "";
     private String vwKey = "";
@@ -184,9 +211,9 @@ public final class PlayerUi implements Player.Listener {
         srow.addView(smallSkip(IconView.FORWARD, 10000), new LinearLayout.LayoutParams(Theme.dp(32), Theme.dp(32)));
         FrameLayout favHolder = new FrameLayout(a);
         favHolder.setBackground(Theme.rippleCircle(0));
-        favIcon = new IconView(a, IconView.STAR, Theme.TEXT2);
+        favIcon = new IconView(a, IconView.HEART, Theme.TEXT2);
         favHolder.addView(favIcon, new FrameLayout.LayoutParams(Theme.dp(22), Theme.dp(22), Gravity.CENTER));
-        favHolder.setOnClickListener(v -> { File cf = pl.current(); if (cf != null) { PlaylistView.toggleFav(act, cf); updateFav(); } });
+        favHolder.setOnClickListener(v -> { File cf = pl.current(); if (cf != null) { PlaylistView.toggleFav(act, cf); updateFav(); popHeart(); } });
         LongPress.on(favHolder, 400, () -> { File cf = pl.current(); if (cf != null) PlaylistView.pickAndAdd(act, java.util.Collections.singletonList(cf)); });
         srow.addView(favHolder, new LinearLayout.LayoutParams(Theme.dp(34), Theme.dp(32)));
         compact.addView(srow, new LinearLayout.LayoutParams(-1, -2));
@@ -697,6 +724,11 @@ public final class PlayerUi implements Player.Listener {
         if (st == 0) Viz.detach();
         else Viz.retry(act);
         applyViz();
+        if (st > 0) {
+            vizView.animate().cancel();
+            vizView.setAlpha(0f); vizView.setScaleX(1.18f); vizView.setScaleY(1.18f);
+            vizView.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(Anim.dur(450)).setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
+        }
     }
 
     /** Tek dokunuş: albüm fotoğrafı büyük; büyük ekranda dokununca görselleştirici değişir. */

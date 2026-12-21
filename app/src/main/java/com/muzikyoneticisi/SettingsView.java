@@ -22,6 +22,8 @@ public final class SettingsView extends FrameLayout {
         void close();
     }
 
+    static final java.util.Set<String> OPEN = new java.util.HashSet<>();
+
     private final Activity a;
     private final Host host;
     private final LinearLayout list;
@@ -44,7 +46,7 @@ public final class SettingsView extends FrameLayout {
         FrameLayout back = new FrameLayout(a);
         back.setBackground(Theme.rippleCircle(0));
         back.addView(new IconView(a, IconView.BACK, Theme.TEXT), new FrameLayout.LayoutParams(Theme.dp(24), Theme.dp(24), Gravity.CENTER));
-        back.setOnClickListener(v -> host.close());
+        back.setOnClickListener(v -> { OPEN.clear(); host.close(); });
         bar.addView(back, new LinearLayout.LayoutParams(Theme.dp(48), Theme.dp(48)));
         TextView t = Theme.text(a, "Ayarlar", 20, Theme.TEXT, true);
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-2, -2);
@@ -178,8 +180,13 @@ public final class SettingsView extends FrameLayout {
         tp.topMargin = Theme.dp(12);
         body.addView(d, tp);
         item.addView(body, new LinearLayout.LayoutParams(-1, -2));
+        if (!isSwitch && OPEN.contains(title)) {
+            body.setVisibility(View.VISIBLE);
+            if (chev != null) chev.setRotation(90f);
+        }
         row.setOnClickListener(v -> {
             boolean open = body.getVisibility() != View.VISIBLE;
+            if (open) OPEN.add(title); else OPEN.remove(title);
             body.setVisibility(open ? View.VISIBLE : View.GONE);
             if (chev != null) chev.animate().rotation(open ? 90f : 0f).setDuration(Anim.dur(160)).start();
             if (open) Anim.enter(body, Anim.TOP, Theme.dp(16));
