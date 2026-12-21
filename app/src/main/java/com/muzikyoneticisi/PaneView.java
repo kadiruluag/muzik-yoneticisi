@@ -456,7 +456,8 @@ public class PaneView extends LinearLayout {
         final FrameLayout tile;
         final ImageView img;
         final IconView icon;
-        final TextView title, sub1, sub2, right;
+        final MarqueeText title;
+        final TextView sub1, sub2, right;
         String path = "";
 
         Row(Context c) {
@@ -476,9 +477,10 @@ public class PaneView extends LinearLayout {
             addView(tile, new LayoutParams(Theme.dp(50), Theme.dp(50)));
             LinearLayout col = new LinearLayout(c);
             col.setOrientation(VERTICAL);
-            title = Theme.text(c, "", 15, Theme.TEXT, false);
-            title.setSingleLine(true);
-            title.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+            title = new MarqueeText(c);
+            title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15);
+            title.setTextColor(Theme.TEXT);
+            title.setIncludeFontPadding(false);
             sub1 = Theme.text(c, "", 12, Theme.TEXT2, false);
             sub1.setSingleLine(true);
             sub1.setEllipsize(TextUtils.TruncateAt.END);
@@ -571,6 +573,7 @@ public class PaneView extends LinearLayout {
                     : (playing ? Theme.ripple(Theme.rounded(0x1A22D3EE, 0), 0) : Theme.ripple(Theme.rounded(Color.TRANSPARENT, 0), 0)));
             r.title.setText(e.name);
             r.title.setTextColor(playing ? Theme.ACCENT2 : Theme.TEXT);
+            r.title.setActive(playing || sel);
             r.sub2.setVisibility(GONE);
             r.sub1.setTextColor(Theme.TEXT2);
             r.right.setText("");
