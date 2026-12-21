@@ -45,6 +45,18 @@ public class TagEditorActivity extends Activity {
     private File file;
     private TextView nameView;
 
+    /** Uzantısız dosya adını, ortadaki " - " işareti olmadan panoya kopyalar. */
+    private void copyFileName() {
+        if (file == null) return;
+        String n = file.getName();
+        int d = n.lastIndexOf('.');
+        if (d > 0) n = n.substring(0, d);
+        n = n.replaceFirst("\\s+[-–—]\\s+", " ").trim();
+        android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        cm.setPrimaryClip(android.content.ClipData.newPlainText("dosya adı", n));
+        Utils.toast(this, "Kopyalandı: " + n);
+    }
+
     private void updateNameView() {
         if (nameView == null || file == null) return;
         String n = file.getName();
@@ -100,6 +112,11 @@ public class TagEditorActivity extends Activity {
         titleView.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
         subView = Theme.text(this, "", 12, Theme.TEXT3, false);
         tcol.addView(titleView);
+        TextView copyName = Theme.text(this, "⧉ Dosya adını kopyala", 12, Theme.ACCENT, true);
+        copyName.setPadding(0, Theme.dp(4), Theme.dp(12), Theme.dp(4));
+        copyName.setOnClickListener(v -> copyFileName());
+        tcol.addView(copyName);
+        LongPress.on(titleView, 450, this::copyFileName);
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-2, -2);
         sp.topMargin = Theme.dp(3);
         tcol.addView(subView, sp);
