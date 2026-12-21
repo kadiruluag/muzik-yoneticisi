@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Kendi fotoğrafın arka plandayken yazı ve simgeler fotoğrafa uyar: açık fotoğrafta siyah, koyuda beyaz; okunabilirlik için gerekirse ince örtü (Ayarlar’dan kapatılabilir).\n"
+            "Yeni uygulama simgesi: parlayan plak, renkli ekolayzer halkası ve nota (Android 13’te temalı simge de var).\n"
+          + "Kendi fotoğrafın arka plandayken yazı ve simgeler fotoğrafa uyar: açık fotoğrafta siyah, koyuda beyaz; okunabilirlik için gerekirse ince örtü (Ayarlar’dan kapatılabilir).\n"
           + "Küçük çalar şeridine Karışık çal ve Tekrar düğmeleri eklendi.\n"
           + "Radyo: açılmayan kanallar listeden otomatik silinir; “Çalışmayanları tara ve sil” ile tüm listeyi toplu deneyip ayıklar.\n"
           + "Ayarlar: Karaliste klasörleri (arama / ses kayıtları gibi klasörlerdeki müzikler çalarda görünmez). Çalarda uzun sanatçı adı kayar, durdur düğmesi oynat düğmesinin altında, “Akıt Gelsin” düğmesi.\n"
