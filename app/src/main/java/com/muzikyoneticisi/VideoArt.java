@@ -75,11 +75,40 @@ public final class VideoArt {
         w.setBackgroundColor(Color.BLACK);
         w.setWebChromeClient(new WebChromeClient());
         w.setWebViewClient(new WebViewClient());
-        if (bridge != null) w.addJavascriptInterface(bridge, "A");
+        Bridge br = bridge instanceof Bridge ? (Bridge) bridge : new Bridge();
+        br.web = w;
+        w.setTag(br);
+        w.addJavascriptInterface(br, "A");
         return w;
     }
 
+    /** Gömülü oynatıcı sayfası: sessiz, kontrolsüz, döngülü; ekranı kırparak kaplar (object-fit: cover gibi). */
+    static String embedHtml(String id, int start) {
+        return "<html><head><meta name='viewport' content='width=device-width,initial-scale=1'><style>"
+                + "html,body{margin:0;height:100%;overflow:hidden;background:#000}"
+                + "#p{position:fixed;left:50%;top:50%;width:max(100vw,177.78vh);height:max(56.25vw,100vh);transform:translate(-50%,-50%);border:0;pointer-events:none}"
+                + "</style></head><body><div id='p'></div><script src='https://www.youtube.com/iframe_api'></script><script>"
+                + "var S=" + start + ",pl;"
+                + "function onYouTubeIframeAPIReady(){pl=new YT.Player('p',{width:'100%',height:'100%',videoId:'" + id + "',"
+                + "playerVars:{autoplay:1,mute:1,controls:0,playsinline:1,rel:0,start:S,modestbranding:1,disablekb:1,fs:0,iv_load_policy:3,origin:'https://www.youtube.com'},"
+                + "events:{onReady:function(e){e.target.mute();e.target.seekTo(S,true);e.target.playVideo()},"
+                + "onStateChange:function(e){if(e.data===0){pl.seekTo(S,true);pl.playVideo()}else if(e.data===5||e.data===-1){pl.playVideo()}},"
+                + "onError:function(e){A.err(e.data)}}})}"
+                + "setInterval(function(){try{A.rep(pl.getCurrentTime(),pl.getDuration())}catch(x){}},400);"
+                + "setTimeout(function(){try{if(!pl||pl.getPlayerState()===-1&&pl.getCurrentTime()==0)A.err(-1)}catch(x){A.err(-2)}},9000);"
+                + "window.seek=function(t){try{pl.seekTo(t,true);pl.playVideo()}catch(x){}};"
+                + "</script></body></html>";
+    }
+
+    /** Önce gömülü oynatıcıyla dener (YouTube sayfası görünmez); gömme kapalıysa izleme sayfasına düşüp videoyu ekrana yayar. */
     public static void load(WebView w, String id, int start) {
+        Object t = w.getTag();
+        if (t instanceof Bridge) { Bridge b = (Bridge) t; b.id = id; b.start = start; b.fellBack = false; }
+        w.setWebViewClient(new WebViewClient());
+        w.loadDataWithBaseURL("https://www.youtube.com", embedHtml(id, start), "text/html", "utf-8", null);
+    }
+
+    static void loadWatch(WebView w, String id, int start) {
         w.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView v, String url) {
                 v.evaluateJavascript(script(start), null);
@@ -117,7 +146,16 @@ public final class VideoArt {
 
     public static final class Bridge {
         volatile double cur, dur;
+        WebView web;
+        String id;
+        int start;
+        boolean fellBack;
         @JavascriptInterface public void rep(double c, double d) { cur = c; dur = d; }
+        @JavascriptInterface public void err(int code) {
+            if (fellBack || web == null || id == null) return;
+            fellBack = true;
+            web.post(() -> { try { loadWatch(web, id, start); } catch (Exception ignored) { } });
+        }
     }
 
     public static void pick(Activity a, String query, BiConsumer<String, Integer> done) {

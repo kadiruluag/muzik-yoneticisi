@@ -1036,6 +1036,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         m.item(IconView.MOVE, "Klasöre taşı…", () -> pickAndTransfer(one, true));
         m.item(IconView.EDIT, "Yeniden adlandır", () -> rename(f));
         m.item(IconView.COPY, "Dosya adını kopyala", () -> Utils.copyName(this, f));
+        if (!dir && AudioCut.supports(f)) m.item(IconView.SCISSORS, "Ses kes (MP3 / WAV / M4A)", () -> startActivity(new Intent(this, CutActivity.class).putExtra("path", f.getAbsolutePath())));
         if (Utils.isTaggable(f)) m.item(IconView.TAG, "Etiketi düzenle", () -> openTagEditor(new ArrayList<>(one), 0));
         if (!dir) m.item(IconView.SHARE, "Paylaş", () -> { p.selectOnly(f); shareSelected(); });
         m.item(IconView.INFO, "Bilgi", () -> showProperties(one));

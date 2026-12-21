@@ -67,7 +67,9 @@ public final class PlayerUi implements Player.Listener {
     private final Runnable autoHide = this::collapseSide;
     // albüm videosu
     private FrameLayout coverBox;
-    private android.webkit.WebView vw;
+    private android.webkit.WebView vw, mw;
+    private FrameLayout cBox;
+    private String mwKey = "";
     private String vwKey = "";
     private android.graphics.Bitmap curCover;
     private EqPanel eqPanel;
@@ -101,8 +103,19 @@ public final class PlayerUi implements Player.Listener {
         cCover.setScaleType(ImageView.ScaleType.CENTER_CROP);
         cCover.setBackground(Theme.rounded(Theme.SURFACE3, 10));
         cCover.setClipToOutline(true);
-        cCover.setOnClickListener(v -> showPopup());
-        row.addView(cCover, new LinearLayout.LayoutParams(Theme.dp(42), Theme.dp(42)));
+        cBox = new FrameLayout(a);
+        cBox.addView(cCover, new FrameLayout.LayoutParams(-1, -1));
+        cBox.setClipToOutline(true);
+        cBox.setBackground(Theme.rounded(Theme.SURFACE3, 10));
+        cBox.setOnClickListener(v -> {
+            String[] sv0 = VideoArt.parse(Prefs.get(savedKey(), ""));
+            if (mw != null && mw.getVisibility() == View.VISIBLE && sv0 != null) {
+                int st0 = 0;
+                try { st0 = Integer.parseInt(sv0[1]); } catch (Exception ignore) { }
+                VideoArt.fullscreen(act, sv0[0], st0);
+            } else showPopup();
+        });
+        row.addView(cBox, new LinearLayout.LayoutParams(Theme.dp(42), Theme.dp(42)));
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
         cTitle = new MarqueeText(a);
@@ -598,6 +611,28 @@ public final class PlayerUi implements Player.Listener {
     /** Pop-up açık + video modu açık + bu şarkıda video varsa oynatır; aksi halde durdurur. */
     private void syncVideo() {
         String[] sv = VideoArt.parse(Prefs.get(savedKey(), ""));
+        // mini player: küçük karede sessiz video; dokununca tam ekran
+        boolean wantMini = compact.getVisibility() == View.VISIBLE && videoOn() && sv != null && pl.hasTrack();
+        if (!wantMini) {
+            if (mw != null) { VideoArt.stop(mw); mw.setVisibility(View.GONE); }
+            mwKey = "";
+        } else {
+            if (mw == null) {
+                mw = VideoArt.create(act, null);
+                mw.setClickable(false);
+                mw.setFocusable(false);
+                mw.setOnTouchListener((v, e) -> true);
+                cBox.addView(mw, new FrameLayout.LayoutParams(-1, -1));
+            }
+            mw.setVisibility(View.VISIBLE);
+            String mk = sv[0] + "|" + sv[1];
+            if (!mk.equals(mwKey)) {
+                mwKey = mk;
+                int ms = 0;
+                try { ms = Integer.parseInt(sv[1]); } catch (Exception ignore) { }
+                VideoArt.load(mw, sv[0], ms);
+            }
+        }
         boolean want = popupShown && mode == 0 && videoOn() && sv != null && pl.hasTrack();
         if (!want) {
             if (vw != null) { VideoArt.stop(vw); vw.setVisibility(View.GONE); }
