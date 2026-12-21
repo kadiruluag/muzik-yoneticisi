@@ -204,9 +204,12 @@ public class TagEditorActivity extends Activity {
         fIsrc = field("ISRC", false, null);
         fCopy = field("Telif", false, null);
         fComment = field("Yorum", true, null);
-        fComment.addAction("✨ Yapay zekâ yorumu", () -> AiComment.run(this, fTitle.text().trim(), fArtist.text().trim(),
+        fComment.addAction("✨ Yapay zekâ yorumu", () -> AiComment.openClaude(this, fTitle.text().trim(), fArtist.text().trim(),
+                fAlbum.text().trim(), fGenre.text().trim(), fDate.text().trim(), fLabel.text().trim(), fBpm.text().trim(),
+                file == null ? "" : file.getName()),
+                () -> AiComment.run(this, fTitle.text().trim(), fArtist.text().trim(),
                 fAlbum.text().trim(), fGenre.text().trim(), fDate.text().trim(), fLabel.text().trim(), fBpm.text().trim(), file == null ? "" : file.getName(),
-                c -> { fComment.set(c); dirty = true; }), () -> AiComment.askKey(this));
+                c -> { fComment.set(c); dirty = true; }));
         fLyrics = field("Söz", true, null);
 
         section("Temel bilgiler");
