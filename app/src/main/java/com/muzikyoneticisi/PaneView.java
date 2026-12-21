@@ -103,6 +103,21 @@ public class PaneView extends LinearLayout {
         list.setDividerHeight(0);
         list.setSelector(android.R.color.transparent);
         list.setOverScrollMode(OVER_SCROLL_NEVER);
+        list.setVerticalScrollBarEnabled(true);
+        list.setScrollBarStyle(SCROLLBARS_OUTSIDE_OVERLAY);
+        list.setScrollBarSize(Theme.dp(3));
+        list.setScrollbarFadingEnabled(true);
+        list.setScrollBarDefaultDelayBeforeFade(500);
+        list.setScrollBarFadeDuration(250);
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            android.graphics.drawable.GradientDrawable th = new android.graphics.drawable.GradientDrawable();
+            th.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+            th.setCornerRadius(Theme.dp(2));
+            th.setColor((Theme.ACCENT & 0x00FFFFFF) | 0xAA000000);
+            th.setSize(Theme.dp(3), Theme.dp(48));
+            list.setVerticalScrollbarThumbDrawable(th);
+            list.setVerticalScrollbarTrackDrawable(new android.graphics.drawable.ColorDrawable(0));
+        }
         list.setClipToPadding(false);
         list.setPadding(0, 0, 0, Theme.dp(8));
         list.setAdapter(adapter);

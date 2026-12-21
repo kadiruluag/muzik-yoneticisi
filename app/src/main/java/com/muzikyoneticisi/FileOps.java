@@ -105,6 +105,20 @@ public final class FileOps {
         return c;
     }
 
+    /** Çöp kutusu klasörü (dahili depolamanın kökünde, dosya yöneticisinden erişilebilir). */
+    public static File trashDir() {
+        File d = new File(Storage.primary(), "Çöp Kutusu");
+        if (!d.exists()) d.mkdirs();
+        return d;
+    }
+
+    public static boolean inTrash(File f) {
+        if (f == null) return false;
+        String t = new File(Storage.primary(), "Çöp Kutusu").getAbsolutePath();
+        String p = f.getAbsolutePath();
+        return p.equals(t) || p.startsWith(t + "/");
+    }
+
     public static void delete(File f) throws IOException {
         if (f.isDirectory()) {
             File[] l = f.listFiles();

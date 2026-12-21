@@ -284,11 +284,20 @@ public final class PlayerUi implements Player.Listener {
         LinearLayout.LayoutParams epl = new LinearLayout.LayoutParams(-1, (int) (a.getResources().getDisplayMetrics().heightPixels * 0.40f));
         epl.topMargin = Theme.dp(12);
         card.addView(eqScroll, epl);
-        TextView stop = Theme.text(a, "Durdur ve kapat", 13, Theme.DANGER, true);
-        stop.setGravity(Gravity.CENTER);
-        stop.setPadding(0, Theme.dp(12), 0, Theme.dp(2));
+        FrameLayout stop = new FrameLayout(a);
+        android.graphics.drawable.GradientDrawable sbg = new android.graphics.drawable.GradientDrawable();
+        sbg.setCornerRadius(Theme.dp(22));
+        sbg.setColor((Theme.DANGER & 0x00FFFFFF) | 0x26000000);
+        sbg.setStroke(Theme.dp(1), (Theme.DANGER & 0x00FFFFFF) | 0x66000000);
+        stop.setBackground(new android.graphics.drawable.RippleDrawable(
+                ColorStateList.valueOf((Theme.DANGER & 0x00FFFFFF) | 0x33000000), sbg, null));
+        stop.addView(new IconView(a, IconView.STOP, Theme.DANGER), new FrameLayout.LayoutParams(Theme.dp(20), Theme.dp(20), Gravity.CENTER));
+        stop.setContentDescription("Durdur ve kapat");
         stop.setOnClickListener(v -> { hidePopup(); pl.stop(); });
-        card.addView(stop, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams stp = new LinearLayout.LayoutParams(Theme.dp(96), Theme.dp(42));
+        stp.gravity = Gravity.CENTER_HORIZONTAL;
+        stp.topMargin = Theme.dp(12);
+        card.addView(stop, stp);
         card.addView(pQueue, new LinearLayout.LayoutParams(-1, -2));
 
         swCard.excl = new View[]{seekRow, wrap, eqScroll};

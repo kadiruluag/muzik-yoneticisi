@@ -403,45 +403,78 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             if (Utils.isMp3(f)) anyMp3 = true;
             if (Utils.kindOf(f) == Utils.K_AUDIO) anyAudio = true;
         }
-        addSelAction(IconView.COPY, "Kopyala", () -> setClip(false));
-        addSelAction(IconView.MOVE, "Taşı", () -> setClip(true));
-        if (single) addSelAction(IconView.EDIT, "Yeniden adlandır", () -> rename(sel.get(0)));
-        if (anyMp3) addSelAction(IconView.TAG, "Etiket düzenle", this::tagAction);
+        boolean inTrash = FileOps.inTrash(p.dir());
+        addSelAction(IconView.COPY, "Kopyala", "Kopyala", () -> setClip(false));
+        addSelAction(IconView.MOVE, "Taşı", "Taşı", () -> setClip(true));
+        if (single) addSelAction(IconView.EDIT, "Yeniden adlandır", "Ad", () -> rename(sel.get(0)));
+        // silme düğmesi düzenle düğmesinin hemen yanında
+        if (inTrash) addSelAction(IconView.TRASH, "Kalıcı sil", "Sil", this::deleteSelected);
+        else addSelAction(IconView.TRASH, "Çöp kutusuna at", "Çöpe at", this::trashSelected);
+        if (anyMp3) addSelAction(IconView.TAG, "Etiket düzenle", "Etiket", this::tagAction);
         if (anyAudio) {
-            addSelAction(IconView.PLAY, "Seçili müzikleri çal", () -> {
+            addSelAction(IconView.PLAY, "Seçili müzikleri çal", "Çal", () -> {
                 List<File> q = new ArrayList<>();
                 for (File f : sel) if (Utils.kindOf(f) == Utils.K_AUDIO) q.add(f);
                 Player.get(this).play(q, 0);
                 p.clearSelection();
                 playerUi.showPopup();
             });
-            addSelAction(IconView.WAND, "Toplu yeniden adlandır / klasörle", () -> BatchTools.renameDialog(this, sel, () -> { p.clearSelection(); reloadAll(); }));
+            addSelAction(IconView.WAND, "Toplu yeniden adlandır / klasörle", "Toplu", () -> BatchTools.renameDialog(this, sel, () -> { p.clearSelection(); reloadAll(); }));
         }
-        addSelAction(IconView.SHARE, "Paylaş", this::shareSelected);
-        addSelAction(IconView.ARCHIVE, "ZIP olarak sıkıştır", () -> zip(sel));
+        addSelAction(IconView.SHARE, "Paylaş", "Paylaş", this::shareSelected);
+        addSelAction(IconView.ARCHIVE, "ZIP olarak sıkıştır", "ZIP", () -> zip(sel));
         if (single && sel.get(0).getName().toLowerCase(Locale.ROOT).endsWith(".zip"))
-            addSelAction(IconView.ARCHIVE, "ZIP’i buraya çıkar", () -> unzip(sel.get(0)));
-        if (single && sel.get(0).isDirectory()) addSelAction(IconView.BOOKMARK, "Yer imine ekle", () -> {
+            addSelAction(IconView.ARCHIVE, "ZIP’i buraya çıkar", "Çıkar", () -> unzip(sel.get(0)));
+        if (single && sel.get(0).isDirectory()) addSelAction(IconView.BOOKMARK, "Yer imine ekle", "Yer imi", () -> {
             List<String> l = Prefs.bookmarks();
             if (!l.contains(sel.get(0).getAbsolutePath())) l.add(sel.get(0).getAbsolutePath());
             Prefs.saveBookmarks(l);
             Utils.toast(this, "Yer imine eklendi");
         });
-        addSelAction(IconView.SELECT_ALL, "Tümünü seç", p::selectAll);
-        addSelAction(IconView.SWAP, "Seçimi ters çevir", p::invertSelection);
-        addSelAction(IconView.INFO, "Özellikler", () -> showProperties(sel));
-        addSelAction(IconView.TRASH, "Sil", this::deleteSelected);
+        addSelAction(IconView.SELECT_ALL, "Tümünü seç", "Tümü", p::selectAll);
+        addSelAction(IconView.SWAP, "Seçimi ters çevir", "Ters", p::invertSelection);
+        addSelAction(IconView.INFO, "Özellikler", "Bilgi", () -> showProperties(sel));
+        hintLabels = false;
     }
 
     /** Yalnızca simge; uzun basınca işlevin adı görünür. */
-    private void addSelAction(int icon, String label, Runnable r) {
-        FrameLayout c = new FrameLayout(this);
+    private boolean hintLabels;
+
+    private void addSelAction(int icon, String label, String shortLabel, Runnable r) {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setGravity(Gravity.CENTER_HORIZONTAL);
+        c.setPadding(0, Theme.dp(9), 0, Theme.dp(9));
         c.setBackground(Theme.ripple(Theme.rounded(Color.TRANSPARENT, 14), 14));
-        c.addView(new IconView(this, icon, icon == IconView.TRASH ? Theme.DANGER : Theme.TEXT),
-                new FrameLayout.LayoutParams(Theme.dp(24), Theme.dp(24), Gravity.CENTER));
+        boolean danger = icon == IconView.TRASH;
+        c.addView(new IconView(this, icon, danger ? Theme.DANGER : Theme.TEXT), new LinearLayout.LayoutParams(Theme.dp(24), Theme.dp(24)));
+        if (hintLabels) {
+            // çubuk açılırken 1 sn boyunca işlev adları görünür, sonra yumuşakça kaybolur
+            TextView t = Theme.text(this, shortLabel, 10, danger ? Theme.DANGER : Theme.TEXT2, true);
+            t.setSingleLine(true);
+            t.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-2, -2);
+            tp.topMargin = Theme.dp(3);
+            c.addView(t, tp);
+            final int full = Theme.dp(16);
+            t.postDelayed(() -> {
+                android.animation.ValueAnimator va = android.animation.ValueAnimator.ofFloat(1f, 0f);
+                va.setDuration(220);
+                va.addUpdateListener(an -> {
+                    float f = (float) an.getAnimatedValue();
+                    t.setAlpha(f);
+                    LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) t.getLayoutParams();
+                    lp.height = (int) (full * f);
+                    lp.topMargin = (int) (Theme.dp(3) * f);
+                    t.setLayoutParams(lp);
+                    c.setPadding(0, Theme.dp(9), 0, (int) (Theme.dp(9) * f + Theme.dp(9) * (1 - f)));
+                });
+                va.start();
+            }, 1000);
+        }
         c.setOnClickListener(v -> r.run());
         hint(c, label);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Theme.dp(46), 1f);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
         c.setMinimumWidth(Theme.dp(50));
         selRow.addView(c, lp);
     }
@@ -578,6 +611,10 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             });
         }
         drawerHeader("Araçlar");
+        File[] binItems = FileOps.trashDir().listFiles();
+        int binCount = binItems == null ? 0 : binItems.length;
+        drawerItem(IconView.TRASH, "Çöp kutusu" + (binCount > 0 ? "  (" + binCount + ")" : ""), () -> active().open(FileOps.trashDir()), null);
+        drawerItem(IconView.CLOSE, "Çöp kutusunu boşalt", this::emptyTrash, null);
         drawerItem(IconView.COPY, "Kopya müzikleri bul", () -> findDuplicates(), null);
         drawerItem(IconView.EYE, (Prefs.flag("light", false) ? "✓ " : "") + "Beyaz tema", () -> {
             Prefs.putFlag("light", !Prefs.flag("light", false));
@@ -693,6 +730,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             title.setText(p.selectedCount() + " seçili");
             subtitle.setText("Eylem seç ya da ✕ ile bırak");
             navIcon.set(IconView.CLOSE);
+            if (selBar.getVisibility() != View.VISIBLE) hintLabels = true;
             rebuildSelectionBar();
             selBar.setVisibility(View.VISIBLE);
         } else {
@@ -862,6 +900,49 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
                 if (cut) FileOps.move(f, dst, prog); else FileOps.copy(f, dst, prog);
             }
         }, this::reloadAll);
+    }
+
+    /** Onay sormadan çöp kutusu klasörüne taşır. */
+    private void trashSelected() {
+        final List<File> sel = active().selectedFiles();
+        if (sel.isEmpty()) return;
+        active().clearSelection();
+        final File bin = FileOps.trashDir();
+        FileOps.run(this, "Çöp kutusuna atılıyor", prog -> {
+            prog.total(sel.size());
+            for (File f : sel) {
+                if (prog.cancelled()) break;
+                prog.text(f.getName());
+                FileOps.move(f, bin, prog);
+                Thumbs.get().invalidate(f);
+                prog.add(1);
+            }
+        }, () -> {
+            Utils.toast(this, sel.size() + " öğe çöp kutusuna atıldı");
+            reloadAll();
+            rebuildDrawer();
+        });
+    }
+
+    /** Çöp kutusundaki her şeyi onaysız kalıcı siler. */
+    private void emptyTrash() {
+        File bin = FileOps.trashDir();
+        final File[] items = bin.listFiles();
+        if (items == null || items.length == 0) { Utils.toast(this, "Çöp kutusu zaten boş"); return; }
+        FileOps.run(this, "Çöp kutusu boşaltılıyor", prog -> {
+            prog.total(items.length);
+            for (File f : items) {
+                if (prog.cancelled()) break;
+                prog.text(f.getName());
+                FileOps.delete(f);
+                prog.touch(f);
+                prog.add(1);
+            }
+        }, () -> {
+            Utils.toast(this, "Çöp kutusu boşaltıldı");
+            reloadAll();
+            rebuildDrawer();
+        });
     }
 
     private void deleteSelected() {
