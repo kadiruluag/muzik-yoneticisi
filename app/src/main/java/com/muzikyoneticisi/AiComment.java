@@ -34,11 +34,19 @@ public final class AiComment {
             android.content.ClipboardManager cm = (android.content.ClipboardManager) a.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
             cm.setPrimaryClip(android.content.ClipData.newPlainText("dosya adı", n));
         } catch (Exception ignored) { }
+        android.content.Intent in = new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(CHAT_URL));
+        in.setPackage("com.anthropic.claude");   // önce Claude uygulaması
         try {
-            a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(CHAT_URL)));
+            a.startActivity(in);
             Utils.toast(a, "Kopyalandı: " + n + " · sohbete yapıştır");
         } catch (Exception e) {
-            Utils.toast(a, "Sohbet açılamadı · ad panoya kopyalandı");
+            try {
+                in.setPackage(null);   // uygulama yoksa tarayıcı
+                a.startActivity(in);
+                Utils.toast(a, "Claude uygulaması bulunamadı, tarayıcıda açıldı · ad kopyalandı");
+            } catch (Exception e2) {
+                Utils.toast(a, "Sohbet açılamadı · ad panoya kopyalandı");
+            }
         }
     }
 
