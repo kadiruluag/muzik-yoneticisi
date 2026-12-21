@@ -65,6 +65,8 @@ public final class PlayerUi implements Player.Listener {
     private android.webkit.WebView vw;
     private String vwKey = "";
     private android.graphics.Bitmap curCover;
+    private EqPanel eqPanel;
+    private android.widget.ScrollView eqScroll;
     private String loadedPath = "";
     private String curTitle = "", curArtist = "";
 
@@ -259,18 +261,29 @@ public final class PlayerUi implements Player.Listener {
         repeatChip.setOnClickListener(v -> pl.cycleRepeat());
         TextView tags = chip("Etiket");
         tags.setOnClickListener(v -> { File f = pl.current(); if (f != null) { hidePopup(); host.editTags(f); } });
+        TextView eqChip = chip("EQ");
+        eqChip.setOnClickListener(v -> toggleEq());
         TextView where = chip("Klasörü aç");
         where.setOnClickListener(v -> { File f = pl.current(); if (f != null) { hidePopup(); host.locate(f); } });
         pQueue = Theme.text(a, "", 12, Theme.TEXT3, false);
         pQueue.setGravity(Gravity.END);
         sec.addView(shuffleChip, lpm(-2, -2, 0));
         sec.addView(repeatChip, lpm(-2, -2, 6));
+        sec.addView(eqChip, lpm(-2, -2, 6));
         sec.addView(tags, lpm(-2, -2, 6));
         sec.addView(where, lpm(-2, -2, 6));
         LinearLayout.LayoutParams sp2 = new LinearLayout.LayoutParams(-1, -2);
         sp2.topMargin = Theme.dp(12);
         HorizontalWrap wrap = new HorizontalWrap(a, sec);
         card.addView(wrap, sp2);
+        eqPanel = new EqPanel(a);
+        eqScroll = new android.widget.ScrollView(a);
+        eqScroll.setVerticalScrollBarEnabled(false);
+        eqScroll.addView(eqPanel);
+        eqScroll.setVisibility(View.GONE);
+        LinearLayout.LayoutParams epl = new LinearLayout.LayoutParams(-1, (int) (a.getResources().getDisplayMetrics().heightPixels * 0.40f));
+        epl.topMargin = Theme.dp(12);
+        card.addView(eqScroll, epl);
         TextView stop = Theme.text(a, "Durdur ve kapat", 13, Theme.DANGER, true);
         stop.setGravity(Gravity.CENTER);
         stop.setPadding(0, Theme.dp(12), 0, Theme.dp(2));
@@ -278,7 +291,7 @@ public final class PlayerUi implements Player.Listener {
         card.addView(stop, new LinearLayout.LayoutParams(-1, -2));
         card.addView(pQueue, new LinearLayout.LayoutParams(-1, -2));
 
-        swCard.excl = new View[]{seekRow, wrap};
+        swCard.excl = new View[]{seekRow, wrap, eqScroll};
         h.post(this::applyPlayerTheme);
         swCard.cbUp = dy -> {
             if (dy < -Theme.dp(60)) collapseToStrip();
@@ -503,6 +516,18 @@ public final class PlayerUi implements Player.Listener {
         lp.setMargins(m, floating ? Theme.dp(34) : 0, m, 0);
         card.setLayoutParams(lp);
         card.setElevation(floating ? Theme.dp(12) : 0);
+    }
+
+    /** EQ düğmesi: panel çaların içinde açılır / kapanır. */
+    private void toggleEq() {
+        if (eqScroll.getVisibility() == View.VISIBLE) {
+            eqScroll.animate().alpha(0f).setDuration(120).withEndAction(() -> eqScroll.setVisibility(View.GONE)).start();
+        } else {
+            eqPanel.rebuild();
+            eqScroll.setAlpha(0f);
+            eqScroll.setVisibility(View.VISIBLE);
+            eqScroll.animate().alpha(1f).setDuration(160).start();
+        }
     }
 
     private String savedKey() {
