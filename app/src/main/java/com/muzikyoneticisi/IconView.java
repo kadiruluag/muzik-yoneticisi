@@ -15,7 +15,7 @@ public class IconView extends View {
             FOLDER_PLUS = 27, REFRESH = 28, INFO = 29, DOWNLOAD = 30, PHONE = 31, SDCARD = 32, SWAP = 33,
             SELECT_ALL = 34, UP = 35, CHEVRON = 36, PLUS = 37, CLOCK = 38, BOOKMARK = 39, REWIND = 40, FORWARD = 41,
             PASTE = 42, APK = 43, TEXTFILE = 44, WAND = 45, SKIP_BACK = 46, SKIP_FWD = 47, EYE = 48, STOP = 49,
-            VOLUME = 50, LIST = 51;
+            VOLUME = 50, LIST = 51, SHUFFLE = 52, REPEAT = 53, EQ = 54;
 
     private int kind;
     private int color = Theme.TEXT;
@@ -294,6 +294,24 @@ public class IconView extends View {
             case VOLUME:
                 poly(c, p, path, true, 4, 9.5f, 8, 9.5f, 13, 5, 13, 19, 8, 14.5f, 4, 14.5f);
                 rf.set(13, 8, 20, 16); c.drawArc(rf, -50, 100, false, p);
+                break;
+            case SHUFFLE:
+                line(c, p, 4, 7, 9, 7); line(c, p, 9, 7, 15, 17); line(c, p, 15, 17, 19, 17);
+                line(c, p, 4, 17, 9, 17); line(c, p, 9, 17, 15, 7); line(c, p, 15, 7, 19, 7);
+                poly(c, p, path, false, 17, 4.5f, 20, 7, 17, 9.5f);
+                poly(c, p, path, false, 17, 14.5f, 20, 17, 17, 19.5f);
+                break;
+            case REPEAT:
+                poly(c, p, path, false, 5, 11, 5, 8.5f, 7.5f, 6, 19, 6);
+                poly(c, p, path, false, 16, 3.5f, 19, 6, 16, 8.5f);
+                poly(c, p, path, false, 19, 13, 19, 15.5f, 16.5f, 18, 5, 18);
+                poly(c, p, path, false, 8, 15.5f, 5, 18, 8, 20.5f);
+                break;
+            case EQ:
+                line(c, p, 6, 4, 6, 20); line(c, p, 12, 4, 12, 20); line(c, p, 18, 4, 18, 20);
+                p.setStyle(Paint.Style.FILL);
+                c.drawCircle(6, 14, 2.4f, p); c.drawCircle(12, 8, 2.4f, p); c.drawCircle(18, 15, 2.4f, p);
+                p.setStyle(Paint.Style.STROKE);
                 break;
             default:
                 break;

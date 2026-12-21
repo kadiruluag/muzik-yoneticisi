@@ -48,7 +48,8 @@ public final class PlayerUi implements Player.Listener {
     private final TextView pTitle, pArtist, pInfo, pPos, pDur, pQueue;
     private final SeekBar seek;
     private final IconView pPlay;
-    private final TextView shuffleChip, repeatChip;
+    private final FrameLayout shuffleChip, repeatChip;
+    private TextView repeatBadge;
     private boolean dragging;
     private boolean popupShown;
     // dik (yan) çalar
@@ -259,26 +260,22 @@ public final class PlayerUi implements Player.Listener {
         // ikincil satır
         LinearLayout sec = new LinearLayout(a);
         sec.setGravity(Gravity.CENTER_VERTICAL);
-        shuffleChip = chip("Karışık");
-        shuffleChip.setOnClickListener(v -> pl.toggleShuffle());
-        repeatChip = chip("Tekrar: kapalı");
-        repeatChip.setOnClickListener(v -> pl.cycleRepeat());
-        TextView tags = chip("Etiket");
-        tags.setOnClickListener(v -> { File f = pl.current(); if (f != null) { hidePopup(); host.editTags(f); } });
-        TextView eqChip = chip("EQ");
-        eqChip.setOnClickListener(v -> toggleEq());
-        TextView where = chip("Klasörü aç");
-        where.setOnClickListener(v -> { File f = pl.current(); if (f != null) { hidePopup(); host.locate(f); } });
+        shuffleChip = iconChip(IconView.SHUFFLE, "Karışık çal", () -> pl.toggleShuffle());
+        repeatChip = iconChip(IconView.REPEAT, "Tekrar", () -> pl.cycleRepeat());
+        repeatBadge = Theme.text(a, "1", 8, Theme.ACCENT, true);
+        repeatBadge.setVisibility(View.GONE);
+        repeatChip.addView(repeatBadge, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+        FrameLayout eqChip = iconChip(IconView.EQ, "Ekolayzır", () -> toggleEq());
+        FrameLayout tags = iconChip(IconView.TAG, "Etiketi düzenle", () -> { File f = pl.current(); if (f != null) { hidePopup(); host.editTags(f); } });
+        FrameLayout where = iconChip(IconView.FOLDER, "Klasörü aç", () -> { File f = pl.current(); if (f != null) { hidePopup(); host.locate(f); } });
         pQueue = Theme.text(a, "", 12, Theme.TEXT3, false);
         pQueue.setGravity(Gravity.END);
-        sec.addView(shuffleChip, lpm(-2, -2, 0));
-        sec.addView(repeatChip, lpm(-2, -2, 6));
-        sec.addView(eqChip, lpm(-2, -2, 6));
-        sec.addView(tags, lpm(-2, -2, 6));
-        sec.addView(where, lpm(-2, -2, 6));
+        sec.setGravity(Gravity.CENTER);
+        for (View v : new View[]{shuffleChip, repeatChip, eqChip, tags, where})
+            sec.addView(v, new LinearLayout.LayoutParams(0, Theme.dp(46), 1f));
         LinearLayout.LayoutParams sp2 = new LinearLayout.LayoutParams(-1, -2);
         sp2.topMargin = Theme.dp(12);
-        HorizontalWrap wrap = new HorizontalWrap(a, sec);
+        View wrap = sec;
         card.addView(wrap, sp2);
         eqPanel = new EqPanel(a);
         eqScroll = new android.widget.ScrollView(a);
@@ -813,6 +810,29 @@ public final class PlayerUi implements Player.Listener {
         return f;
     }
 
+    /** Yalnızca simge; uzun basınca işlevin adı görünür. */
+    private FrameLayout iconChip(int icon, String label, Runnable r) {
+        FrameLayout f = new FrameLayout(act);
+        f.setBackground(Theme.rippleCircle(0));
+        f.addView(new IconView(act, icon, Theme.TEXT2), new FrameLayout.LayoutParams(Theme.dp(22), Theme.dp(22), Gravity.CENTER));
+        f.setContentDescription(label);
+        f.setOnClickListener(v -> r.run());
+        f.setOnLongClickListener(v -> {
+            v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+            CharSequence d = v.getContentDescription();
+            android.widget.Toast t = android.widget.Toast.makeText(act, d, android.widget.Toast.LENGTH_SHORT);
+            t.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, Theme.dp(120));
+            t.show();
+            return true;
+        });
+        return f;
+    }
+
+    private void setChipOn(FrameLayout f, boolean on) {
+        ((IconView) f.getChildAt(0)).tint(on ? Theme.ACCENT : Theme.TEXT2);
+        f.setBackground(on ? Theme.rippleRound(Theme.ACCENT & 0x00FFFFFF | 0x26000000, 22) : Theme.rippleCircle(0));
+    }
+
     private TextView chip(String s) {
         TextView t = Theme.text(act, s, 12, Theme.TEXT2, true);
         t.setPadding(Theme.dp(13), Theme.dp(8), Theme.dp(13), Theme.dp(8));
@@ -879,12 +899,10 @@ public final class PlayerUi implements Player.Listener {
         cPlay.set(playing ? IconView.PAUSE : IconView.PLAY);
         pPlay.set(playing ? IconView.PAUSE : IconView.PLAY);
         sPlay.set(playing ? IconView.PAUSE : IconView.PLAY);
-        shuffleChip.setTextColor(pl.shuffle() ? Color.WHITE : Theme.TEXT2);
-        shuffleChip.setBackground(pl.shuffle() ? Theme.rippleRound(Theme.ACCENT, 16) : Theme.rippleRound(Theme.SURFACE3, 16));
-        String[] rep = {"Tekrar: kapalı", "Tekrar: liste", "Tekrar: tek şarkı"};
-        repeatChip.setText(rep[pl.repeat()]);
-        repeatChip.setTextColor(pl.repeat() != 0 ? Color.WHITE : Theme.TEXT2);
-        repeatChip.setBackground(pl.repeat() != 0 ? Theme.rippleRound(Theme.ACCENT, 16) : Theme.rippleRound(Theme.SURFACE3, 16));
+        setChipOn(shuffleChip, pl.shuffle());
+        setChipOn(repeatChip, pl.repeat() != 0);
+        repeatBadge.setVisibility(pl.repeat() == 2 ? View.VISIBLE : View.GONE);
+        repeatChip.setContentDescription(new String[]{"Tekrar: kapalı", "Tekrar: liste", "Tekrar: tek şarkı"}[pl.repeat()]);
         pQueue.setText((pl.index() + 1) + " / " + pl.queue().size() + (pl.error() != null ? "   ·   " + pl.error() : ""));
         pQueue.setGravity(Gravity.CENTER);
         pQueue.setPadding(0, Theme.dp(6), 0, 0);
