@@ -100,6 +100,8 @@ public final class SettingsView extends FrameLayout {
         toggle(DemoView.MUSIC_ONLY, "Radyo albüm resimlerini internetten çek", "radio_art", true,
                 "Canlı Radyo'da çalan şarkının adı yayından okunur ve albüm resmi internetten bulunup çalar ekranında ve bildirimde gösterilir. Kapalıyken kanalın kendi simgesi görünür.", null);
         blacklistCard();
+        toggle(DemoView.VIZ, "Şablonlar ekran kartıyla çizilsin (GPU)", "tpl_gpu", true,
+                "Açıkken Avee şablonları OpenGL ile ekran kartında çizilir; çok daha akıcıdır. Bir sorun olursa kendiliğinden eski (işlemci) çiziciye döner. Değişiklik şablonu yeniden seçince geçerli olur.", null);
         templateCard();
         animCard();
         startGroup("Ses kesme");

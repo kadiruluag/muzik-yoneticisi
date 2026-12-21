@@ -67,6 +67,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         Prefs.init(this);
+        Templates.seedBuiltin(this);
         I18n.init(this);
         Playlists.init(this);
         if (I18n.active() && !I18n.hasPack(I18n.lang())) I18n.downloadPack(I18n.lang(), (d, t) -> { }, () -> { });

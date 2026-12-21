@@ -38,14 +38,14 @@ public final class AveeScene {
         public float[] spec = new float[128]; // 0..1, 128 örnek
     }
 
-    private static final class Src { Bitmap bmp; Bitmap[] frames; int dur = 1000; int w, h; }
+    static final class Src { Bitmap bmp; Bitmap[] frames; int dur = 1000; int w, h; }
 
-    private static final class Meas {
+    static final class Meas {
         String what = "Nothing"; float a, b;
         boolean on() { return !what.equals("Nothing"); }
     }
 
-    private static final class El {
+    static final class El {
         String type = "";
         boolean visible = true;
         String blend = "PreMulAlpha";
@@ -74,25 +74,28 @@ public final class AveeScene {
         float[][] part; // x,y,vx,vy,age,life,size,rand
     }
 
-    private final List<List<El>> comps = new ArrayList<>();
+    boolean gpuMode;
+    final List<List<El>> comps = new ArrayList<>();
     private final Map<String, Src> res = new HashMap<>();
     private final File dir;
     public final int W, H;
-    private final Bitmap[] buf;
-    private final int[] done;
-    private final boolean[] busy;
-    private int frameId = 1;
-    private float lastT = -1f;
-    private float dt = 0.04f;
-    private Frame fr;
-    private final Random rnd = new Random(7);
-    private Bitmap soft;
+    final Bitmap[] buf;
+    final int[] done;
+    final boolean[] busy;
+    int frameId = 1;
+    float lastT = -1f;
+    float dt = 0.04f;
+    Frame fr;
+    final Random rnd = new Random(7);
+    Bitmap soft;
 
     private static final PorterDuffXfermode ADD = new PorterDuffXfermode(PorterDuff.Mode.ADD);
     private static final PorterDuffXfermode SCREEN = new PorterDuffXfermode(PorterDuff.Mode.SCREEN);
     private static final PorterDuffXfermode OVER = new PorterDuffXfermode(PorterDuff.Mode.SRC_OVER);
 
-    public AveeScene(File dir, int w, int h) throws Exception {
+    public AveeScene(File dir, int w, int h) throws Exception { this(dir, w, h, false); }
+
+    public AveeScene(File dir, int w, int h, boolean gpu) throws Exception {
         this.dir = dir;
         this.W = w; this.H = h;
         JSONObject root = new JSONObject(readText(new File(dir, "scene.json")));
@@ -106,10 +109,11 @@ public final class AveeScene {
             comps.add(list);
         }
         if (comps.isEmpty()) throw new Exception("boş şablon");
-        buf = new Bitmap[comps.size() + 2];
+        buf = new Bitmap[gpu ? 0 : comps.size() + 2];
         done = new int[comps.size()];
         busy = new boolean[comps.size()];
         for (int i = 0; i < buf.length; i++) buf[i] = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        this.gpuMode = gpu;
         soft = makeSoft();
     }
 
@@ -186,7 +190,7 @@ public final class AveeScene {
         return m;
     }
 
-    private static int compIndex(String s) {
+    static int compIndex(String s) {
         if (s != null && s.startsWith("composition:")) { try { return Integer.parseInt(s.substring(12)); } catch (Exception ignored) { } }
         return -1;
     }
@@ -270,7 +274,7 @@ public final class AveeScene {
         return null;
     }
 
-    private Src src(String ref) {
+    Src src(String ref) {
         if (ref == null || ref.isEmpty()) return null;
         if (res.containsKey(ref)) return res.get(ref);
         Src s = null;
@@ -334,6 +338,41 @@ public final class AveeScene {
         return comp(0);
     }
 
+    /** GPU çizici için: yeni kare başlatır. */
+    void begin(Frame f) {
+        fr = f;
+        dt = lastT < 0 ? 0.04f : Math.max(0f, Math.min(0.2f, f.t - lastT));
+        lastT = f.t;
+        frameId++;
+    }
+
+    /** Öğenin o anki konumu / ölçeği / dönüşü: {cx, cy, sx, sy, rot}. */
+    float[] xform(El e) {
+        float[] sh = shake(e);
+        float rot = e.rot;
+        float sx = e.sx, sy = e.sy;
+        if (e.mRot.on()) {
+            if (e.mRot.what.equals("Beat")) rot += e.mRot.a * fr.beat * 30f;
+            else if (e.mRot.what.equals("TotalTimeAndBeat")) rot += (fr.t + fr.beat * 0.5f) * e.mRot.a * 360f;
+            else if (e.mRot.what.contains("Shake")) rot += shakeAmt(e.mRot) * 25f;
+            else rot += mv(e.mRot) * e.mRot.a * 360f;
+        }
+        if (e.mScale.on() && e.mScale.what.contains("Shake")) { float z = 1f + shakeAmt(e.mScale) * 0.5f; sx *= z; sy *= z; }
+        else if (e.mScale.on() && e.mScale.what.equals("Beat")) { sx *= 1f + e.mScale.a * fr.beat * 3f; sy *= 1f + e.mScale.b * fr.beat * 3f; }
+        return new float[]{(e.px + sh[0]) * W, (e.py + sh[1]) * H, sx, sy, rot};
+    }
+
+    /** Renk çarpanı ve saydamlık: {r, g, b, a, doygunluk}. */
+    float[] tint(El e, int color, float alphaMul) {
+        int col = color;
+        if (e.mColor.on()) {
+            float t = Math.max(0f, Math.min(1f, mv(e.mColor) * Math.max(0.2f, e.mColor.a)));
+            col = lerpC(e.color, e.colorTo, t);
+        }
+        return new float[]{Color.red(col) / 255f, Color.green(col) / 255f, Color.blue(col) / 255f,
+                Color.alpha(col) / 255f * e.opacity * alphaMul, e.sat};
+    }
+
     private Bitmap comp(int i) {
         if (i < 0 || i >= comps.size()) return null;
         if (done[i] == frameId) return buf[i];
@@ -351,7 +390,7 @@ public final class AveeScene {
         return b;
     }
 
-    private float mv(Meas m) {
+    float mv(Meas m) {
         switch (m.what) {
             case "Beat": return fr.beat;
             case "TotalTime": return fr.t;
@@ -360,18 +399,18 @@ public final class AveeScene {
         }
     }
 
-    private float noise(float x, float seed) {
+    float noise(float x, float seed) {
         return (float) (Math.sin(x * 1.7 + seed) * 0.6 + Math.sin(x * 3.1 + seed * 2.3) * 0.4);
     }
 
-    private float shakeAmt(Meas m) {
+    float shakeAmt(Meas m) {
         float k = m.what.startsWith("Constant") ? 1f : fr.beat;
         float amt = m.a * (m.what.contains("Less") ? 0.5f : 1f);
         if (m.what.contains("Random")) return (rnd.nextFloat() - .5f) * 2f * amt * k;
         return noise(fr.t * Math.max(0.2f, m.b) * 9f, 3f) * amt * k;
     }
 
-    private float[] shake(El e) {
+    float[] shake(El e) {
         Meas m = e.mPos;
         if (!m.on()) return new float[]{0f, 0f};
         float amt = m.a, k = fr.beat;
@@ -416,7 +455,7 @@ public final class AveeScene {
         }
     }
 
-    private static int lerpC(int a, int b, float t) {
+    static int lerpC(int a, int b, float t) {
         return Color.argb((int) (Color.alpha(a) + (Color.alpha(b) - Color.alpha(a)) * t), (int) (Color.red(a) + (Color.red(b) - Color.red(a)) * t),
                 (int) (Color.green(a) + (Color.green(b) - Color.green(a)) * t), (int) (Color.blue(a) + (Color.blue(b) - Color.blue(a)) * t));
     }
@@ -639,7 +678,7 @@ public final class AveeScene {
         }
     }
 
-    private void spawn(El e, float[] q, boolean init) {
+    void spawn(El e, float[] q, boolean init) {
         float k = W / 1920f;
         q[0] = rnd.nextFloat() * W; q[1] = rnd.nextFloat() * H;
         float ang = rnd.nextFloat() * 6.2832f;

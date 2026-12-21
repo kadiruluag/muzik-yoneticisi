@@ -39,6 +39,22 @@ public final class Templates {
 
     public static void select(String name) { Prefs.put("tpl", name == null ? "" : name); }
 
+    /** Uygulamayla gelen hazır şablonları ilk açılışta kurar. */
+    public static void seedBuiltin(final Context c) {
+        if (Prefs.flag("tpl_seeded2", false)) return;
+        Prefs.putFlag("tpl_seeded2", true);
+        new Thread(() -> {
+            try {
+                String[] fs = c.getAssets().list("templates");
+                if (fs == null) return;
+                for (String f : fs) {
+                    if (new File(root(c), cleanName(f)).exists()) continue;
+                    try (InputStream in = c.getAssets().open("templates/" + f)) { importStream(c, in, f); } catch (Throwable ignored) { }
+                }
+            } catch (Throwable ignored) { }
+        }, "tpl-seed").start();
+    }
+
     public static File dir(Context c, String name) { return new File(root(c), name); }
 
     public static boolean looksLikeTemplate(File f) {
