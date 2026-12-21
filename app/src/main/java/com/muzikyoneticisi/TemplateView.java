@@ -40,7 +40,6 @@ public final class TemplateView extends View {
     public TemplateView(Context c, boolean fit) {
         super(c);
         this.fit = fit;
-        setLayerType(LAYER_TYPE_SOFTWARE, null);
     }
 
     private static synchronized Handler worker() {
@@ -74,12 +73,19 @@ public final class TemplateView extends View {
     }
 
     @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); running = true; kick(); }
-    @Override protected void onDetachedFromWindow() { running = false; ui.removeCallbacksAndMessages(null); super.onDetachedFromWindow(); }
+    @Override protected void onDetachedFromWindow() { running = false; ui.removeCallbacksAndMessages(null); android.view.Choreographer.getInstance().removeFrameCallback(vs); posted = false; super.onDetachedFromWindow(); }
     @Override protected void onVisibilityChanged(View v, int vis) { super.onVisibilityChanged(v, vis); if (vis == VISIBLE) kick(); }
 
+    private boolean posted;
+    private final android.view.Choreographer.FrameCallback vs = new android.view.Choreographer.FrameCallback() {
+        @Override public void doFrame(long ns) { posted = false; tick.run(); }
+    };
+
     private void kick() {
-        ui.removeCallbacks(tick);
-        if (running && scene != null && isShown()) ui.post(tick);
+        if (running && scene != null && isShown() && !posted) {
+            posted = true;
+            android.view.Choreographer.getInstance().postFrameCallback(vs);
+        }
     }
 
     private final Runnable tick = new Runnable() {
@@ -110,7 +116,7 @@ public final class TemplateView extends View {
                 });
             }
             lastTick = now;
-            ui.postDelayed(this, 33);
+            kick();
         }
     };
 

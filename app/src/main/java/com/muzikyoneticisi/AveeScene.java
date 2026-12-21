@@ -392,10 +392,17 @@ public final class AveeScene {
         int key = col * 31 + Math.round(e.sat * 100) * 7 + Math.round(e.opacity * alphaMul * 100) + e.blend.hashCode();
         if (e.pc != null && e.pcKey == key) return e.pc;
         Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
-        ColorMatrix cm = new ColorMatrix();
-        cm.setSaturation(e.sat);
-        cm.postConcat(new ColorMatrix(new float[]{r, 0, 0, 0, 0, 0, g, 0, 0, 0, 0, 0, b, 0, 0, 0, 0, 0, a, 0}));
-        p.setColorFilter(new ColorMatrixColorFilter(cm));
+        if (Math.abs(e.sat - 1f) < 0.01f) {
+            // doyma değişmiyorsa ucuz yol: renk çarpanı (varsa) + paint alfası
+            boolean white = r > 0.99f && g > 0.99f && b > 0.99f;
+            if (!white) p.setColorFilter(new android.graphics.LightingColorFilter(Color.rgb(Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)), 0));
+            p.setAlpha(Math.max(0, Math.min(255, Math.round(a * 255))));
+        } else {
+            ColorMatrix cm = new ColorMatrix();
+            cm.setSaturation(e.sat);
+            cm.postConcat(new ColorMatrix(new float[]{r, 0, 0, 0, 0, 0, g, 0, 0, 0, 0, 0, b, 0, 0, 0, 0, 0, a, 0}));
+            p.setColorFilter(new ColorMatrixColorFilter(cm));
+        }
         p.setXfermode(xfer(e.blend));
         e.pc = p; e.pcKey = key;
         return p;
@@ -587,6 +594,9 @@ public final class AveeScene {
         c.drawBitmap(e.acc, ox, oy, paint(e, e.color, 1f));
     }
 
+    private final android.graphics.ColorFilter[] SPLIT_F = new android.graphics.ColorFilter[3];
+    private final int[] SPLIT_C = new int[3];
+
     private void drawSplit(Canvas c, El e) {
         Bitmap t = comp(e.target);
         if (t == null) return;
@@ -598,7 +608,8 @@ public final class AveeScene {
         for (int i = 0; i < 3; i++) {
             Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
             int col = e.splitCol[i];
-            p.setColorFilter(new ColorMatrixColorFilter(new float[]{Color.red(col) / 255f, 0, 0, 0, 0, 0, Color.green(col) / 255f, 0, 0, 0, 0, 0, Color.blue(col) / 255f, 0, 0, 0, 0, 0, 1f, 0}));
+            p.setColorFilter(SPLIT_F[i] != null && SPLIT_C[i] == col ? SPLIT_F[i] : (SPLIT_F[i] = new android.graphics.LightingColorFilter(col | 0xFF000000, 0)));
+            SPLIT_C[i] = col;
             p.setXfermode(ADD);
             tc.drawBitmap(t, (i - 1) * off, 0, p);
         }
