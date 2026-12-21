@@ -157,6 +157,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
 
     @Override
     protected void onDestroy() {
+        if (isChangingConfigurations()) keepSettings();
         super.onDestroy();
         if (playerUi != null) playerUi.destroy();
     }
@@ -198,6 +199,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         panes[1].open(d1, false);
         pager.setPage(Prefs.geti("page", 0), false);
         askNotifPermission();   // izinler yalnızca girişte istenir
+        if (reopenSettings) { reopenSettings = false; openSettings(); settingsView.restoreScroll(settingsScroll); }
         updateTabs();
         updateBars();
     }
@@ -662,12 +664,21 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     }
 
     private SettingsView settingsView;
+    private static boolean reopenSettings;
+    private static int settingsScroll;
+
+    /** Tema/dil değişince etkinlik yeniden kurulur; Ayarlar açık kalsın, kaydırma yeri korunsun. */
+    private void keepSettings() {
+        reopenSettings = settingsView != null;
+        settingsScroll = settingsView != null ? settingsView.scrollPos() : 0;
+    }
+
 
     private void openSettings() {
         if (settingsView != null) return;
         settingsView = new SettingsView(this, new SettingsView.Host() {
             @Override public void reload() { reloadAll(); }
-            @Override public void recreateUi() { recreate(); }
+            @Override public void recreateUi() { keepSettings(); recreate(); }
             @Override public void applyViz() { if (playerUi != null) playerUi.applyViz(); }
             @Override public void close() { closeSettings(); }
         });

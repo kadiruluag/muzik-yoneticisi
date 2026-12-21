@@ -21,6 +21,10 @@ public final class SettingsView extends FrameLayout {
     private final Activity a;
     private final Host host;
     private final LinearLayout list;
+    private ScrollView sv;
+
+    int scrollPos() { return sv.getScrollY(); }
+    void restoreScroll(int y) { sv.post(() -> sv.scrollTo(0, y)); }
 
     public SettingsView(Activity a, Host host) {
         super(a);
@@ -43,7 +47,7 @@ public final class SettingsView extends FrameLayout {
         tp.leftMargin = Theme.dp(6);
         bar.addView(t, tp);
         col.addView(bar, new LinearLayout.LayoutParams(-1, -2));
-        ScrollView sv = new ScrollView(a);
+        sv = new ScrollView(a);
         sv.setOverScrollMode(View.OVER_SCROLL_NEVER);
         list = new LinearLayout(a);
         list.setOrientation(LinearLayout.VERTICAL);
