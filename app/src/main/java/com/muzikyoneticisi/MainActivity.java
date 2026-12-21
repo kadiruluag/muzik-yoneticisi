@@ -786,7 +786,6 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             @Override public void reload() { reloadAll(); }
             @Override public void refresh() { refreshSettingsInPlace(); }
             @Override public void recreateUi() { keepSettings(); recreate(); }
-            @Override public void applyViz() { if (playerUi != null) playerUi.applyViz(); }
             @Override public void close() { closeSettings(); }
         };
     }
