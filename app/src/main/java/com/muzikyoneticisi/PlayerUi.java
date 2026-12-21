@@ -90,7 +90,7 @@ public final class PlayerUi implements Player.Listener {
         this.pl = Player.get(a);
 
         // ---------- kompakt şerit ----------
-        compact = new LinearLayout(a);
+        compact = new Swipe(a);
         compact.setOrientation(LinearLayout.VERTICAL);
         compact.setBackground(Theme.roundedTop(Theme.SURFACE, 0));
         compact.setVisibility(View.GONE);
@@ -163,6 +163,17 @@ public final class PlayerUi implements Player.Listener {
         srow.addView(cDur, new LinearLayout.LayoutParams(Theme.dp(36), -2));
         srow.addView(smallSkip(IconView.FORWARD, 10000), new LinearLayout.LayoutParams(Theme.dp(32), Theme.dp(32)));
         compact.addView(srow, new LinearLayout.LayoutParams(-1, -2));
+        Swipe sc = (Swipe) compact;
+        sc.excl = new View[]{srow};
+        sc.cbDown = dy -> {
+            compact.animate().translationY(0).setDuration(120).start();
+            if (dy > Theme.dp(40)) { mode = 0; Utils.toast(act, "Tam ekran player"); showPopup(); }
+        };
+        sc.cb = dx -> {
+            compact.animate().translationX(0).setDuration(120).start();
+            if (dx < -Theme.dp(70)) { mode = 1; Utils.toast(act, "Pop up player"); showPopup(); }
+            else if (dx > Theme.dp(70)) { mode = 2; Utils.toast(act, "Pop up player"); showPopup(); }
+        };
 
         // ---------- pop-up ----------
         popup = new FrameLayout(a);
@@ -336,7 +347,7 @@ public final class PlayerUi implements Player.Listener {
     /** Yatay sürüklemeyi yakalayan kart. */
     private static final class Swipe extends LinearLayout {
         View[] excl = new View[0];
-        SwipeCb cb, cbUp;
+        SwipeCb cb, cbUp, cbDown;
         Runnable touch;
         private float x0, y0;
         private boolean drag, dragV, blocked;
@@ -381,6 +392,10 @@ public final class PlayerUi implements Player.Listener {
                             dragV = true;
                             return true;
                         }
+                        if (cbDown != null && dy > slop * 2 && dy > Math.abs(dx) * 1.4f) {
+                            dragV = true;
+                            return true;
+                        }
                     }
                     break;
             }
@@ -398,8 +413,13 @@ public final class PlayerUi implements Player.Listener {
                             && Math.abs(e.getRawX() - x0) > Math.abs(e.getRawY() - y0) * 1.4f) drag = true;
                     if (!drag && !dragV && !blocked && cbUp != null && e.getRawY() - y0 < -slop * 2
                             && y0 - e.getRawY() > Math.abs(e.getRawX() - x0) * 1.4f) dragV = true;
+                    if (!drag && !dragV && !blocked && cbDown != null && e.getRawY() - y0 > slop * 2
+                            && e.getRawY() - y0 > Math.abs(e.getRawX() - x0) * 1.4f) dragV = true;
                     if (drag) setTranslationX(e.getRawX() - x0);
-                    if (dragV) setTranslationY(Math.min(0, e.getRawY() - y0));
+                    if (dragV) {
+                        float dyy = e.getRawY() - y0;
+                        setTranslationY(dyy > 0 ? (cbDown != null ? Math.min(dyy, Theme.dp(90)) : 0) : (cbUp != null ? dyy : 0));
+                    }
                     return true;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
@@ -409,7 +429,9 @@ public final class PlayerUi implements Player.Listener {
                     }
                     if (dragV) {
                         dragV = false;
-                        if (cbUp != null) cbUp.done(e.getRawY() - y0);
+                        float dyy = e.getRawY() - y0;
+                        if (dyy > 0 && cbDown != null) cbDown.done(dyy);
+                        else if (cbUp != null) cbUp.done(dyy);
                     }
                     return true;
             }
@@ -483,9 +505,12 @@ public final class PlayerUi implements Player.Listener {
         sw.excl = new View[]{sSeek};
         sw.cb = dx -> {
             // karşı kenara iterse o tarafa geç; aksi halde yerine dön
-            if (mode == 1 && dx > Theme.dp(70)) dock(2);
-            else if (mode == 2 && dx < -Theme.dp(70)) dock(1);
+            if ((mode == 1 && dx > Theme.dp(70)) || (mode == 2 && dx < -Theme.dp(70))) { Utils.toast(act, "Tam ekran player"); dock(0); }
             else side.animate().translationX(0).setDuration(150).start();
+        };
+        sw.cbUp = dy -> {
+            side.animate().translationY(0).setDuration(150).start();
+            if (dy < -Theme.dp(60)) { hidePopup(); Utils.toast(act, "Mini player"); }
         };
         sw.touch = this::scheduleAutoHide;
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Theme.dp(62),

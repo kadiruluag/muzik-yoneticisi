@@ -191,7 +191,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
 
         File music = new File(Storage.primary(), "Music");
         File dl = new File(Storage.primary(), "Download");
-        File d0 = pick(Prefs.get("pane0", ""), music.isDirectory() ? music : Storage.primary());
+        File d0 = music.isDirectory() ? music : Storage.primary();   // her açılışta Music klasörü
         File d1 = pick(Prefs.get("pane1", ""), dl.isDirectory() ? dl : Storage.primary());
         panes[0].open(d0, false);
         panes[1].open(d1, false);
@@ -244,6 +244,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         tc.addView(subtitle, sp);
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1f);
         tp.leftMargin = Theme.dp(4);
+        LongPress.on(tc, 450, () -> { active().open(Storage.primary()); Utils.toast(this, "Kök klasör (0)"); });
         topBar.addView(tc, tp);
         topBar.addView(iconButton(IconView.SEARCH, this::toggleSearch), new LinearLayout.LayoutParams(Theme.dp(44), Theme.dp(44)));
         topBar.addView(iconButton(IconView.SORT, this::sortMenu), new LinearLayout.LayoutParams(Theme.dp(44), Theme.dp(44)));
@@ -324,6 +325,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             t.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
             t.setPadding(Theme.dp(14), Theme.dp(9), Theme.dp(14), Theme.dp(9));
             t.setOnClickListener(v -> pager.setPage(idx, true));
+            LongPress.on(t, 450, () -> { panes[idx].open(Storage.primary()); Utils.toast(this, "Kök klasör (0)"); });
             tabs[i] = t;
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
             if (i > 0) lp.leftMargin = Theme.dp(8);
@@ -613,24 +615,51 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         drawerItem(IconView.TRASH, "Çöp kutusu" + (binCount > 0 ? "  (" + binCount + ")" : ""), () -> active().open(FileOps.trashDir()), null);
         drawerItem(IconView.CLOSE, "Çöp kutusunu boşalt", this::emptyTrash, null);
         drawerItem(IconView.COPY, "Kopya müzikleri bul", () -> findDuplicates(), null);
-        drawerItem(IconView.EYE, (Prefs.flag("light", false) ? "✓ " : "") + "Beyaz tema", () -> {
-            Prefs.putFlag("light", !Prefs.flag("light", false));
-            recreate();
-        }, null);
-        drawerItem(IconView.NOTE, (Prefs.flag("music_only", true) ? "✓ " : "") + "Yalnızca müzikleri göster", () -> {
-            Prefs.putFlag("music_only", !Prefs.flag("music_only", true));
-            reloadAll();
-            rebuildDrawer();
-        }, null);
-        drawerItem(IconView.EYE, (Prefs.flag("hidden", false) ? "✓ " : "") + "Gizli dosyaları göster", () -> {
-            Prefs.putFlag("hidden", !Prefs.flag("hidden", false));
-            for (PaneView p : panes) p.reload();
-        }, null);
-        drawerItem(IconView.EDIT, (Prefs.flag("rename_on_save", false) ? "✓ " : "") + "Etiket kaydedince dosya adını güncelle", () ->
-                Prefs.putFlag("rename_on_save", !Prefs.flag("rename_on_save", false)), null);
+        drawerToggle(IconView.EYE, "Beyaz tema", "light", false, this::recreate);
+        drawerToggle(IconView.NOTE, "Yalnızca müzikleri göster", "music_only", true, this::reloadAll);
+        drawerToggle(IconView.EYE, "Gizli dosyaları göster", "hidden", false, this::reloadAll);
+        drawerToggle(IconView.EDIT, "Etiket kaydedince dosya adını güncelle", "rename_on_save", false, null);
         View pad = new View(this);
         drawerPanel.addView(pad, new LinearLayout.LayoutParams(-1, Theme.dp(24)));
         drawerPanel = saved;
+    }
+
+    /** Açık/kapalı anahtarlı çekmece satırı: açıkken yeşil ve "Açık", kapalıyken gri ve "Kapalı". */
+    private void drawerToggle(int icon, String label, String key, boolean def, Runnable after) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(Theme.dp(22), 0, Theme.dp(16), 0);
+        row.setBackground(Theme.ripple(Theme.rounded(Color.TRANSPARENT, 0), 0));
+        row.addView(new IconView(this, icon, Theme.TEXT2), new LinearLayout.LayoutParams(Theme.dp(22), Theme.dp(22)));
+        TextView t = Theme.text(this, label, 15, Theme.TEXT, false);
+        t.setSingleLine(true);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1f);
+        tp.leftMargin = Theme.dp(16);
+        row.addView(t, tp);
+        TextView st = Theme.text(this, "", 12, Theme.TEXT3, true);
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-2, -2);
+        sp.rightMargin = Theme.dp(8);
+        row.addView(st, sp);
+        FrameLayout track = new FrameLayout(this);
+        View knob = new View(this);
+        knob.setBackground(Theme.rounded(Color.WHITE, 12));
+        track.addView(knob, new FrameLayout.LayoutParams(Theme.dp(20), Theme.dp(20), Gravity.CENTER_VERTICAL | Gravity.START));
+        row.addView(track, new LinearLayout.LayoutParams(Theme.dp(46), Theme.dp(26)));
+        Runnable paint = () -> {
+            boolean on = Prefs.flag(key, def);
+            track.setBackground(Theme.rounded(on ? Theme.OK : Theme.SURFACE3, 13));
+            st.setText(on ? "Açık" : "Kapalı");
+            st.setTextColor(on ? Theme.OK : Theme.TEXT3);
+            knob.animate().translationX(on ? Theme.dp(23) : Theme.dp(3)).setDuration(140).start();
+        };
+        paint.run();
+        row.setOnClickListener(v -> {
+            Prefs.putFlag(key, !Prefs.flag(key, def));
+            paint.run();
+            if (after != null) after.run();
+        });
+        drawerPanel.addView(row, new LinearLayout.LayoutParams(-1, Theme.dp(52)));
     }
 
     private void drawerItem(int icon, String label, Runnable r, Runnable longPress) {

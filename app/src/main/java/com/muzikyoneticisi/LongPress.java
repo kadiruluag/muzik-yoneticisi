@@ -9,6 +9,7 @@ public final class LongPress {
     private LongPress() {}
 
     public static void on(View v, long ms, Runnable r) {
+        v.setClickable(true);
         final int slop = ViewConfiguration.get(v.getContext()).getScaledTouchSlop() * 3;
         final float[] d = new float[2];
         final boolean[] fired = {false};
