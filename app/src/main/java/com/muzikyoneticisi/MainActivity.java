@@ -405,7 +405,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             if (Utils.kindOf(f) == Utils.K_AUDIO) anyAudio = true;
         }
         boolean inTrash = FileOps.inTrash(p.dir());
-        addSelAction(IconView.COPY, "Kopyala", "Kopyala", () -> setClip(false));
+        addSelAction(IconView.COPY, "Klasöre kopyala", "Kopyala", () -> pickAndTransfer(sel, false));
         if (single) addSelAction(IconView.EDIT, "Yeniden adlandır", "Ad", () -> rename(sel.get(0)));
         // silme düğmesi düzenle düğmesinin hemen yanında
         if (inTrash) addSelAction(IconView.TRASH, "Kalıcı sil", "Sil", this::deleteSelected);
@@ -433,7 +433,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         addSelAction(IconView.SELECT_ALL, "Tümünü seç", "Tümü", p::selectAll);
         addSelAction(IconView.SWAP, "Seçimi ters çevir", "Ters", p::invertSelection);
         addSelAction(IconView.INFO, "Özellikler", "Bilgi", () -> showProperties(sel));
-        addSelAction(IconView.MOVE, "Taşı", "Taşı", () -> setClip(true));
+        addSelAction(IconView.MOVE, "Klasöre taşı", "Taşı", () -> pickAndTransfer(sel, true));
         hintLabels = false;
     }
 
@@ -878,6 +878,41 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
                 Utils.toast(this, "Yeniden adlandırılamadı");
             }
         });
+    }
+
+    /** Hedef klasörü seçtirip doğrudan kopyalar/taşır. */
+    private void pickAndTransfer(List<File> items, boolean cut) {
+        final List<File> list = new ArrayList<>(items);
+        File start = other().dir() != null ? other().dir() : active().dir();
+        FolderPicker.show(this, cut ? "Hangi klasöre taşınsın?" : "Hangi klasöre kopyalansın?",
+                cut ? "Buraya taşı" : "Buraya kopyala", start, dst -> {
+                    active().clearSelection();
+                    transfer(list, dst, cut);
+                });
+    }
+
+    @Override
+    public void onItemMenu(PaneView p, File f, float x, float y) {
+        final List<File> one = Collections.singletonList(f);
+        boolean dir = f.isDirectory();
+        boolean audio = !dir && Utils.kindOf(f) == Utils.K_AUDIO;
+        boolean inTrash = FileOps.inTrash(p.dir());
+        BubbleMenu m = new BubbleMenu(this, f.getName());
+        if (dir) m.item(IconView.FOLDER, "Klasörü aç", () -> p.openItem(f));
+        else if (audio) m.item(IconView.PLAY, "Çal", () -> p.openItem(f));
+        else m.item(IconView.FILE, "Aç", () -> p.openItem(f));
+        m.item(IconView.CHECK, "Seç (çoklu seçim)", () -> p.selectOnly(f));
+        m.divider();
+        m.item(IconView.COPY, "Klasöre kopyala…", () -> pickAndTransfer(one, false));
+        m.item(IconView.MOVE, "Klasöre taşı…", () -> pickAndTransfer(one, true));
+        m.item(IconView.EDIT, "Yeniden adlandır", () -> rename(f));
+        if (Utils.isTaggable(f)) m.item(IconView.TAG, "Etiketi düzenle", () -> openTagEditor(new ArrayList<>(one), 0));
+        if (!dir) m.item(IconView.SHARE, "Paylaş", () -> { p.selectOnly(f); shareSelected(); });
+        m.item(IconView.INFO, "Bilgi", () -> showProperties(one));
+        m.divider();
+        if (inTrash) m.danger(IconView.TRASH, "Kalıcı olarak sil", () -> { p.selectOnly(f); deleteSelected(); });
+        else m.danger(IconView.TRASH, "Çöp kutusuna at", () -> { p.selectOnly(f); trashSelected(); });
+        m.show(x, y);
     }
 
     private void setClip(boolean cut) {

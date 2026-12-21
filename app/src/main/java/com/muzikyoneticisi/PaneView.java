@@ -38,6 +38,7 @@ public class PaneView extends LinearLayout {
         void onOpenFile(PaneView p, File f, List<File> sameKind);
         void onLocationChanged(PaneView p);
         List<Storage.Root> roots();
+        void onItemMenu(PaneView p, File f, float rawX, float rawY);
     }
 
     public static final class Entry {
@@ -122,6 +123,7 @@ public class PaneView extends LinearLayout {
         list.setPadding(0, 0, 0, Theme.dp(8));
         list.setAdapter(adapter);
         list.setOnItemClickListener((p, v, pos, id) -> onClickItem(pos));
+        list.setOnTouchListener((v, ev) -> { if (ev.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) { lastX = ev.getRawX(); lastY = ev.getRawY(); } return false; });
         list.setOnItemLongClickListener((p, v, pos, id) -> { onLongItem(pos); return true; });
         body.addView(list, new FrameLayout.LayoutParams(-1, -1));
         empty = Theme.text(c, "", 14, Theme.TEXT3, false);
@@ -481,9 +483,33 @@ public class PaneView extends LinearLayout {
         }
     }
 
+    private float lastX, lastY;
+
     private void onLongItem(int pos) {
         if (pos < 0 || pos >= shown.size()) return;
-        toggle(shown.get(pos));
+        if (!selected.isEmpty()) { toggle(shown.get(pos)); return; }
+        host.onItemMenu(this, shown.get(pos).f, lastX, lastY);
+    }
+
+    /** Yalnızca bu öğeyi seçili yapar. */
+    public void selectOnly(File f) {
+        selected.clear();
+        selected.add(f.getAbsolutePath());
+        adapter.notifyDataSetChanged();
+        host.onSelectionChanged(this);
+    }
+
+    /** Bu öğeye dokunulmuş gibi açar (klasörse girer, dosyaysa çalar/açar). */
+    public void openItem(File f) {
+        for (int i = 0; i < shown.size(); i++) {
+            if (shown.get(i).f.equals(f)) {
+                Set<String> keep = new LinkedHashSet<>(selected);
+                selected.clear();
+                onClickItem(i);
+                selected.addAll(keep);
+                return;
+            }
+        }
     }
 
     private void toggle(Entry e) {

@@ -705,7 +705,7 @@ public final class PlayerUi implements Player.Listener {
         }
         sh.item(IconView.VOLUME, "Görselleştirici: " + Viz.NAMES[Viz.style()], () -> Sheet.choose(act, "Görselleştirici",
                 java.util.Arrays.asList(Viz.NAMES), this::setViz));
-        sh.item(IconView.WAND, "Çalar teması", () -> Sheet.choose(act, "Çalar teması",
+        sh.item(IconView.WAND, "Tam ekran çalar teması", () -> Sheet.choose(act, "Tam ekran çalar teması",
                 java.util.Arrays.asList("Klasik", "Yüzen kart", "Neon çerçeve", "Gün batımı", "Cam"), i -> {
                     Prefs.put("ptheme", String.valueOf(i));
                     applyPlayerTheme();
@@ -717,6 +717,7 @@ public final class PlayerUi implements Player.Listener {
     private void collapseToStrip() {
         if (!popupShown) return;
         popupShown = false;
+        Utils.toast(act, "Mini player");
         card.setPivotX(card.getWidth() / 2f);
         card.setPivotY(0f);
         card.animate().scaleX(0.55f).scaleY(0.08f).alpha(0f).translationY(-Theme.dp(24))
@@ -765,6 +766,7 @@ public final class PlayerUi implements Player.Listener {
     private void dock(int m) {
         int old = mode;
         mode = m;
+        if (m != 0) Utils.toast(act, "Pop up player");
         applyMode(old);
     }
 
