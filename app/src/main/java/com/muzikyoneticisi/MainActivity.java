@@ -809,7 +809,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     }
 
     private void rename(File f) {
-        Sheet.input(this, "Yeniden adlandır", "Yeni ad", f.getName(), "Kaydet", name -> {
+        Sheet.input(this, "Yeniden adlandır", "Yeni ad", f.getName(), "Kaydet", true, name -> {
             name = Utils.safeName(name);
             if (name.isEmpty() || name.equals(f.getName())) return;
             File dst = new File(f.getParentFile(), name);

@@ -193,6 +193,11 @@ public class Sheet extends Dialog {
     }
 
     public static void input(Context c, String title, String hint, String initial, String ok, Consumer<String> onOk) {
+        input(c, title, hint, initial, ok, false, onOk);
+    }
+
+    /** capButton: tek tuşla "Tüm Kelimelerin Baş Harfi Büyük" düğmesi gösterir. */
+    public static void input(Context c, String title, String hint, String initial, String ok, boolean capButton, Consumer<String> onOk) {
         Sheet s = new Sheet(c, false).title(title);
         EditText e = new EditText(c);
         e.setSingleLine(true);
@@ -205,6 +210,21 @@ public class Sheet extends Dialog {
         e.setBackground(Theme.rounded(Theme.SURFACE2, 12));
         e.setPadding(Theme.dp(14), Theme.dp(12), Theme.dp(14), Theme.dp(12));
         s.add(e);
+        if (capButton) {
+            TextView cap = Theme.text(c, "Aa   Tüm Kelimelerin Baş Harfini Büyüt", 14, Theme.ACCENT2, true);
+            cap.setGravity(Gravity.CENTER);
+            cap.setPadding(Theme.dp(14), Theme.dp(12), Theme.dp(14), Theme.dp(12));
+            cap.setBackground(Theme.rippleRound(Theme.SURFACE2, 12));
+            cap.setOnClickListener(v -> {
+                String t = TextFix.capAllWords(e.getText().toString());
+                e.setText(t);
+                int dot = t.lastIndexOf('.');
+                e.setSelection(dot > 0 ? dot : t.length());
+            });
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, -2);
+            cp.topMargin = Theme.dp(10);
+            s.add(cap, cp);
+        }
         s.button("Vazgeç", false, null);
         s.button(ok, true, () -> onOk.accept(e.getText().toString().trim()));
         s.show();

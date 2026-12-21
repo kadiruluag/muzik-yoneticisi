@@ -95,6 +95,33 @@ public final class TextFix {
         return sb.toString();
     }
 
+    /** Tüm kelimelerin baş harfini büyütür (uzantı korunur). Metin tamamen büyük harfse gerisini küçültür. */
+    public static String capAllWords(String name) {
+        if (name == null || name.isEmpty()) return name;
+        int dot = name.lastIndexOf('.');
+        String ext = dot > 0 && name.length() - dot <= 6 ? name.substring(dot) : "";
+        String base = ext.isEmpty() ? name : name.substring(0, dot);
+        Locale l = loc(base);
+        boolean noLower = base.equals(base.toUpperCase(l));
+        StringBuilder sb = new StringBuilder();
+        boolean start = true;
+        for (int i = 0; i < base.length(); i++) {
+            char c = base.charAt(i);
+            if (Character.isLetter(c)) {
+                String ch = String.valueOf(c);
+                sb.append(start ? ch.toUpperCase(l) : (noLower ? ch.toLowerCase(l) : ch));
+                start = false;
+            } else if (Character.isDigit(c)) {
+                sb.append(c);
+                start = false;
+            } else {
+                sb.append(c);
+                if (c == ' ' || c == '_' || c == '-' || c == '(' || c == '[' || c == '.') start = true;
+            }
+        }
+        return sb + ext;
+    }
+
     public static String clean(String s) {
         if (s == null) return "";
         return s.replace('\u00A0', ' ').replaceAll("\\s+", " ").trim();
