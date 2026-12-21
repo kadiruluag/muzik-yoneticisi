@@ -32,7 +32,7 @@ public final class Theme {
 
     public static boolean light;
     public static float radiusScale = 1f, fontScale = 1f, densityScale = 1f;
-    public static boolean photoOn;
+    public static boolean photoOn, autoPhoto;
 
     private static int gi(String k, int def) { try { return Integer.parseInt(Prefs.get(k, "" + def)); } catch (Exception e) { return def; } }
 
@@ -48,6 +48,9 @@ public final class Theme {
     public static void init(Context c) {
         density = c.getResources().getDisplayMetrics().density;
         light = Prefs.flag("light", false);
+        photoOn = PhotoBg.enabled(c);
+        autoPhoto = photoOn && Prefs.flag("bg_auto", true);
+        if (autoPhoto) { try { light = PhotoBg.wantLightTheme(c); } catch (Throwable ignored) { } }
         if (light) {
             BG = 0xFFF4F5FA; SURFACE = 0xFFFFFFFF; SURFACE2 = 0xFFEDEFF6; SURFACE3 = 0xFFDFE2EC;
             TEXT = 0xFF14161C; TEXT2 = 0xFF576074; TEXT3 = 0xFF8A90A3;

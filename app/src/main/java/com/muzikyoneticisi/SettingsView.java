@@ -82,6 +82,8 @@ public final class SettingsView extends FrameLayout {
         toggle(DemoView.THEME, Prefs.flag("light", false) ? "Aydınlık mod" : "Karanlık mod", "light", false,
                 "Aydınlık ve karanlık mod arasında geçiş yapar. Aydınlık mod gündüz açık havada okumayı kolaylaştırır, karanlık mod geceleri gözü yormaz. Hazır arka plan stili seçiliyse o sıfırlanır.", () -> { Prefs.put("style_idx", "-1"); host.refresh(); });
         photoCard();
+        toggle(DemoView.THEME, "Fotoğrafa göre otomatik renk", "bg_auto", true,
+                "Kendi fotoğrafını arka plan yaptığında yazı ve simge renklerini fotoğrafa uydurur: fotoğraf açık renkliyse siyah, koyuysa beyaz yazı kullanır; gerekirse okunabilirlik için fotoğrafın üstüne ince bir örtü ekler. Kapalıyken Aydınlık / Karanlık mod seçimin geçerli olur.", host::refresh);
         toggle(DemoView.VIZ, "Bass titreşimi", "bass_fx", false,
                 "Müzikte bas vurdukça arka plandaki fotoğraf sarsılıp yakınlaşır ve uygulamadaki simgeler titrer. Kendi fotoğrafını koyduysan etkisi en güzel görünür. Pil harcamasını artırır.", host::refresh);
         guard = () -> Theme.light ? "AMOLED için önce Karanlık modu aç" : null;

@@ -105,6 +105,52 @@ public final class PhotoBg {
         return out;
     }
 
+    private static float lumCache = -1f;
+    private static String lumKey = "";
+
+    /** İşlenmiş fotoğrafın ortalama parlaklığı (0 siyah, 1 beyaz). */
+    public static float luminance(Context c) {
+        Bitmap b = bitmap(c);
+        if (b == null) return 0f;
+        String k = key() + "|" + b.getWidth() + "x" + b.getHeight();
+        if (lumCache >= 0 && k.equals(lumKey)) return lumCache;
+        Bitmap s = Bitmap.createScaledBitmap(b, 24, 24, true);
+        double sum = 0;
+        for (int y = 0; y < 24; y++) for (int x = 0; x < 24; x++) {
+            int p = s.getPixel(x, y);
+            sum += (0.2126 * Color.red(p) + 0.7152 * Color.green(p) + 0.0722 * Color.blue(p)) / 255.0;
+        }
+        if (s != b) s.recycle();
+        lumCache = (float) (sum / 576.0);
+        lumKey = k;
+        return lumCache;
+    }
+
+    public static float photoAlpha() { return Math.max(0, Math.min(100, gi("bg_alpha", 55))) / 100f; }
+
+    /** Fotoğraf parlaksa true: yazılar siyah, koyuysa false: yazılar beyaz olmalı. */
+    public static boolean wantLightTheme(Context c) {
+        float a = photoAlpha();
+        float base = Prefs.flag("light", false) ? 0.95f : 0.05f;
+        return a * luminance(c) + (1f - a) * base > 0.5f;
+    }
+
+    /** Okunabilirlik için fotoğrafın üstüne gereken yarı saydam örtü (beyaz ya da siyah), yoksa 0. */
+    public static int scrim(Context c, boolean lightTheme) {
+        float a = photoAlpha();
+        float le = a * luminance(c) + (1f - a) * (lightTheme ? 0.95f : 0.05f);
+        if (lightTheme) {
+            float t = 0.80f;
+            if (le >= t) return 0;
+            float s = Math.min(0.6f, (t - le) / (1f - le));
+            return Color.argb(Math.round(s * 255), 255, 255, 255);
+        }
+        float t = 0.26f;
+        if (le <= t) return 0;
+        float s = Math.min(0.6f, 1f - t / le);
+        return Color.argb(Math.round(s * 255), 0, 0, 0);
+    }
+
     /** Fotoğrafı ortadan kırparak ekranı kaplayan, görünürlüğü ayarlanabilir çizim. */
     private static final class PhotoDrawable extends Drawable {
         private final Bitmap bmp;
@@ -137,6 +183,8 @@ public final class PhotoBg {
         Bitmap b = bitmap(c);
         if (b == null) return new ColorDrawable(Theme.BG);
         int a = Math.max(0, Math.min(255, gi("bg_alpha", 55) * 255 / 100));
+        int sc = Theme.autoPhoto ? scrim(c, Theme.light) : 0;
+        if (sc != 0) return new LayerDrawable(new Drawable[]{new ColorDrawable(Theme.BG), new PhotoDrawable(b, a), new ColorDrawable(sc)});
         return new LayerDrawable(new Drawable[]{new ColorDrawable(Theme.BG), new PhotoDrawable(b, a)});
     }
 }
