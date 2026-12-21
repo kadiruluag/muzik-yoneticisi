@@ -286,38 +286,109 @@ public final class SettingsView extends FrameLayout {
     }
 
     private void vizCard() {
+        final int total = (Viz.NAMES.length - 1) * Viz.PALETTES.length * Viz.VARIANTS.length;
         TextView name = Theme.text(a, Viz.NAMES[Viz.style()], 13, Theme.ACCENT, true);
         LinearLayout c = card(DemoView.VIZ, "Görselleştirici", name,
-                "Albüm resminin üstünde müzikle birlikte hareket eden efekt. Aşağıdan bir tanesine dokununca hemen önizlemesi görünür ve o seçilir. Kapalı seçersen albüm resmi sade kalır.");
-        final DemoView demo = (DemoView) c.getChildAt(1);
-        demo.setStyle(Viz.style());
+                (Viz.NAMES.length - 1) + " ana stil × " + Viz.PALETTES.length + " renk paleti × " + Viz.VARIANTS.length + " düzen = " + total + " farklı görünüm. Albüm resminin üstünde müzikle hareket eder. Seçtiğin hemen yukarıdaki canlı önizlemede oynar ve çalara uygulanır.");
+        c.removeViewAt(1);
+        final VizView pv = new VizView(a);
+        pv.setDemo(true);
+        pv.setStyle(Viz.style());
+        pv.setVisibility(Viz.style() == 0 ? View.GONE : View.VISIBLE);
+        pv.setBackground(Theme.rounded(0xFF000000, 16));
+        pv.setClipToOutline(true);
+        c.addView(pv, 1, new LinearLayout.LayoutParams(-1, Theme.dp(170)));
+
+        final List<TextView> styleChips = new ArrayList<>();
+        final List<TextView> palChips = new ArrayList<>();
+        final List<TextView> varChips = new ArrayList<>();
+        final Runnable repaint = () -> {
+            paintSel(styleChips, Viz.style());
+            paintSel(palChips, Viz.palette());
+            paintSel(varChips, Viz.variant());
+            name.setText(Viz.NAMES[Viz.style()]);
+            pv.setStyle(Math.max(1, Viz.style()));
+            pv.setVisibility(Viz.style() == 0 ? View.GONE : View.VISIBLE);
+            host.applyViz();
+        };
+        int pos = 2;
+        pos = addChipRow(c, pos, "Stil", Viz.NAMES, styleChips, k -> { Viz.setStyle(k); repaint.run(); });
+        pos = addChipRow(c, pos, "Renk paleti", Viz.PALETTES, palChips, k -> { Viz.setPalette(k); repaint.run(); });
+        for (int i = 0; i < palChips.size(); i++) {
+            int[] pc = Viz.palColors(i);
+            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT, pc);
+            g.setCornerRadius(Theme.dp(16));
+            palChips.get(i).setTag(g);
+        }
+        pos = addChipRow(c, pos, "Düzen", Viz.VARIANTS, varChips, k -> { Viz.setVariant(k); repaint.run(); });
+        repaint.run();
+
+        LinearLayout btns = new LinearLayout(a);
+        TextView rnd = pill("Rastgele seç", TEAL, () -> {
+            java.util.Random r = new java.util.Random();
+            Viz.setStyle(1 + r.nextInt(Viz.NAMES.length - 1));
+            Viz.setPalette(r.nextInt(Viz.PALETTES.length));
+            Viz.setVariant(r.nextInt(Viz.VARIANTS.length));
+            repaint.run();
+        });
+        btns.addView(rnd, new LinearLayout.LayoutParams(0, Theme.dp(44), 1f));
+        final boolean autoOn = Prefs.flag("viz_auto", false);
+        TextView auto = pill(autoOn ? "Otomatik değiştir: Açık" : "Otomatik değiştir: Kapalı", autoOn ? TEAL : Theme.SURFACE3, () -> {
+            Prefs.putFlag("viz_auto", !Prefs.flag("viz_auto", false));
+            host.refresh();
+        });
+        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(0, Theme.dp(44), 1f);
+        al.leftMargin = Theme.dp(8);
+        btns.addView(auto, al);
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, -2);
+        bl.topMargin = Theme.dp(14);
+        c.addView(btns, pos, bl);
+    }
+
+    private interface IntCb { void run(int k); }
+
+    private int addChipRow(LinearLayout parent, int pos, String title, String[] names, List<TextView> chips, IntCb cb) {
+        TextView t = Theme.text(a, title, 12, Theme.TEXT2, true);
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
+        tl.topMargin = Theme.dp(14);
+        tl.bottomMargin = Theme.dp(6);
+        parent.addView(t, pos++, tl);
         android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(a);
         hs.setHorizontalScrollBarEnabled(false);
         LinearLayout row = new LinearLayout(a);
-        final List<TextView> chips = new ArrayList<>();
-        for (int i = 0; i < Viz.NAMES.length; i++) {
+        for (int i = 0; i < names.length; i++) {
             final int k = i;
-            TextView ch = Theme.text(a, Viz.NAMES[i], 13, Theme.TEXT2, true);
+            TextView ch = Theme.text(a, names[i], 13, Theme.TEXT2, true);
             ch.setPadding(Theme.dp(14), Theme.dp(8), Theme.dp(14), Theme.dp(8));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
             lp.rightMargin = Theme.dp(8);
             row.addView(ch, lp);
             chips.add(ch);
-            ch.setOnClickListener(v -> {
-                Viz.setStyle(k);
-                host.applyViz();
-                demo.setStyle(k);
-                name.setText(Viz.NAMES[k]);
-                paintChips(chips);
-            });
+            ch.setOnClickListener(v -> cb.run(k));
         }
-        paintChips(chips);
         hs.addView(row);
-        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
-        hp.topMargin = Theme.dp(12);
-        c.addView(hs, 2, hp);
+        parent.addView(hs, pos++, new LinearLayout.LayoutParams(-1, -2));
+        return pos;
     }
 
+    private void paintSel(List<TextView> chips, int sel) {
+        for (int i = 0; i < chips.size(); i++) {
+            boolean on = i == sel;
+            TextView ch = chips.get(i);
+            Object g = ch.getTag();
+            if (g instanceof android.graphics.drawable.GradientDrawable) {
+                ch.setBackground((android.graphics.drawable.Drawable) g);
+                ch.setTextColor(Color.WHITE);
+                ch.setShadowLayer(Theme.dp(3), 0, 0, 0xFF000000);
+                ch.setAlpha(on ? 1f : 0.55f);
+                if (on) ((android.graphics.drawable.GradientDrawable) g).setStroke(Theme.dp(2), Color.WHITE);
+                else ((android.graphics.drawable.GradientDrawable) g).setStroke(0, 0);
+            } else {
+                ch.setBackground(Theme.rounded(on ? Theme.ACCENT : Theme.SURFACE3, 16));
+                ch.setTextColor(on ? Color.WHITE : Theme.TEXT2);
+            }
+        }
+    }
 
     private int gi(String k, int def) { try { return Integer.parseInt(Prefs.get(k, "" + def)); } catch (Exception e) { return def; } }
 

@@ -54,7 +54,28 @@ public class VizView extends View {
         pl = Player.get(c);
     }
 
+    private boolean demo;
+    private long autoT;
+    private int autoStyle;
+    private final java.util.Random rndv = new java.util.Random();
+
+    /** Önizleme: oynatıcıdan bağımsız, sahte ses verisiyle kendi kendine hareket eder. */
+    public void setDemo(boolean d) { demo = d; }
+
     public void setStyle(int s) { style = Math.max(1, s); invalidate(); }
+
+    private void drawStyle(Canvas c, int w, int h, long now, float dt, int st) {
+        switch (st) {
+            case 2: mirror(c, w, h, now); break;
+            case 3: particles(c, w, h, dt); break;
+            case 4: radar(c, w, h, now); break;
+            case 5: ring(c, w, h, now); break;
+            case 6: heart(c, w, h, now); break;
+            case 7: tunnel(c, w, h, now, dt); break;
+            case 1: neon(c, w, h); break;
+            default: VizArt.draw(st - 8, c, w, h, now, dt, b, peak, bass, pulse); break;
+        }
+    }
 
     public void setCover(Bitmap c) {
         cover = c;
@@ -67,10 +88,10 @@ public class VizView extends View {
         long now = SystemClock.uptimeMillis();
         float dt = last == 0 ? 0.016f : Math.min(0.05f, (now - last) / 1000f);
         last = now;
-        boolean playing = pl.isPlaying();
-        java.io.File cur = pl.current();
+        boolean playing = demo || pl.isPlaying();
+        java.io.File cur = demo ? null : pl.current();
         String cp = cur == null ? "" : cur.getAbsolutePath();
-        if (!cp.equals(vpath)) {
+        if (!demo && !cp.equals(vpath)) {
             vpath = cp;
             vpathT = now;
             res = null;
@@ -83,6 +104,9 @@ public class VizView extends View {
         boolean offline = res != null && res.spec != null;
         if (offline) {
             res.at((int) posMs, in);
+        } else if (demo) {
+            Viz.fake(now, true);
+            System.arraycopy(Viz.raw, 0, in, 0, Viz.N);
         } else if (Viz.live && liveAlive(now, playing)) {
             System.arraycopy(Viz.raw, 0, in, 0, Viz.N);
         } else if (failed || now - vpathT > 2500 || Viz.live) {
@@ -112,20 +136,35 @@ public class VizView extends View {
 
         int w = getWidth(), h = getHeight();
         if (w == 0 || h == 0) return;
+        int style = this.style;
+        if (Prefs.flag("viz_auto", false) && !demo) {
+            if (now - autoT > 25000) { autoT = now; autoStyle = 1 + rndv.nextInt(Viz.NAMES.length - 1); }
+            if (autoStyle > 0) style = autoStyle;
+        }
         if (style != lastStyle) { lastStyle = style; styleT = now; }
         float intro = Math.min(1f, (now - styleT) / 450f);
         c.save();
         float zs = 1.15f - 0.15f * intro;
         c.scale(zs, zs, w / 2f, h / 2f);
         p.setAlpha(255);
-        switch (style) {
-            case 2: mirror(c, w, h, now); break;
-            case 3: particles(c, w, h, dt); break;
-            case 4: radar(c, w, h, now); break;
-            case 5: ring(c, w, h, now); break;
-            case 6: heart(c, w, h, now); break;
-            case 7: tunnel(c, w, h, now, dt); break;
-            default: neon(c, w, h); break;
+        int var = Viz.variant();
+        if (var == 0) drawStyle(c, w, h, now, dt, style);
+        else if (var == 1) {
+            c.save(); c.clipRect(0, 0, w / 2f, h); drawStyle(c, w, h, now, dt, style); c.restore();
+            c.save(); c.scale(-1, 1, w / 2f, h / 2f); c.clipRect(0, 0, w / 2f, h); drawStyle(c, w, h, now, 0f, style); c.restore();
+        } else if (var == 2) {
+            c.save(); c.rotate((now % 60000) * 0.006f, w / 2f, h / 2f); c.scale(1.35f, 1.35f, w / 2f, h / 2f); drawStyle(c, w, h, now, dt, style); c.restore();
+        } else {
+            for (int q = 0; q < 4; q++) {
+                c.save();
+                c.clipRect((q % 2) * w / 2f, (q / 2) * h / 2f, (q % 2 + 1) * w / 2f, (q / 2 + 1) * h / 2f);
+                c.translate((q % 2) * w / 2f, (q / 2) * h / 2f);
+                c.scale(0.5f, 0.5f);
+                if (q % 2 == 1) { c.scale(-1, 1, w / 2f, 0); }
+                if (q / 2 == 1) { c.scale(1, -1, 0, h / 2f); }
+                drawStyle(c, w, h, now, q == 0 ? dt : 0f, style);
+                c.restore();
+            }
         }
         c.restore();
         if (intro < 1f) { p.setStyle(Paint.Style.FILL); p.setColor(((int) ((1f - intro) * 200) << 24)); c.drawRect(0, 0, w, h, p); }
@@ -135,7 +174,7 @@ public class VizView extends View {
 
     // ------------------------------------------------------------ yeni stiller
 
-    private int hue(float h, float s, float v) { return android.graphics.Color.HSVToColor(new float[]{((h % 360) + 360) % 360, s, v}); }
+    private int hue(float h, float s, float v) { return Viz.pal((((h % 360) + 360) % 360) / 360f); }
 
     private void neon(Canvas c, int w, int h) {
         c.drawColor(0xB8000000);

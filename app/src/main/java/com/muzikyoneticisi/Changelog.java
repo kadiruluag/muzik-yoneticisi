@@ -5,6 +5,11 @@ public final class Changelog {
     private Changelog() {}
 
     public static final String[][] ENTRIES = {
+        {"Sürüm 1.49 — Yüzlerce görselleştirici",
+            "Görselleştirici motoru baştan yazıldı: 31 ana stil × 16 renk paleti × 4 düzen = 1984 farklı görünüm.\n"
+          + "Yeni stiller: üç çeşit Ferrofluid (Halka, Havuz, Küre), Bass Şoku (bas vurdukça sahne titrer, hoparlör şişer, şok halkaları yayılır), Osiloskop, Dağ Sırası, Yıldız Geçidi, Spiral Galaksi, Matrix Yağmuru, Ateş, Güneş Işınları, Lav Lambası, Üçgen Mozaik, LED Matris, Ağ Çizgileri, Nabız Daireleri, Su Dalgaları, Şimşek, Gül, Lissajous, Dağlar, Disko Işıkları, Plak ve Kar Tanesi.\n"
+          + "Paletler: Tema, Gökkuşağı, Neon, Ateş, Okyanus, Orman, Gün batımı, Buz, Altın, Lav, Matrix, Mor sis, Şeker, Siber, Gümüş, Kan. Düzenler: Normal, Ayna, Dönen, Dörtlü.\n"
+          + "Ayarlar’da canlı önizleme, “Rastgele seç” ve 25 saniyede bir kendiliğinden değişen “Otomatik değiştir” var."},
         {"Sürüm 1.48 — Şık Ayarlar, tür araması",
             "“Beyaz tema” artık Aydınlık / Karanlık mod; “Kendi fotoğrafın” satırı hemen altında. Çekmecedeki Hızlı erişim ve Yer imleri: bir satıra uzun basıp sürükleyerek sırayı değiştir; elini çektikten kısa süre sonra yeni sıra kendiliğinden kaydedilir. Yer imini sürüklemeden bırakırsan yeniden adlandırma/taşıma/silme menüsü açılır.\n"
           + "Çekmecede Dahili depolamanın sağında, telefonda taranan toplam müzik sayısı görünür.\n"

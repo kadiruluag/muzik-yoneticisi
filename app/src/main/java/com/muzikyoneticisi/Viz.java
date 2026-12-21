@@ -10,7 +10,46 @@ public final class Viz {
     private Viz() {}
 
     public static final int N = 40;
-    public static final String[] NAMES = {"Kapalı", "Neon Çubuk", "Ayna Dalga", "Parçacık", "Radar", "Gökkuşağı Halka", "Kalp Atışı", "Işık Tüneli"};
+    public static final String[] BASE = {"Kapalı", "Neon Çubuk", "Ayna Dalga", "Parçacık", "Radar", "Gökkuşağı Halka", "Kalp Atışı", "Işık Tüneli"};
+    public static final String[] NAMES = names();
+
+    private static String[] names() {
+        String[] o = new String[BASE.length + VizArt.NAMES.length];
+        System.arraycopy(BASE, 0, o, 0, BASE.length);
+        System.arraycopy(VizArt.NAMES, 0, o, BASE.length, VizArt.NAMES.length);
+        return o;
+    }
+
+    public static final String[] PALETTES = {"Tema", "Gökkuşağı", "Neon", "Ateş", "Okyanus", "Orman", "Gün batımı", "Buz", "Altın", "Lav", "Matrix", "Mor sis", "Şeker", "Siber", "Gümüş", "Kan"};
+    private static final int[][] PAL = {
+            null, null,
+            {0xFFFF2BD6, 0xFF7C4DFF, 0xFF22D3EE}, {0xFFFF2A00, 0xFFFF8A00, 0xFFFFE259}, {0xFF0B3D91, 0xFF1CB5E0, 0xFFE0FFFF},
+            {0xFF0B6B2E, 0xFF34D399, 0xFFD9F99D}, {0xFF6A11CB, 0xFFFF4E8B, 0xFFFFB347}, {0xFF4F8CFF, 0xFFA5E8FF, 0xFFFFFFFF},
+            {0xFF8A5A00, 0xFFE0B04A, 0xFFFFF1B8}, {0xFFB00000, 0xFFFF5A00, 0xFFFFD000}, {0xFF004D00, 0xFF00FF41, 0xFFCCFFCC},
+            {0xFF3B1E7A, 0xFF9B6BFF, 0xFFE0C8FF}, {0xFFFF9AC8, 0xFFB8F3FF, 0xFFFFF3A8}, {0xFF00F0FF, 0xFFFF00E5, 0xFFFFF000},
+            {0xFF6B7280, 0xFFD1D5DB, 0xFFFFFFFF}, {0xFF5A0010, 0xFFE0112B, 0xFFFFC9D0}};
+    public static final String[] VARIANTS = {"Normal", "Ayna", "Dönen", "Dörtlü"};
+
+    public static int palette() { try { return Math.max(0, Math.min(PALETTES.length - 1, Integer.parseInt(Prefs.get("viz_pal", "0")))); } catch (Exception e) { return 0; } }
+    public static int variant() { try { return Math.max(0, Math.min(VARIANTS.length - 1, Integer.parseInt(Prefs.get("viz_var", "0")))); } catch (Exception e) { return 0; } }
+    public static void setPalette(int i) { Prefs.put("viz_pal", "" + i); }
+    public static void setVariant(int i) { Prefs.put("viz_var", "" + i); }
+    public static int[] palColors(int i) { return i == 0 ? new int[]{Theme.ACCENT, Theme.ACCENT2, 0xFFEC4899} : i == 1 ? new int[]{0xFFFF3B3B, 0xFF3BFF6E, 0xFF3B6EFF} : PAL[i]; }
+
+    private static int mixc(int a, int b, float t) {
+        return android.graphics.Color.rgb((int) (android.graphics.Color.red(a) + (android.graphics.Color.red(b) - android.graphics.Color.red(a)) * t),
+                (int) (android.graphics.Color.green(a) + (android.graphics.Color.green(b) - android.graphics.Color.green(a)) * t),
+                (int) (android.graphics.Color.blue(a) + (android.graphics.Color.blue(b) - android.graphics.Color.blue(a)) * t));
+    }
+
+    /** Seçili paletten t (0-1) noktasındaki renk. */
+    public static int pal(float t) {
+        t = Math.max(0f, Math.min(1f, t));
+        int pi = palette();
+        if (pi == 1) return android.graphics.Color.HSVToColor(new float[]{t * 360f, 0.75f, 1f});
+        int[] c = palColors(pi);
+        return t < 0.5f ? mixc(c[0], c[1], t * 2f) : mixc(c[1], c[2], (t - 0.5f) * 2f);
+    }
 
     public static final float[] raw = new float[N];
     public static final float[] wave = new float[128];
