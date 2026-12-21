@@ -60,6 +60,11 @@ public final class PlayerUi implements Player.Listener {
     private VSeek sSeek;
     private IconView sPlay;
     private boolean sDragging;
+    // albüm videosu
+    private FrameLayout coverBox;
+    private android.webkit.WebView vw;
+    private String vwKey = "";
+    private android.graphics.Bitmap curCover;
     private String loadedPath = "";
     private String curTitle = "", curArtist = "";
 
@@ -171,7 +176,13 @@ public final class PlayerUi implements Player.Listener {
         pCover.setScaleType(ImageView.ScaleType.CENTER_CROP);
         pCover.setBackground(Theme.rounded(Theme.SURFACE3, 16));
         pCover.setClipToOutline(true);
-        top.addView(pCover, new LinearLayout.LayoutParams(Theme.dp(84), Theme.dp(84)));
+        coverBox = new FrameLayout(a);
+        coverBox.setBackground(Theme.rounded(Theme.SURFACE3, 16));
+        coverBox.setClipToOutline(true);
+        coverBox.addView(pCover, new FrameLayout.LayoutParams(-1, -1));
+        coverBox.setOnClickListener(v -> showPhoto());
+        coverBox.setOnLongClickListener(v -> { toggleVideo(); return true; });
+        top.addView(coverBox, new LinearLayout.LayoutParams(Theme.dp(84), Theme.dp(84)));
         LinearLayout tc = new LinearLayout(a);
         tc.setOrientation(LinearLayout.VERTICAL);
         pTitle = Theme.text(a, "", 18, Theme.TEXT, true);
@@ -189,6 +200,7 @@ public final class PlayerUi implements Player.Listener {
         LinearLayout.LayoutParams tcp = new LinearLayout.LayoutParams(0, -2, 1f);
         tcp.leftMargin = Theme.dp(14);
         top.addView(tc, tcp);
+        top.addView(btn(IconView.MORE, 40, 22, this::coverMenu), new LinearLayout.LayoutParams(Theme.dp(40), Theme.dp(40)));
         top.addView(btn(IconView.UP, 40, 22, this::hidePopup), new LinearLayout.LayoutParams(Theme.dp(40), Theme.dp(40)));
         card.addView(top, new LinearLayout.LayoutParams(-1, -2));
 
@@ -267,6 +279,7 @@ public final class PlayerUi implements Player.Listener {
         card.addView(pQueue, new LinearLayout.LayoutParams(-1, -2));
 
         swCard.excl = new View[]{seekRow, wrap};
+        h.post(this::applyPlayerTheme);
         swCard.cbUp = dy -> {
             if (dy < -Theme.dp(60)) collapseToStrip();
             else card.animate().translationY(0).setDuration(150).start();
@@ -442,6 +455,161 @@ public final class PlayerUi implements Player.Listener {
         lp.leftMargin = Theme.dp(6);
         lp.rightMargin = Theme.dp(6);
         popup.addView(side, lp);
+    }
+
+    // ------------------------------------------------------------ albüm videosu
+
+    private static int blend(int a, int b, float t) {
+        int r = (int) (Color.red(a) * t + Color.red(b) * (1 - t));
+        int g = (int) (Color.green(a) * t + Color.green(b) * (1 - t));
+        int bl = (int) (Color.blue(a) * t + Color.blue(b) * (1 - t));
+        return Color.rgb(r, g, bl);
+    }
+
+    /** Pop-up çalar teması: biçim ve renk. */
+    private void applyPlayerTheme() {
+        int t = 0;
+        try { t = Integer.parseInt(Prefs.get("ptheme", "0")); } catch (Exception ignore) {}
+        android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{Theme.SURFACE2, Theme.SURFACE});
+        float r = Theme.dp(26);
+        boolean floating = t != 0;
+        switch (t) {
+            case 1:
+                d.setCornerRadius(Theme.dp(30));
+                d.setStroke(Theme.dp(1), Theme.SURFACE3);
+                break;
+            case 2:
+                d.setColors(new int[]{Theme.SURFACE, Theme.SURFACE});
+                d.setCornerRadius(Theme.dp(30));
+                d.setStroke(Theme.dp(2), Theme.ACCENT);
+                break;
+            case 3:
+                d.setOrientation(android.graphics.drawable.GradientDrawable.Orientation.TL_BR);
+                d.setColors(new int[]{blend(Theme.ACCENT, Theme.SURFACE, 0.35f), blend(0xFFEC4899, Theme.SURFACE, 0.25f), Theme.SURFACE});
+                d.setCornerRadius(Theme.dp(30));
+                break;
+            case 4:
+                d.setColors(new int[]{(Theme.SURFACE & 0x00FFFFFF) | 0xE0000000, (Theme.SURFACE & 0x00FFFFFF) | 0xD0000000});
+                d.setCornerRadius(Theme.dp(30));
+                d.setStroke(Theme.dp(1), Theme.SURFACE3);
+                break;
+            default:
+                d.setCornerRadii(new float[]{0, 0, 0, 0, r, r, r, r});
+        }
+        card.setBackground(d);
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) card.getLayoutParams();
+        int m = floating ? Theme.dp(10) : 0;
+        lp.setMargins(m, floating ? Theme.dp(34) : 0, m, 0);
+        card.setLayoutParams(lp);
+        card.setElevation(floating ? Theme.dp(12) : 0);
+    }
+
+    private String savedKey() {
+        File f = pl.current();
+        return f == null ? "" : "yt:" + f.getAbsolutePath();
+    }
+
+    private boolean videoOn() { return Prefs.flag("ytOn", false); }
+
+    /** Pop-up açık + video modu açık + bu şarkıda video varsa oynatır; aksi halde durdurur. */
+    private void syncVideo() {
+        String[] sv = VideoArt.parse(Prefs.get(savedKey(), ""));
+        boolean want = popupShown && mode == 0 && videoOn() && sv != null && pl.hasTrack();
+        if (!want) {
+            if (vw != null) { VideoArt.stop(vw); vw.setVisibility(View.GONE); }
+            vwKey = "";
+            return;
+        }
+        if (vw == null) {
+            vw = VideoArt.create(act, null);
+            vw.setClickable(false);
+            vw.setFocusable(false);
+            vw.setOnTouchListener((v, e) -> true);
+            coverBox.addView(vw, new FrameLayout.LayoutParams(-1, -1));
+        }
+        vw.setVisibility(View.VISIBLE);
+        String key = sv[0] + "|" + sv[1];
+        if (!key.equals(vwKey)) {
+            vwKey = key;
+            int st = 0;
+            try { st = Integer.parseInt(sv[1]); } catch (Exception ignore) {}
+            VideoArt.load(vw, sv[0], st);
+        }
+    }
+
+    /** Uzun basış: video modunu aç/kapat. Videosu yoksa seçtirir. */
+    private void toggleVideo() {
+        String[] sv = VideoArt.parse(Prefs.get(savedKey(), ""));
+        if (sv == null) {
+            Utils.toast(act, "Bu şarkıya henüz video seçilmedi");
+            pickVideo();
+            return;
+        }
+        boolean on = !videoOn();
+        Prefs.putFlag("ytOn", on);
+        Utils.toast(act, on ? "Albüm videosu açık (sessiz)" : "Albüm videosu kapalı");
+        syncVideo();
+    }
+
+    /** Tek dokunuş: albüm fotoğrafı büyük görünür. */
+    private void showPhoto() {
+        if (curCover == null) { Utils.toast(act, "Bu şarkıda albüm resmi yok"); return; }
+        android.app.Dialog d = new android.app.Dialog(act, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        ImageView iv = new ImageView(act);
+        iv.setBackgroundColor(Color.BLACK);
+        iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        iv.setImageBitmap(curCover);
+        iv.setOnClickListener(v -> d.dismiss());
+        d.setContentView(iv);
+        d.show();
+    }
+
+    private void pickVideo() {
+        String q = (curArtist + " " + curTitle).trim();
+        final String key = savedKey();
+        VideoArt.pick(act, q, (id, st) -> {
+            Prefs.put(key, id + "|" + st);
+            Prefs.putFlag("ytOn", true);
+            vwKey = "";
+            syncVideo();
+            Utils.toast(act, "Video albüm resmi oldu · uzun bas: aç/kapat");
+        });
+    }
+
+    private void coverMenu() {
+        if (!pl.hasTrack()) return;
+        final String key = savedKey();
+        final String[] sv = VideoArt.parse(Prefs.get(key, ""));
+        Sheet sh = new Sheet(act).title("Albüm videosu ve tema");
+        sh.item(IconView.SEARCH, "YouTube’da ara, en güzel yeri seç", this::pickVideo);
+        sh.item(IconView.PASTE, "YouTube linki yapıştır", () -> Sheet.input(act, "YouTube linki", "https://youtu.be/…", "", "Kaydet", link -> {
+            String id = VideoArt.idFrom(link);
+            if (id == null) { Utils.toast(act, "Geçerli bir YouTube linki değil"); return; }
+            Prefs.put(key, id + "|" + VideoArt.startFrom(link));
+            Prefs.putFlag("ytOn", true);
+            vwKey = "";
+            syncVideo();
+        }));
+        if (sv != null) {
+            sh.item(IconView.PLAY, videoOn() ? "Videoyu kapat (fotoğraf)" : "Videoyu aç", this::toggleVideo);
+            sh.item(IconView.IMAGE, "Tam ekran video", () -> {
+                int st = 0;
+                try { st = Integer.parseInt(sv[1]); } catch (Exception ignore) {}
+                VideoArt.fullscreen(act, sv[0], st);
+            });
+            sh.item(IconView.TRASH, "Bu şarkıdan videoyu kaldır", Theme.DANGER, () -> {
+                Prefs.put(key, "");
+                vwKey = "";
+                syncVideo();
+            });
+        }
+        sh.item(IconView.WAND, "Çalar teması", () -> Sheet.choose(act, "Çalar teması",
+                java.util.Arrays.asList("Klasik", "Yüzen kart", "Neon çerçeve", "Gün batımı", "Cam"), i -> {
+                    Prefs.put("ptheme", String.valueOf(i));
+                    applyPlayerTheme();
+                }));
+        sh.show();
     }
 
     /** Dinamik ada gibi: kart yukarı doğru büzülüp üstteki çalar şeridine dönüşür. */
@@ -645,6 +813,7 @@ public final class PlayerUi implements Player.Listener {
             String base = Utils.baseName(f.getName());
             curTitle = base;
             curArtist = "";
+            curCover = null;
             setTexts(base, "", Utils.ext(f.getName()).toUpperCase() + " · " + Utils.size(f.length()));
             cCover.setImageDrawable(null);
             pCover.setImageDrawable(null);
@@ -661,9 +830,11 @@ public final class PlayerUi implements Player.Listener {
                 info.append(" · ").append(Utils.size(f.length()));
                 setTexts(t, m.artist, info.toString());
                 Bitmap cb = m.cover;
+                curCover = cb;
                 if (cb != null) { cCover.setImageBitmap(cb); pCover.setImageBitmap(cb); sCover.setImageBitmap(cb); }
             });
         }
+        syncVideo();
     }
 
     private void setTexts(String title, String artist, String info) {
