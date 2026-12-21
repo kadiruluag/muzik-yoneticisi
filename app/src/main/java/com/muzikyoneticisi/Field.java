@@ -16,13 +16,29 @@ public class Field extends LinearLayout {
     public final EditText edit;
     private final TextView label;
     private Runnable onChange;
+    private final LinearLayout head;
+
+    /** Etiket satırının sağına küçük bir eylem düğmesi ekler. */
+    public void addAction(String text, Runnable r, Runnable longPress) {
+        TextView b = Theme.text(getContext(), text, 12, Theme.ACCENT, true);
+        b.setPadding(Theme.dp(12), Theme.dp(4), Theme.dp(12), Theme.dp(4));
+        b.setBackground(Theme.rounded(Theme.SURFACE3, 14));
+        b.setOnClickListener(v -> r.run());
+        if (longPress != null) LongPress.on(b, 400, longPress);
+        LayoutParams lp = new LayoutParams(-2, -2);
+        lp.bottomMargin = Theme.dp(4);
+        head.addView(b, lp);
+    }
 
     public Field(Context c, String labelText, boolean multiline, String[] suggestions) {
         super(c);
         setOrientation(VERTICAL);
         label = Theme.text(c, labelText, 11, Theme.TEXT2, true);
         label.setPadding(Theme.dp(4), 0, 0, Theme.dp(5));
-        addView(label);
+        head = new LinearLayout(c);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.addView(label, new LayoutParams(0, -2, 1f));
+        addView(head);
         if (suggestions != null) {
             AutoCompleteTextView ac = new AutoCompleteTextView(c);
             ac.setAdapter(new ArrayAdapter<String>(c, android.R.layout.simple_dropdown_item_1line, suggestions) {
