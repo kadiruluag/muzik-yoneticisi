@@ -58,18 +58,20 @@ public final class AiComment {
         String info = "Şarkı: " + artist + " - " + title + (album.isEmpty() ? "" : "\nAlbüm/EP: " + album)
                 + (genre.isEmpty() ? "" : "\nTür: " + genre) + (year.isEmpty() ? "" : "\nYıl: " + year)
                 + (label.isEmpty() ? "" : "\nPlak şirketi: " + label) + (bpm.isEmpty() ? "" : "\nBPM: " + bpm);
-        String prompt = "Aşağıdaki şarkı için Türkçe, kısa (en çok 3 cümle) bir müzikal yapı ve ses karakteri yorumu yaz. "
-                + "Birbirinden farklı 3 seçenek ver: 1) kısa ve net, 2) ritim/ses detaylı, 3) atmosferi anlatan. "
-                + "BPM biliniyorsa yaz. Müzikal anahtarı (Do Majör gibi) yazma. Cümleleri \"bekleniyor\" gibi tahmin kalıplarıyla bitirme, "
-                + "net ve kendinden emin yaz. Kaynak ya da dinleyici yorumuna atıf yapma. Emin olmadığın bilgiyi uydurma. "
+        String prompt = "Aşağıdaki şarkı için Türkçe, zengin ve akıcı bir yorum yaz. Her seçenek 3-4 cümle, en çok 550 karakter olsun. "
+                + "Yorumda şunlar geçsin: plak şirketinin ve sanatçının sahnedeki yeri/geçmişi (biliyorsan), parçanın BPM'i, "
+                + "ritim-bas-synth-vokal gibi müzikal yapısı, katmanlanma ve ses karakteri, dans pistindeki etkisi ve atmosferi. "
+                + "Birbirinden farklı 3 seçenek ver: 1) etiket ve sanatçı geçmişini öne çıkaran, 2) müzikal yapıyı ve sesi detaylandıran, "
+                + "3) atmosferi ve duyguyu anlatan. Müzikal anahtarı (Do Majör gibi) yazma. Cümleleri \"bekleniyor\" gibi tahmin kalıplarıyla bitirme; "
+                + "net ve kendinden emin yaz. Kaynak, site ya da dinleyici yorumuna atıf yapma. Emin olmadığın bilgiyi uydurma, bilmediğin kısmı atla. "
                 + "Yalnızca JSON dizi döndür: [\"...\",\"...\",\"...\"]\n\n" + info;
         JSONObject body = new JSONObject();
         body.put("model", "claude-haiku-5-5");
-        body.put("max_tokens", 900);
+        body.put("max_tokens", 1500);
         body.put("messages", new JSONArray().put(new JSONObject().put("role", "user").put("content", prompt)));
         HttpURLConnection c = (HttpURLConnection) new URL("https://api.anthropic.com/v1/messages").openConnection();
         c.setConnectTimeout(12000);
-        c.setReadTimeout(40000);
+        c.setReadTimeout(60000);
         c.setRequestMethod("POST");
         c.setDoOutput(true);
         c.setRequestProperty("x-api-key", key());
