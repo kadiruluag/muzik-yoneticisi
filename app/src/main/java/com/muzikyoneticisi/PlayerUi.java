@@ -48,6 +48,9 @@ public final class PlayerUi implements Player.Listener {
         View row = compact.getChildAt(0);
         if (row instanceof LinearLayout) { LinearLayout r = (LinearLayout) row; View last = r.getChildAt(r.getChildCount() - 1); if (last != null) last.setVisibility(View.GONE); }
     }
+    /** Oynatıcıya özel, bordo yerine kıpkırmızı vurgu. */
+    public static final int RED = 0xFFFF1A1A;
+
     public final FrameLayout popup;
 
     // şerit
@@ -181,7 +184,7 @@ public final class PlayerUi implements Player.Listener {
         row.addView(col, cp);
         row.addView(btn(IconView.PREV, 40, 20, () -> pl.prev()), new LinearLayout.LayoutParams(Theme.dp(40), Theme.dp(40)));
         FrameLayout playHolder = new FrameLayout(a);
-        playHolder.setBackground(Theme.rippleCircle(Theme.ACCENT));
+        playHolder.setBackground(Theme.rippleCircle(RED));
         cPlay = new IconView(a, IconView.PLAY, Color.WHITE);
         playHolder.addView(cPlay, new FrameLayout.LayoutParams(Theme.dp(20), Theme.dp(20), Gravity.CENTER));
         playHolder.setOnClickListener(v -> pl.toggle());
@@ -202,7 +205,7 @@ public final class PlayerUi implements Player.Listener {
         srow.addView(cPos, new LinearLayout.LayoutParams(Theme.dp(36), -2));
         cSeek = new SeekBar(a);
         cSeek.setMax(1000);
-        cSeek.setThumbTintList(ColorStateList.valueOf(Theme.ACCENT));
+        cSeek.setThumbTintList(ColorStateList.valueOf(RED));
         styleSeek(cSeek);
         cSeek.setPadding(Theme.dp(10), 0, Theme.dp(10), 0);
         cSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
@@ -232,7 +235,7 @@ public final class PlayerUi implements Player.Listener {
         cShufHolder.setOnClickListener(v -> pl.toggleShuffle());
         cRepHolder = new FrameLayout(a);
         cRepHolder.addView(new IconView(a, IconView.REPEAT, Theme.TEXT2), new FrameLayout.LayoutParams(Theme.dp(20), Theme.dp(20), Gravity.CENTER));
-        cRepBadge = Theme.text(a, "1", 8, Theme.ACCENT, true);
+        cRepBadge = Theme.text(a, "1", 8, RED, true);
         cRepBadge.setVisibility(View.GONE);
         cRepHolder.addView(cRepBadge, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
         cRepHolder.setContentDescription("Tekrar");
@@ -310,7 +313,7 @@ public final class PlayerUi implements Player.Listener {
         LinearLayout.LayoutParams tcp = new LinearLayout.LayoutParams(0, -2, 1f);
         tcp.leftMargin = Theme.dp(14);
         top.addView(tc, tcp);
-        top.addView(btn(IconView.MORE, 40, 22, this::coverMenu), new LinearLayout.LayoutParams(Theme.dp(40), Theme.dp(40)));
+        top.addView(btn(IconView.MORE, 40, 22, () -> PlayOptions.show(act)), new LinearLayout.LayoutParams(Theme.dp(40), Theme.dp(40)));
         top.addView(btn(IconView.UP, 40, 22, this::hidePopup), new LinearLayout.LayoutParams(Theme.dp(40), Theme.dp(40)));
         card.addView(top, new LinearLayout.LayoutParams(-1, -2));
 
@@ -321,7 +324,7 @@ public final class PlayerUi implements Player.Listener {
         pDur = Theme.text(a, "0:00", 12, Theme.TEXT2, false);
         seek = new SeekBar(a);
         seek.setMax(1000);
-        seek.setThumbTintList(ColorStateList.valueOf(Theme.ACCENT));
+        seek.setThumbTintList(ColorStateList.valueOf(RED));
         styleSeek(seek);
         seek.setPadding(Theme.dp(14), 0, Theme.dp(14), 0);
         seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
@@ -348,7 +351,7 @@ public final class PlayerUi implements Player.Listener {
         ctl.addView(btn(IconView.PREV, 52, 26, () -> pl.prev()), new LinearLayout.LayoutParams(Theme.dp(52), Theme.dp(52)));
         ctl.addView(skip(IconView.SKIP_BACK, -10000), lpm(Theme.dp(52), Theme.dp(52), 4));
         FrameLayout big = new FrameLayout(a);
-        big.setBackground(Theme.rippleCircle(Theme.ACCENT));
+        big.setBackground(Theme.rippleCircle(RED));
         pPlay = new IconView(a, IconView.PLAY, Color.WHITE);
         big.addView(pPlay, new FrameLayout.LayoutParams(Theme.dp(30), Theme.dp(30), Gravity.CENTER));
         big.setOnClickListener(v -> pl.toggle());
@@ -366,19 +369,23 @@ public final class PlayerUi implements Player.Listener {
         // ikincil satır
         LinearLayout sec = new LinearLayout(a);
         sec.setGravity(Gravity.CENTER_VERTICAL);
-        shuffleChip = iconChip(IconView.SHUFFLE, "Karışık çal", () -> pl.toggleShuffle());
-        repeatChip = iconChip(IconView.REPEAT, "Tekrar", () -> pl.cycleRepeat());
-        repeatBadge = Theme.text(a, "1", 8, Theme.ACCENT, true);
+        shuffleChip = iconChip(IconView.SHUFFLE, "Karışık çal", "Karıştır", () -> pl.toggleShuffle());
+        repeatChip = iconChip(IconView.REPEAT, "Tekrar", "Tekrar", () -> pl.cycleRepeat());
+        repeatBadge = Theme.text(a, "1", 8, RED, true);
         repeatBadge.setVisibility(View.GONE);
-        repeatChip.addView(repeatBadge, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
-        FrameLayout eqChip = iconChip(IconView.EQ, "Ekolayzır", () -> toggleEq());
-        FrameLayout tags = iconChip(IconView.TAG_EDIT, "Etiketi düzenle", () -> { File f = pl.current(); if (f != null) { hidePopup(); host.editTags(f); } });
-        FrameLayout where = iconChip(IconView.FOLDER, "Klasörü aç", () -> { File f = pl.current(); if (f != null) { hidePopup(); host.locate(f); } });
+        FrameLayout.LayoutParams rbp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        rbp.topMargin = Theme.dp(12);
+        repeatChip.addView(repeatBadge, rbp);
+        FrameLayout eqChip = iconChip(IconView.EQ, "Ekolayzır", "Ekolayzır", () -> toggleEq());
+        FrameLayout tags = iconChip(IconView.TAG_EDIT, "Etiketi düzenle", "Etiket", () -> { File f = pl.current(); if (f != null) { hidePopup(); host.editTags(f); } });
+        FrameLayout where = iconChip(IconView.FOLDER, "Klasörü aç", "Klasör", () -> { File f = pl.current(); if (f != null) { hidePopup(); host.locate(f); } });
         pQueue = Theme.text(a, "", 12, Theme.TEXT3, false);
         pQueue.setGravity(Gravity.END);
         sec.setGravity(Gravity.CENTER);
-        for (View v : new View[]{shuffleChip, repeatChip, eqChip, tags, where})
-            sec.addView(v, new LinearLayout.LayoutParams(0, Theme.dp(46), 1f));
+        listsChip = iconChip(IconView.LIST, "Listeler", "Listeler", this::listsMenu);
+        listsChip.setVisibility(Prefs.flag("player_lists_btn", true) ? View.VISIBLE : View.GONE);
+        for (View v : new View[]{listsChip, shuffleChip, repeatChip, eqChip, tags, where})
+            sec.addView(v, new LinearLayout.LayoutParams(0, Theme.dp(56), 1f));
         LinearLayout.LayoutParams sp2 = new LinearLayout.LayoutParams(-1, -2);
         sp2.topMargin = Theme.dp(12);
         View wrap = sec;
@@ -386,6 +393,8 @@ public final class PlayerUi implements Player.Listener {
         eqPanel = new EqPanel(a);
         eqScroll = new android.widget.ScrollView(a);
         eqScroll.setVerticalScrollBarEnabled(false);
+        eqScroll.setOutlineProvider(android.view.ViewOutlineProvider.BOUNDS);
+        eqScroll.setClipToOutline(true);
         eqScroll.addView(eqPanel);
         eqScroll.setVisibility(View.GONE);
         LinearLayout.LayoutParams epl = new LinearLayout.LayoutParams(-1, (int) (a.getResources().getDisplayMetrics().heightPixels * 0.40f));
@@ -403,25 +412,9 @@ public final class PlayerUi implements Player.Listener {
         LinearLayout.LayoutParams stp = new LinearLayout.LayoutParams(Theme.dp(96), Theme.dp(42));
         stp.gravity = Gravity.CENTER_HORIZONTAL;
         stp.topMargin = Theme.dp(12);
-        LinearLayout btnRow = new LinearLayout(act);
-        btnRow.setGravity(Gravity.CENTER);
-        TextView libBtn = new TextView(act);
-        libBtn.setText("Akıt Gelsin");
-        libBtn.setTextColor(Color.WHITE);
-        libBtn.setTextSize(14);
-        libBtn.setTypeface(null, android.graphics.Typeface.BOLD);
-        libBtn.setGravity(Gravity.CENTER);
-        libBtn.setBackground(Theme.ripple(Theme.accentGradient(21), 21));
-        libBtn.setContentDescription("Akıt Gelsin: müzik kütüphanesini aç");
-        libBtn.setOnClickListener(v -> host.openLibrary());
-        LinearLayout.LayoutParams lbp = new LinearLayout.LayoutParams(Theme.dp(170), Theme.dp(42));
-        btnRow.addView(libBtn, lbp);
         LinearLayout.LayoutParams stl = new LinearLayout.LayoutParams(Theme.dp(46), Theme.dp(26));
         stl.topMargin = Theme.dp(2);
         bigCol.addView(stop, stl);
-        LinearLayout.LayoutParams brp = new LinearLayout.LayoutParams(-1, -2);
-        brp.topMargin = Theme.dp(12);
-        card.addView(btnRow, brp);
         card.addView(pQueue, new LinearLayout.LayoutParams(-1, -2));
 
         swCard.excl = new View[]{seekRow, wrap, eqScroll};
@@ -593,7 +586,7 @@ public final class PlayerUi implements Player.Listener {
         side.addView(btn(IconView.PREV, 32, 18, () -> pl.prev()), new LinearLayout.LayoutParams(Theme.dp(32), Theme.dp(32)));
         side.addView(skip(IconView.SKIP_BACK, -10000), new LinearLayout.LayoutParams(Theme.dp(36), Theme.dp(36)));
         FrameLayout big = new FrameLayout(a);
-        big.setBackground(Theme.rippleCircle(Theme.ACCENT));
+        big.setBackground(Theme.rippleCircle(RED));
         sPlay = new IconView(a, IconView.PLAY, Color.WHITE);
         big.addView(sPlay, new FrameLayout.LayoutParams(Theme.dp(26), Theme.dp(26), Gravity.CENTER));
         big.setOnClickListener(v -> pl.toggle());
@@ -625,7 +618,7 @@ public final class PlayerUi implements Player.Listener {
         lp.rightMargin = Theme.dp(4);
         // otomatik gizlenince kenarda kalan küçük tutamak
         sideHandle = new FrameLayout(a);
-        sideHandle.setBackground(Theme.rounded((Theme.ACCENT & 0x00FFFFFF) | 0xCC000000, 12));
+        sideHandle.setBackground(Theme.rounded((RED & 0x00FFFFFF) | 0xCC000000, 12));
         sideHandle.addView(new IconView(a, IconView.CHEVRON, Color.WHITE), new FrameLayout.LayoutParams(Theme.dp(14), Theme.dp(14), Gravity.CENTER));
         sideHandle.setVisibility(View.GONE);
         sideHandle.setOnClickListener(v -> expandSide());
@@ -659,11 +652,11 @@ public final class PlayerUi implements Player.Listener {
             case 2:
                 d.setColors(new int[]{Theme.SURFACE, Theme.SURFACE});
                 d.setCornerRadius(Theme.dp(30));
-                d.setStroke(Theme.dp(2), Theme.ACCENT);
+                d.setStroke(Theme.dp(2), RED);
                 break;
             case 3:
                 d.setOrientation(android.graphics.drawable.GradientDrawable.Orientation.TL_BR);
-                d.setColors(new int[]{blend(Theme.ACCENT, Theme.SURFACE, 0.35f), blend(0xFFEC4899, Theme.SURFACE, 0.25f), Theme.SURFACE});
+                d.setColors(new int[]{blend(RED, Theme.SURFACE, 0.35f), blend(0xFFEC4899, Theme.SURFACE, 0.25f), Theme.SURFACE});
                 d.setCornerRadius(Theme.dp(30));
                 break;
             case 4:
@@ -806,7 +799,7 @@ public final class PlayerUi implements Player.Listener {
         final boolean[] drag = {false};
         final SeekBar sb = new SeekBar(act);
         sb.setMax(1000);
-        sb.setThumbTintList(ColorStateList.valueOf(Theme.ACCENT));
+        sb.setThumbTintList(ColorStateList.valueOf(RED));
         styleSeek(sb);
         sb.setPadding(Theme.dp(14), 0, Theme.dp(14), 0);
         sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
@@ -830,7 +823,7 @@ public final class PlayerUi implements Player.Listener {
         }), new LinearLayout.LayoutParams(0, Theme.dp(56), 1f));
         ctl.addView(btn(IconView.PREV, 56, 30, () -> pl.prev()), new LinearLayout.LayoutParams(0, Theme.dp(56), 1f));
         FrameLayout big = new FrameLayout(act);
-        big.setBackground(Theme.rippleCircle(Theme.ACCENT));
+        big.setBackground(Theme.rippleCircle(RED));
         final IconView bp = new IconView(act, IconView.PLAY, Color.WHITE);
         big.addView(bp, new FrameLayout.LayoutParams(Theme.dp(34), Theme.dp(34), Gravity.CENTER));
         big.setOnClickListener(v -> pl.toggle());
@@ -851,8 +844,8 @@ public final class PlayerUi implements Player.Listener {
             if (curCover != null) art.setImageBitmap(curCover); else art.setImageDrawable(new IconDrawable(IconView.NOTE, Theme.TEXT3));
             boolean fv = cf != null && Playlists.isFav(cf.getAbsolutePath());
             heart.set(fv ? IconView.HEART_FILL : IconView.HEART).tint(fv ? 0xFFFF1133 : Theme.TEXT2);
-            shuf.tint(pl.shuffle() ? Theme.ACCENT : Theme.TEXT2);
-            rep.tint(pl.repeat() != 0 ? Theme.ACCENT : Theme.TEXT2);
+            shuf.tint(pl.shuffle() ? RED : Theme.TEXT2);
+            rep.tint(pl.repeat() != 0 ? RED : Theme.TEXT2);
             bp.set(pl.isPlaying() ? IconView.PAUSE : IconView.PLAY);
         };
         final Player.Listener ls = () -> h.post(fill);
@@ -970,7 +963,7 @@ public final class PlayerUi implements Player.Listener {
 
     /** Seek çubuğu: varsayılan ince iz, vurgu renginde dolgu. */
     private static void styleSeek(SeekBar bar) {
-        bar.setProgressTintList(ColorStateList.valueOf(Theme.ACCENT));
+        bar.setProgressTintList(ColorStateList.valueOf(RED));
         bar.setProgressBackgroundTintList(ColorStateList.valueOf(Theme.SURFACE3));
     }
 
@@ -996,6 +989,19 @@ public final class PlayerUi implements Player.Listener {
         if (f == null) return;
         if (!Utils.isTaggable(f)) { Utils.toast(act, "Albüm resmi yalnızca MP3 ve FLAC dosyalarına gömülür"); return; }
         CoverFinder.show(act, f, curArtist == null ? "" : curArtist, (curTitle == null || curTitle.equals(f.getName())) ? "" : curTitle, () -> { loadedPath = ""; refresh(); });
+    }
+
+    private FrameLayout listsChip;
+
+    /** Listelere hızlı erişim: tüm şarkılar, çalma listeleri, albümler, sanatçılar, kuyruk. */
+    private void listsMenu() {
+        Sheet s = new Sheet(act).title("Listeler");
+        s.item(IconView.SONGS, "Tüm şarkılar", () -> { hidePopup(); host.openLibrary(0); });
+        s.item(IconView.LIST, "Çalma listelerim", () -> { hidePopup(); host.openLibrary(3); });
+        s.item(IconView.NOTE, "Albümler", () -> { hidePopup(); host.openLibrary(1); });
+        s.item(IconView.NOTE, "Sanatçılar", () -> { hidePopup(); host.openLibrary(2); });
+        s.item(IconView.PLAY, "Çalma kuyruğu", () -> { hidePopup(); host.openLibrary(4); });
+        s.show();
     }
 
     private void coverMenu() {
@@ -1159,6 +1165,19 @@ public final class PlayerUi implements Player.Listener {
     }
 
     /** Yalnızca simge; uzun basınca işlevin adı görünür. */
+    private FrameLayout iconChip(int icon, String label, String cap, Runnable r) {
+        FrameLayout f = iconChip(icon, label, r);
+        FrameLayout.LayoutParams ip = (FrameLayout.LayoutParams) f.getChildAt(0).getLayoutParams();
+        ip.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+        ip.topMargin = Theme.dp(6);
+        TextView t = Theme.text(act, cap, 10, Theme.TEXT2, false);
+        t.setSingleLine(true);
+        t.setGravity(Gravity.CENTER);
+        f.addView(t, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
+        ((FrameLayout.LayoutParams) t.getLayoutParams()).bottomMargin = Theme.dp(3);
+        return f;
+    }
+
     private FrameLayout iconChip(int icon, String label, Runnable r) {
         FrameLayout f = new FrameLayout(act);
         f.setBackground(Theme.rippleCircle(0));
@@ -1174,8 +1193,8 @@ public final class PlayerUi implements Player.Listener {
     }
 
     private void setChipOn(FrameLayout f, boolean on) {
-        ((IconView) f.getChildAt(0)).tint(on ? Theme.ACCENT : Theme.TEXT2);
-        f.setBackground(on ? Theme.rippleRound(Theme.ACCENT & 0x00FFFFFF | 0x26000000, 22) : Theme.rippleCircle(0));
+        ((IconView) f.getChildAt(0)).tint(on ? RED : Theme.TEXT2);
+        f.setBackground(on ? Theme.rippleRound(RED & 0x00FFFFFF | 0x26000000, 22) : Theme.rippleCircle(0));
     }
 
     private TextView chip(String s) {
@@ -1190,6 +1209,7 @@ public final class PlayerUi implements Player.Listener {
     public boolean isPopupShown() { return popupShown; }
 
     public void showPopup() {
+        if (listsChip != null) listsChip.setVisibility(Prefs.flag("player_lists_btn", true) ? View.VISIBLE : View.GONE);
         if (!pl.hasTrack()) return;
         if (popupShown) { refresh(); return; }   // zaten açık: yeniden animasyon yapma
         popupShown = true;

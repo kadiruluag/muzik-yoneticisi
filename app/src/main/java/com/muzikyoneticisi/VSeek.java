@@ -37,7 +37,7 @@ public class VSeek extends View {
         r.set(cx - tw / 2, top, cx + tw / 2, bot);
         c.drawRoundRect(r, tw, tw, p);
         float y = top + (bot - top) * progress / 1000f;
-        p.setColor(Theme.ACCENT);
+        p.setColor(PlayerUi.RED);
         r.set(cx - tw / 2, top, cx + tw / 2, y);
         c.drawRoundRect(r, tw, tw, p);
         c.drawCircle(cx, y, Theme.dp(touching ? 9 : 7), p);

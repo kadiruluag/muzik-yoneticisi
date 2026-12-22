@@ -29,6 +29,7 @@ public final class PlayOptions {
         final Runnable back = () -> act.getWindow().getDecorView().post(() -> show(act));
         s.item(IconView.CLOCK, "Uyku zamanlayıcısı: " + sleepInfo, () -> sleep(act, pl, back));
         s.item(IconView.PLAY, "Çalma hızı: " + speedLabel(pl.speed()) + (pl.hasTrack() ? "  (bu şarkı için)" : ""), () -> speed(act, pl, back));
+        s.item(IconView.GEAR, "Oynatıcı ve uygulama ayarları", () -> { if (act instanceof PlayerUi.Host) ((PlayerUi.Host) act).openSettings(); });
         s.item(IconView.NOTE, "Şarkı sözü", () -> Lyrics.show(act, pl, back));
         final boolean cp = Prefs.flag("cover_pulse", true);
         s.item(IconView.VOLUME, "Kapak titreşimi: " + (cp ? "Açık" : "Kapalı (hareketsiz)"), () -> {

@@ -132,8 +132,8 @@ public final class EqPanel extends LinearLayout {
         SeekBar sb = new SeekBar(ctx);
         sb.setMax(max);
         sb.setProgress(val);
-        sb.setProgressTintList(ColorStateList.valueOf(Theme.ACCENT));
-        sb.setThumbTintList(ColorStateList.valueOf(Theme.ACCENT));
+        sb.setProgressTintList(ColorStateList.valueOf(PlayerUi.RED));
+        sb.setThumbTintList(ColorStateList.valueOf(PlayerUi.RED));
         sb.setProgressBackgroundTintList(ColorStateList.valueOf(Theme.SURFACE3));
         TextView v = Theme.text(ctx, fmt(val, max, mb), 11, Theme.TEXT2, true);
         v.setGravity(Gravity.END);
@@ -187,7 +187,7 @@ public final class EqPanel extends LinearLayout {
         for (int i = 0; i < chips.size(); i++) {
             boolean sel = Eq.NAMES[i].equals(name);
             chips.get(i).setTextColor(sel ? Color_WHITE : Theme.TEXT2);
-            chips.get(i).setBackground(Theme.rippleRound(sel ? Theme.ACCENT : Theme.SURFACE3, 16));
+            chips.get(i).setBackground(Theme.rippleRound(sel ? PlayerUi.RED : Theme.SURFACE3, 16));
         }
     }
 
@@ -195,7 +195,7 @@ public final class EqPanel extends LinearLayout {
         boolean on = Eq.on();
         power.setText(on ? "AÇIK" : "KAPALI");
         power.setTextColor(on ? Color_WHITE : Theme.TEXT2);
-        power.setBackground(Theme.rippleRound(on ? Theme.ACCENT : Theme.SURFACE3, 16));
+        power.setBackground(Theme.rippleRound(on ? PlayerUi.RED : Theme.SURFACE3, 16));
     }
 
     // 0 üst = en yüksek kazanç

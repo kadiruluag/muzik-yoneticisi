@@ -1860,12 +1860,12 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         if (radioView != null) { radioView.back(); return; }
         if (playlistView != null) { playlistView.back(); return; }
         if (!uiBuilt) { super.onBackPressed(); return; }
+        if (playerUi.isPopupShown()) { playerUi.hidePopup(); return; }
         if (drawerOpen) { closeDrawer(); return; }
         if (active().inSelection()) { active().clearSelection(); return; }
         if (searchShown) { toggleSearch(); return; }
         if (active().canGoBack() && active().goBack()) return;
         if (active().goUp()) return;
-        if (playerUi.isPopupShown()) { playerUi.hidePopup(); return; }
         super.onBackPressed();
     }
 }

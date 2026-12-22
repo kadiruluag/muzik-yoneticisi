@@ -126,6 +126,8 @@ public final class SettingsView extends FrameLayout {
         LinearLayout.LayoutParams xl = new LinearLayout.LayoutParams(-1, -2);
         xl.topMargin = Theme.dp(10);
         xf.addView(xrow, xl);
+        toggle(DemoView.VIZ, "Oynatıcıda Listeler düğmesi", "player_lists_btn", true,
+                "Oynatıcının tuş satırının başında Listeler düğmesi görünür; basınca tüm şarkılar, çalma listeleri, albümler, sanatçılar ve çalma kuyruğuna hızlıca gidersin.", () -> {});
         toggle(DemoView.VIZ, "Albüm kapağı titreşimi", "cover_pulse", true,
                 "Kapalıyken albüm kapağı hiç oynamaz, hareketsiz görünür.", BassPulse::refresh);
         LinearLayout sens = card(DemoView.VIZ, "Albüm kapağı bas hassasiyeti", valueText("%" + Prefs.geti("bass_sens", 100)),
