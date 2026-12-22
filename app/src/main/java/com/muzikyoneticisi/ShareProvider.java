@@ -17,7 +17,7 @@ public class ShareProvider extends ContentProvider {
 
     public static Uri uriFor(File f) {
         return new Uri.Builder().scheme("content").authority(AUTH)
-                .appendPath("f").appendQueryParameter("p", f.getAbsolutePath()).build();
+                .appendPath("f").appendPath(f.getName()).appendQueryParameter("p", f.getAbsolutePath()).build();
     }
 
     private File fileOf(Uri u) throws FileNotFoundException {
