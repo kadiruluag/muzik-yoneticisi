@@ -11,6 +11,7 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -93,8 +94,11 @@ public class Sheet extends Dialog {
     public Sheet title(String s) {
         if (titleView == null) {
             titleView = Theme.text(getContext(), s, 18, Theme.TEXT, true);
+            titleView.setSingleLine(true);
+            titleView.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+            titleView.setPadding(Theme.dp(4), 0, Theme.dp(4), 0);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-            lp.bottomMargin = Theme.dp(10);
+            lp.bottomMargin = Theme.dp(12);
             body.addView(titleView, 0, lp);
         } else {
             titleView.setText(s);
@@ -103,6 +107,7 @@ public class Sheet extends Dialog {
     }
 
     public Sheet message(String s) {
+        itemsCard = null;
         TextView t = Theme.text(getContext(), s, 14, Theme.TEXT2, false);
         t.setLineSpacing(Theme.dp(2), 1f);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
@@ -112,11 +117,13 @@ public class Sheet extends Dialog {
     }
 
     public Sheet add(View v) {
+        itemsCard = null;
         body.addView(v);
         return this;
     }
 
     public Sheet add(View v, LinearLayout.LayoutParams lp) {
+        itemsCard = null;
         body.addView(v, lp);
         return this;
     }
@@ -151,26 +158,74 @@ public class Sheet extends Dialog {
         return item(icon, label, Theme.TEXT, r);
     }
 
+    private LinearLayout itemsCard;
+
+    private static int tileColor(int icon, int color) {
+        if (color != Theme.TEXT) return color;
+        switch (icon) {
+            case IconView.FOLDER_PLUS: return 0xFF62D2CF;
+            case IconView.REFRESH: return 0xFF60A5FA;
+            case IconView.BOOKMARK: return 0xFFFBBF24;
+            case IconView.SWAP: return 0xFFA78BFA;
+            case IconView.SELECT_ALL: return 0xFF34D399;
+            case IconView.NOTE: return 0xFF22D3EE;
+            case IconView.PLAY: return 0xFF4ADE80;
+            case IconView.INFO: return 0xFF94A3B8;
+            case IconView.TRASH: return 0xFFF87171;
+            case IconView.COPY: return 0xFFC084FC;
+            case IconView.MOVE: return 0xFFFB923C;
+            case IconView.EDIT: return 0xFF60A5FA;
+            case IconView.SHARE: return 0xFF38BDF8;
+            case IconView.STAR: case IconView.HEART: return 0xFFFBBF24;
+            case IconView.TAG: return 0xFFF472B6;
+            case IconView.SEARCH: return 0xFF2DD4BF;
+            case IconView.GEAR: return 0xFF94A3B8;
+            case IconView.SCISSORS: return 0xFFF472B6;
+            case IconView.LIST: return 0xFF62D2CF;
+            default: return Theme.ACCENT;
+        }
+    }
+
     public Sheet item(int icon, String label, int color, Runnable r) {
         Context c = getContext();
+        if (itemsCard == null) {
+            itemsCard = new LinearLayout(c);
+            itemsCard.setOrientation(LinearLayout.VERTICAL);
+            itemsCard.setBackground(Theme.rounded(Theme.SURFACE2, 18));
+            itemsCard.setClipToOutline(true);
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, -2);
+            cl.topMargin = Theme.dp(2); cl.bottomMargin = Theme.dp(6);
+            body.addView(itemsCard, cl);
+        } else {
+            View sep = new View(c);
+            sep.setBackgroundColor((Theme.SURFACE3 & 0x00FFFFFF) | 0x99000000);
+            LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-1, 1);
+            sl.leftMargin = Theme.dp(icon != 0 ? 64 : 16);
+            itemsCard.addView(sep, sl);
+        }
         LinearLayout row = new LinearLayout(c);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(Theme.dp(8), 0, Theme.dp(8), 0);
-        row.setBackground(Theme.ripple(Theme.rounded(Color.TRANSPARENT, 12), 12));
+        row.setPadding(Theme.dp(14), 0, Theme.dp(14), 0);
+        row.setBackground(Theme.ripple(Theme.rounded(Color.TRANSPARENT, 0), 0));
         if (icon != 0) {
-            IconView iv = new IconView(c, icon, color == Theme.TEXT ? Theme.TEXT2 : color);
-            row.addView(iv, new LinearLayout.LayoutParams(Theme.dp(22), Theme.dp(22)));
+            int tc = tileColor(icon, color);
+            FrameLayout tile = new FrameLayout(c);
+            tile.setBackground(Theme.rounded((tc & 0x00FFFFFF) | 0x2E000000, 11));
+            tile.addView(new IconView(c, icon, tc), new FrameLayout.LayoutParams(Theme.dp(20), Theme.dp(20), Gravity.CENTER));
+            row.addView(tile, new LinearLayout.LayoutParams(Theme.dp(36), Theme.dp(36)));
         }
         TextView t = Theme.text(c, label, 15, color, false);
-        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-1, -2);
-        tp.leftMargin = Theme.dp(icon != 0 ? 16 : 4);
+        t.setSingleLine(true);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1f);
+        tp.leftMargin = Theme.dp(icon != 0 ? 14 : 2);
         row.addView(t, tp);
         row.setOnClickListener(v -> {
             dismiss();
             if (r != null) r.run();
         });
-        body.addView(row, new LinearLayout.LayoutParams(-1, Theme.dp(50)));
+        itemsCard.addView(row, new LinearLayout.LayoutParams(-1, Theme.dp(54)));
         return this;
     }
 
