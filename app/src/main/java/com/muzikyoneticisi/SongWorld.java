@@ -31,6 +31,7 @@ public final class SongWorld extends FrameLayout {
     private FrameLayout hero;
     private TemplateView heroTpl;
     private ImageView heroCover;
+    private int cT, cT2, cT3, cCard, cDiv, cChip;
 
     public SongWorld(Activity a, PlayerUi ui, PlayerUi.Host host, File file) {
         super(a);
@@ -39,6 +40,9 @@ public final class SongWorld extends FrameLayout {
         this.host = host;
         this.file = file;
         current = this;
+        boolean photo = ui.cover() != null;
+        if (photo) { cT = 0xFFFFFFFF; cT2 = 0xCCFFFFFF; cT3 = 0x99FFFFFF; cCard = 0x2AFFFFFF; cDiv = 0x22FFFFFF; cChip = 0x26FFFFFF; }
+        else { cT = Theme.TEXT; cT2 = Theme.TEXT2; cT3 = Theme.TEXT3; cCard = Theme.SURFACE2; cDiv = Theme.SURFACE3; cChip = Theme.SURFACE3; }
         setBackground(Theme.pageBg(a));
         setClickable(true);
 
@@ -51,7 +55,7 @@ public final class SongWorld extends FrameLayout {
             bg.setAlpha(0.55f);
             addView(bg, new FrameLayout.LayoutParams(-1, -1));
             View dim = new View(a);
-            dim.setBackgroundColor(0x99000000);
+            dim.setBackgroundColor(0xB3000000);
             addView(dim, new FrameLayout.LayoutParams(-1, -1));
         }
 
@@ -62,10 +66,10 @@ public final class SongWorld extends FrameLayout {
         bar.setPadding(Theme.dp(6), Theme.dp(8), Theme.dp(8), Theme.dp(4));
         FrameLayout back = new FrameLayout(a);
         back.setBackground(Theme.rippleCircle(0));
-        back.addView(new IconView(a, IconView.BACK, Theme.TEXT), new FrameLayout.LayoutParams(Theme.dp(24), Theme.dp(24), Gravity.CENTER));
+        back.addView(new IconView(a, IconView.BACK, cT), new FrameLayout.LayoutParams(Theme.dp(24), Theme.dp(24), Gravity.CENTER));
         back.setOnClickListener(v -> back());
         bar.addView(back, new LinearLayout.LayoutParams(Theme.dp(48), Theme.dp(48)));
-        TextView t = Theme.text(a, "Şarkı dünyası", 20, Theme.TEXT, true);
+        TextView t = Theme.text(a, "Şarkı dünyası", 20, cT, true);
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1f);
         tp.leftMargin = Theme.dp(6);
         bar.addView(t, tp);
@@ -100,14 +104,14 @@ public final class SongWorld extends FrameLayout {
         String tn = Templates.selected(a);
         // kahraman alan
         hero = new FrameLayout(a);
-        hero.setBackground(Theme.rounded(0xFF000000, 26));
+        hero.setBackground(Theme.rounded(0xFF000000, 22));
         hero.setClipToOutline(true);
         int hh = Math.round(getResources().getDisplayMetrics().widthPixels * 0.5625f) - Theme.dp(18);
         if (tn.isEmpty()) {
             heroCover = new ImageView(a);
             heroCover.setScaleType(ImageView.ScaleType.CENTER_CROP);
             if (ui.cover() != null) heroCover.setImageBitmap(ui.cover());
-            else heroCover.setImageDrawable(new IconDrawable(IconView.NOTE, Theme.TEXT3));
+            else heroCover.setImageDrawable(new IconDrawable(IconView.NOTE, cT3));
             hero.addView(heroCover, new FrameLayout.LayoutParams(-1, -1));
             hh = Math.round(getResources().getDisplayMetrics().widthPixels * 0.8f);
         } else {
@@ -117,20 +121,20 @@ public final class SongWorld extends FrameLayout {
         }
         hero.setOnClickListener(v -> ui.showPhoto());
         body.addView(hero, new LinearLayout.LayoutParams(-1, hh));
-        TextView hint = Theme.text(a, tn.isEmpty() ? "Dokun: albüm resmini tam ekran aç" : "Dokun: şablonu tam ekran aç", 11, Theme.TEXT3, false);
+        TextView hint = Theme.text(a, tn.isEmpty() ? "Dokun: albüm resmini tam ekran aç" : "Dokun: şablonu tam ekran aç", 11, cT3, false);
         hint.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(-1, -2);
         hl.topMargin = Theme.dp(6);
         body.addView(hint, hl);
 
-        TextView title = Theme.text(a, ui.title().isEmpty() ? file.getName() : ui.title(), 22, Theme.TEXT, true);
+        TextView title = Theme.text(a, ui.title().isEmpty() ? file.getName() : ui.title(), 22, cT, true);
         title.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams ttl = new LinearLayout.LayoutParams(-1, -2);
         ttl.topMargin = Theme.dp(14);
         body.addView(title, ttl);
         String sub = (ui.artist().isEmpty() ? "" : ui.artist()) + (ui.album().isEmpty() ? "" : (ui.artist().isEmpty() ? "" : "  ·  ") + ui.album());
         if (!sub.isEmpty()) {
-            TextView st = Theme.text(a, sub, 14, Theme.TEXT2, false);
+            TextView st = Theme.text(a, sub, 14, cT2, false);
             st.setGravity(Gravity.CENTER);
             body.addView(st, new LinearLayout.LayoutParams(-1, -2));
         }
@@ -138,8 +142,8 @@ public final class SongWorld extends FrameLayout {
         // şablonlar
         section("Görselleştirici şablonları");
         LinearLayout g = group();
-        TextView info = Theme.text(a, "Bir şablona dokununca hemen yukarıda ve çalarda oynar. Kendi Avee Player şablonlarını ekleyebilirsin.", 12, Theme.TEXT3, false);
-        info.setPadding(Theme.dp(18), Theme.dp(14), Theme.dp(18), Theme.dp(4));
+        TextView info = Theme.text(a, "Bir şablona dokununca hemen yukarıda ve çalarda oynar. Kendi Avee Player şablonlarını ekleyebilirsin.", 12, cT3, false);
+        info.setPadding(Theme.dp(18), Theme.dp(14), Theme.dp(18), Theme.dp(2));
         g.addView(info);
         HorizontalScrollView hs = new HorizontalScrollView(a);
         hs.setHorizontalScrollBarEnabled(false);
@@ -150,10 +154,10 @@ public final class SongWorld extends FrameLayout {
         all.addAll(Templates.list(a));
         for (final String nm : all) {
             boolean on = nm.equals(tn);
-            TextView c = Theme.text(a, nm.isEmpty() ? "Kapalı" : nm, 13, on ? Color.WHITE : Theme.TEXT2, true);
+            TextView c = Theme.text(a, nm.isEmpty() ? "Kapalı" : nm, 13, on ? Color.WHITE : cT2, true);
             c.setSingleLine(true);
-            c.setPadding(Theme.dp(16), Theme.dp(10), Theme.dp(16), Theme.dp(10));
-            c.setBackground(Theme.rounded(on ? Theme.ACCENT : Theme.SURFACE3, 16));
+            c.setPadding(Theme.dp(14), Theme.dp(8), Theme.dp(14), Theme.dp(8));
+            c.setBackground(Theme.rounded(on ? Theme.ACCENT : cChip, 16));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
             lp.rightMargin = Theme.dp(8);
             row.addView(c, lp);
@@ -163,13 +167,13 @@ public final class SongWorld extends FrameLayout {
         g.addView(hs);
         TextView add = Theme.text(a, "Şablon ekle (.viz)", 14, Color.WHITE, true);
         add.setGravity(Gravity.CENTER);
-        add.setBackground(Theme.rounded(0xFF62D2CF, 18));
+        add.setBackground(Theme.accentGradient(16));
         add.setOnClickListener(v -> {
             Intent in = new Intent(Intent.ACTION_GET_CONTENT);
             in.setType("*/*");
             a.startActivityForResult(Intent.createChooser(in, "Avee Player şablonu"), 7702);
         });
-        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(-1, Theme.dp(44));
+        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(-1, Theme.dp(42));
         al.setMargins(Theme.dp(14), Theme.dp(4), Theme.dp(14), Theme.dp(14));
         g.addView(add, al);
 
@@ -215,29 +219,30 @@ public final class SongWorld extends FrameLayout {
     }
 
     private void section(String s) {
-        TextView t = Theme.text(a, s, 13, Theme.TEXT2, true);
+        TextView t = Theme.text(a, s.toUpperCase(), 10.5f, cT3, true);
+        t.setLetterSpacing(0.16f);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.topMargin = Theme.dp(22);
+        lp.topMargin = Theme.dp(24);
         lp.bottomMargin = Theme.dp(8);
-        lp.leftMargin = Theme.dp(6);
+        lp.leftMargin = Theme.dp(8);
         body.addView(t, lp);
     }
 
     private LinearLayout group() {
         LinearLayout g = new LinearLayout(a);
         g.setOrientation(LinearLayout.VERTICAL);
-        g.setBackground(Theme.rounded(Theme.SURFACE, 26));
+        g.setBackground(Theme.rounded(cCard, 20));
+        g.setClipToOutline(true);
         body.addView(g, new LinearLayout.LayoutParams(-1, -2));
         return g;
     }
 
     private void divider(LinearLayout g) {
         View d = new View(a);
-        d.setBackgroundColor(Theme.SURFACE3);
-        d.setAlpha(0.6f);
+        d.setBackgroundColor(cDiv);
         LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(-1, Math.max(1, Theme.dp(0.6f)));
-        dl.leftMargin = Theme.dp(18);
-        dl.rightMargin = Theme.dp(18);
+        dl.leftMargin = Theme.dp(64);
+        dl.rightMargin = Theme.dp(14);
         g.addView(d, dl);
     }
 
@@ -245,23 +250,30 @@ public final class SongWorld extends FrameLayout {
         if (g.getChildCount() > 0) divider(g);
         LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(Theme.dp(58));
-        row.setPadding(Theme.dp(18), Theme.dp(8), Theme.dp(14), Theme.dp(8));
+        row.setMinimumHeight(Theme.dp(sub != null && !sub.isEmpty() ? 58 : 50));
+        row.setPadding(Theme.dp(14), Theme.dp(6), Theme.dp(12), Theme.dp(6));
         row.setBackground(Theme.ripple(Theme.rounded(Color.TRANSPARENT, 0), 0));
-        row.addView(new IconView(a, icon, Theme.ACCENT), new LinearLayout.LayoutParams(Theme.dp(24), Theme.dp(24)));
+        int col = MainActivity.drawerColor(icon);
+        FrameLayout tile = new FrameLayout(a);
+        tile.setBackground(Theme.rounded((col & 0x00FFFFFF) | 0x2E000000, 11));
+        tile.addView(new IconView(a, icon, col), new FrameLayout.LayoutParams(Theme.dp(19), Theme.dp(19), Gravity.CENTER));
+        row.addView(tile, new LinearLayout.LayoutParams(Theme.dp(34), Theme.dp(34)));
         LinearLayout tx = new LinearLayout(a);
         tx.setOrientation(LinearLayout.VERTICAL);
-        tx.addView(Theme.text(a, label, 16, Theme.TEXT, false));
+        TextView lt = Theme.text(a, label, 15, cT, false);
+        lt.setSingleLine(true);
+        lt.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        tx.addView(lt);
         if (sub != null && !sub.isEmpty()) {
-            TextView s = Theme.text(a, sub, 12, Theme.TEXT3, false);
+            TextView s = Theme.text(a, sub, 11.5f, cT3, false);
             s.setSingleLine(true);
             s.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
             tx.addView(s);
         }
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1f);
-        tl.leftMargin = Theme.dp(16);
+        tl.leftMargin = Theme.dp(14);
         row.addView(tx, tl);
-        row.addView(new IconView(a, IconView.CHEVRON, Theme.TEXT3), new LinearLayout.LayoutParams(Theme.dp(18), Theme.dp(18)));
+        row.addView(new IconView(a, IconView.CHEVRON, cT3), new LinearLayout.LayoutParams(Theme.dp(16), Theme.dp(16)));
         row.setOnClickListener(v -> r.run());
         g.addView(row);
     }
@@ -269,10 +281,10 @@ public final class SongWorld extends FrameLayout {
     private void info(LinearLayout g, String k, String v) {
         if (g.getChildCount() > 0) divider(g);
         LinearLayout row = new LinearLayout(a);
-        row.setPadding(Theme.dp(18), Theme.dp(12), Theme.dp(18), Theme.dp(12));
-        TextView kk = Theme.text(a, k, 13, Theme.TEXT3, false);
+        row.setPadding(Theme.dp(18), Theme.dp(11), Theme.dp(18), Theme.dp(11));
+        TextView kk = Theme.text(a, k, 13, cT3, false);
         row.addView(kk, new LinearLayout.LayoutParams(Theme.dp(78), -2));
-        TextView vv = Theme.text(a, v, 14, Theme.TEXT, false);
+        TextView vv = Theme.text(a, v, 14, cT, false);
         vv.setTextIsSelectable(true);
         row.addView(vv, new LinearLayout.LayoutParams(0, -2, 1f));
         g.addView(row);

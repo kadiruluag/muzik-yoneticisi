@@ -891,7 +891,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         Anim.exit(sv, Anim.RIGHT, Theme.dp(120), () -> { rootFrame.removeView(sv); if (dirty) recreate(); });
     }
 
-    private static int drawerColor(int icon) {
+    static int drawerColor(int icon) {
         switch (icon) {
             case IconView.HOME: return 0xFF62D2CF;
             case IconView.PHONE: return 0xFF60A5FA;
@@ -910,6 +910,11 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             case IconView.LIST: return 0xFF62D2CF;
             case IconView.SCISSORS: return 0xFFF472B6;
             case IconView.PALETTE: return 0xFFFF6B8B;
+            case IconView.SEARCH: return 0xFF60A5FA;
+            case IconView.SHARE: return 0xFF34D399;
+            case IconView.EDIT: return 0xFFA78BFA;
+            case IconView.FOLDER: return 0xFFF59E0B;
+            case IconView.WAND: return 0xFFFF6B8B;
             default: return Theme.ACCENT;
         }
     }
