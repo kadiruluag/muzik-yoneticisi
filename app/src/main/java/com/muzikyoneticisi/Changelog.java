@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Özgür Müzik kaldırıldı. Görselleştirici şablonuna dokununca artık siyah tam ekran açılmıyor.\n"
+            "Çalardaki bilgi (i) düğmesi artık dosya bilgisini gösteriyor: ad, etiketler, biçim, boyut, süre, bit hızı, tarih ve konum.\n"
+          + "Özgür Müzik kaldırıldı. Görselleştirici şablonuna dokununca artık siyah tam ekran açılmıyor.\n"
           + "Albüm resmi basın şiddetine göre titriyor: küçük çalar, açılır çalar ve “Şimdi çalıyor” ekranında vuruşla hafifçe büyüyüp küçülüyor.\n"
           + "Görselleştirici şablonları müziğe daha duyarlı: spektrum her banda göre ayrı ölçekleniyor, çubuklar hızlı yükselip yumuşak iniyor, bas vuruşunun şiddeti hareketin büyüklüğünü belirliyor.\n"
           + "Şarkı dünyasında şablon seçimi dikey listeye döndü: seçili olan işaretli, ad kısaltılıyor, en altta “Şablon ekle”.\n"

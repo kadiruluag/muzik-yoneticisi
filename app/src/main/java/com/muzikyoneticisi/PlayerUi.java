@@ -748,7 +748,7 @@ public final class PlayerUi implements Player.Listener {
         final IconView shuf = new IconView(act, IconView.SHUFFLE, Theme.TEXT2);
         final IconView rep = new IconView(act, IconView.REPEAT, Theme.TEXT2);
         acts.addView(actCell(heart, () -> { File cf = pl.current(); if (cf != null) { boolean nf = PlaylistView.toggleFavQuiet(act, cf); updateFav(); HeartFx.pop(heart, nf); } }), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
-        acts.addView(actCell(new IconView(act, IconView.INFO, Theme.TEXT2), () -> { d.dismiss(); File cf = pl.current(); if (cf != null) host.reveal(cf, true); }), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
+        acts.addView(actCell(new IconView(act, IconView.INFO, Theme.TEXT2), () -> showFileInfo()), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
         acts.addView(actCell(new IconView(act, IconView.LIST, Theme.TEXT2), () -> { d.dismiss(); host.openLibrary(); }), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
         acts.addView(actCell(new IconView(act, IconView.SEARCH, Theme.TEXT2), this::searchYoutube), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
         acts.addView(actCell(shuf, () -> pl.toggleShuffle()), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
@@ -902,6 +902,31 @@ public final class PlayerUi implements Player.Listener {
             act.startActivity(i);
             Utils.toast(act, "YouTube’da aranıyor");
         } catch (Exception e) { Utils.toast(act, "YouTube açılamadı"); }
+    }
+
+    /** Çalan dosya hakkında bilgi: ad, etiketler, biçim, boyut, süre, bit hızı, tarih, konum. */
+    public void showFileInfo() {
+        File f = pl.current();
+        if (f == null) { Utils.toast(act, "Çalan dosya yok"); return; }
+        StringBuilder sb = new StringBuilder();
+        sb.append("Dosya: ").append(f.getName());
+        if (curTitle != null && !curTitle.isEmpty()) sb.append("\nŞarkı: ").append(curTitle);
+        if (curArtist != null && !curArtist.isEmpty()) sb.append("\nSanatçı: ").append(curArtist);
+        if (curAlbum != null && !curAlbum.isEmpty()) sb.append("\nAlbüm: ").append(curAlbum);
+        sb.append("\nBiçim: ").append(Utils.ext(f.getName()).toUpperCase());
+        sb.append("\nBoyut: ").append(Utils.size(f.length()));
+        int dur = pl.dur();
+        if (dur > 0) {
+            int sec = dur / 1000;
+            sb.append("\nSüre: ").append(sec / 60).append(":").append(sec % 60 < 10 ? "0" : "").append(sec % 60);
+            long kbps = f.length() * 8L / Math.max(1, dur);
+            sb.append("\nBit hızı: ≈ ").append(kbps).append(" kbps");
+        }
+        int bpm = bpm();
+        if (bpm > 0) sb.append("\nBPM: ").append(bpm);
+        sb.append("\nDeğiştirilme: ").append(new java.text.SimpleDateFormat("d MMM yyyy HH:mm", new java.util.Locale("tr")).format(new java.util.Date(f.lastModified())));
+        sb.append("\nKonum: ").append(f.getParent() == null ? "" : f.getParent());
+        Sheet.info(act, "Dosya bilgisi", sb.toString());
     }
 
     public Bitmap cover() { return curCover; }
