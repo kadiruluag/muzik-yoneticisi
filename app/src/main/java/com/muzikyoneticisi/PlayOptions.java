@@ -26,15 +26,16 @@ public final class PlayOptions {
         }
         long left = pl.sleepLeftMs();
         String sleepInfo = pl.sleepAtEnd() ? "Bu şarkı bitince durur" : left > 0 ? (left / 60000 + 1) + " dk sonra durur" : "Kapalı";
-        s.item(IconView.CLOCK, "Uyku zamanlayıcısı: " + sleepInfo, () -> sleep(act, pl));
-        s.item(IconView.PLAY, "Çalma hızı: " + speedLabel(pl.speed()) + (pl.hasTrack() ? "  (bu şarkı için)" : ""), () -> speed(act, pl));
-        s.item(IconView.NOTE, "Şarkı sözü", () -> Lyrics.show(act, pl));
+        final Runnable back = () -> act.getWindow().getDecorView().post(() -> show(act));
+        s.item(IconView.CLOCK, "Uyku zamanlayıcısı: " + sleepInfo, () -> sleep(act, pl, back));
+        s.item(IconView.PLAY, "Çalma hızı: " + speedLabel(pl.speed()) + (pl.hasTrack() ? "  (bu şarkı için)" : ""), () -> speed(act, pl, back));
+        s.item(IconView.NOTE, "Şarkı sözü", () -> Lyrics.show(act, pl, back));
         s.item(IconView.VOLUME, "Kapak bas hassasiyeti: %" + Prefs.geti("bass_sens", 100), () -> {
             final int[] v = {40, 70, 100, 140, 200};
-            Sheet.choose(act, "Albüm kapağı bas hassasiyeti", Arrays.asList("%40 (hafif)", "%70", "%100 (normal)", "%140", "%200 (çok sert)"), i -> Prefs.puti("bass_sens", v[i]));
+            Sheet.choose(act, "Albüm kapağı bas hassasiyeti", Arrays.asList("%40 (hafif)", "%70", "%100 (normal)", "%140", "%200 (çok sert)"), i -> Prefs.puti("bass_sens", v[i]), back);
         });
         int xs = Prefs.geti("xfade", 0);
-        s.item(IconView.SWAP, "Çapraz geçiş: " + (xs == 0 ? "Kapalı" : xs + " sn"), () -> crossfade(act));
+        s.item(IconView.SWAP, "Çapraz geçiş: " + (xs == 0 ? "Kapalı" : xs + " sn"), () -> crossfade(act, back));
         final boolean gap = Prefs.flag("gapless", true);
         s.item(IconView.SWAP, "Boşluksuz geçiş (arada sessizlik olmasın): " + (gap ? "Açık" : "Kapalı"), () -> {
             Prefs.putFlag("gapless", !gap);
@@ -47,30 +48,32 @@ public final class PlayOptions {
         return (v == (int) v ? String.valueOf((int) v) : String.valueOf(v)) + "×";
     }
 
-    private static void sleep(final Activity act, final Player pl) {
+    private static void sleep(final Activity act, final Player pl, final Runnable back) {
         Sheet.choose(act, "Uyku zamanlayıcısı",
                 Arrays.asList("Kapat", "Bu şarkı bitince durdur", "15 dakika", "30 dakika", "45 dakika", "60 dakika", "90 dakika"), i -> {
                     int[] m = {0, -1, 15, 30, 45, 60, 90};
                     if (i == 0) { pl.setSleep(0); Utils.toast(act, "Uyku zamanlayıcısı kapatıldı"); }
                     else if (i == 1) { pl.setSleepAtEnd(true); Utils.toast(act, "Bu şarkı bitince duracak"); }
                     else { pl.setSleep(m[i]); Utils.toast(act, m[i] + " dakika sonra yavaşça kısılıp durur"); }
-                });
+                }, back);
     }
 
-    private static void speed(final Activity act, final Player pl) {
+    private static void speed(final Activity act, final Player pl, final Runnable back) {
         final float[] v = {0.75f, 0.9f, 1f, 1.1f, 1.25f, 1.5f, 2f};
         Sheet.choose(act, "Çalma hızı", Arrays.asList("0.75×", "0.9×", "1× (normal)", "1.1×", "1.25×", "1.5×", "2×"), i -> {
             pl.setSpeed(v[i]);
             Utils.toast(act, "Hız " + speedLabel(v[i]));
-        });
+        }, back);
     }
 
-    static void crossfade(final Activity act) {
+    static void crossfade(final Activity act) { crossfade(act, null); }
+
+    static void crossfade(final Activity act, final Runnable back) {
         final int[] v = {0, 2, 3, 4, 5, 6, 8, 10, 12};
         Sheet.choose(act, "Çapraz geçiş süresi", Arrays.asList("Kapalı", "2 saniye", "3 saniye", "4 saniye", "5 saniye", "6 saniye", "8 saniye", "10 saniye", "12 saniye"), i -> {
             Prefs.puti("xfade", v[i]);
             Player.get(act).refreshNext();
             Utils.toast(act, v[i] == 0 ? "Çapraz geçiş kapalı" : "Şarkı sonunda " + v[i] + " sn iç içe geçecek");
-        });
+        }, back);
     }
 }

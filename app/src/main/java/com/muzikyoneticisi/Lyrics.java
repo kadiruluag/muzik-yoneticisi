@@ -48,7 +48,9 @@ public final class Lyrics {
         } catch (Exception e) { return ""; }
     }
 
-    public static void show(final Activity act, final Player pl) {
+    public static void show(final Activity act, final Player pl) { show(act, pl, null); }
+
+    public static void show(final Activity act, final Player pl, final Runnable onClose) {
         File song = pl.current();
         if (song == null) { Utils.toast(act, "Çalan dosya yok"); return; }
         File lf = find(song);
@@ -154,6 +156,7 @@ public final class Lyrics {
             };
             h.post(r[0]);
         }
+        if (onClose != null) d.setOnDismissListener(x -> onClose.run());
         d.show();
     }
 }

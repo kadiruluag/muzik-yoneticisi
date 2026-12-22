@@ -32,11 +32,11 @@ public class Sheet extends Dialog {
 
     public Sheet(Context c, boolean bottom) {
         super(c, android.R.style.Theme_Material_Dialog_NoActionBar);
-        this.bottom = bottom;
+        this.bottom = false;   // modern: ortada yüzen kart, kenarlardan boşluklu, arka plan bulanık
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         root = new LinearLayout(c);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackground(bottom ? Theme.roundedTop(Theme.SURFACE, 22) : Theme.rounded(Theme.SURFACE, 22));
+        root.setBackground(Theme.rounded(Theme.SURFACE, 28));
         int pad = Theme.dp(18);
         root.setPadding(pad, Theme.dp(bottom ? 10 : 18), pad, Theme.dp(14));
         if (bottom) {
@@ -70,18 +70,27 @@ public class Sheet extends Dialog {
         Window w = getWindow();
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-            w.setDimAmount(0.62f);
+            w.setDimAmount(0.38f);
+            if (android.os.Build.VERSION.SDK_INT >= 31) {
+                try {
+                    w.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
+                    w.setBackgroundBlurRadius(0);
+                    WindowManager.LayoutParams wp = w.getAttributes();
+                    wp.setBlurBehindRadius(34);
+                    w.setAttributes(wp);
+                } catch (Throwable ignored) { }
+            }
             w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             int sw = getContext().getResources().getDisplayMetrics().widthPixels;
             int sh = getContext().getResources().getDisplayMetrics().heightPixels;
-            int width = bottom ? -1 : Math.min(sw - Theme.dp(32), Theme.dp(420));
+            int width = Math.min(sw - Theme.dp(44), Theme.dp(440));
             w.setLayout(width, -2);
             w.setGravity(bottom ? Gravity.BOTTOM : Gravity.CENTER);
             w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
             // içerik ekranın %88'inden fazla büyümesin
             root.measure(View.MeasureSpec.makeMeasureSpec(sw, View.MeasureSpec.EXACTLY),
                     View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
-            int max = (int) (sh * 0.88f);
+            int max = (int) (sh * 0.80f);
             if (root.getMeasuredHeight() > max) w.setLayout(width, max);
         }
         if (bottom) {
@@ -288,8 +297,12 @@ public class Sheet extends Dialog {
         if (s.getWindow() != null) s.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
     }
 
-    public static void choose(Context c, String title, List<String> labels, Consumer<Integer> onPick) {
+    public static void choose(Context c, String title, List<String> labels, Consumer<Integer> onPick) { choose(c, title, labels, onPick, null); }
+
+    /** onClose: seçim yapılsa da geri tuşuyla kapansa da pencere kapanınca çağrılır (üst menüye dönmek için). */
+    public static void choose(Context c, String title, List<String> labels, Consumer<Integer> onPick, Runnable onClose) {
         Sheet s = new Sheet(c).title(title);
+        if (onClose != null) s.setOnDismissListener(d -> onClose.run());
         for (int i = 0; i < labels.size(); i++) {
             final int idx = i;
             s.item(0, labels.get(i), () -> onPick.accept(idx));
