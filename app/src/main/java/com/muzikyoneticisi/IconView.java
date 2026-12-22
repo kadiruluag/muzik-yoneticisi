@@ -9,7 +9,7 @@ import android.view.View;
 
 /** Vektör simgeleri, kod ile çizilir (24x24 koordinat sistemi). */
 public class IconView extends View {
-    public static final int BACK = 1, MENU = 2, SEARCH = 3, MORE = 4, CHECK = 5, CLOSE = 6, FOLDER = 7, FILE = 8,
+    public static final int BACK = 1, MENU = 2, SEARCH = 3, MORE = 4, DOTS_H = 63, CHECK = 5, CLOSE = 6, FOLDER = 7, FILE = 8,
             NOTE = 9, IMAGE = 10, VIDEO = 11, ARCHIVE = 12, PLAY = 13, PAUSE = 14, NEXT = 15, PREV = 16, COPY = 17,
             MOVE = 18, TRASH = 19, EDIT = 20, SHARE = 21, STAR = 22, TAG = 23, GLOBE = 24, SORT = 25, HOME = 26,
             FOLDER_PLUS = 27, REFRESH = 28, INFO = 29, DOWNLOAD = 30, PHONE = 31, SDCARD = 32, SWAP = 33,
@@ -109,6 +109,10 @@ public class IconView extends View {
             case MORE:
                 p.setStyle(Paint.Style.FILL);
                 c.drawCircle(12, 5, 1.8f, p); c.drawCircle(12, 12, 1.8f, p); c.drawCircle(12, 19, 1.8f, p);
+                break;
+            case DOTS_H:
+                p.setStyle(Paint.Style.FILL);
+                c.drawCircle(5, 12, 1.9f, p); c.drawCircle(12, 12, 1.9f, p); c.drawCircle(19, 12, 1.9f, p);
                 break;
             case CHECK:
                 p.setStrokeWidth(2.6f);

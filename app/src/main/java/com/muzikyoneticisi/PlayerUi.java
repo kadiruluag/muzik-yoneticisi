@@ -780,6 +780,7 @@ public final class PlayerUi implements Player.Listener {
         acts.addView(actCell(heart, () -> { File cf = pl.current(); if (cf != null) { boolean nf = PlaylistView.toggleFavQuiet(act, cf); updateFav(); popHeartOn(heart, nf); } }), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
         acts.addView(actCell(new IconView(act, IconView.INFO, Theme.TEXT2), () -> showFileInfo()), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
         acts.addView(actCell(new IconView(act, IconView.LIST, Theme.TEXT2), () -> { d.dismiss(); host.openLibrary(); }), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
+        acts.addView(actCell(new IconView(act, IconView.DOTS_H, Theme.TEXT2), () -> PlayOptions.show(act)), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
         acts.addView(actCell(new IconView(act, IconView.YOUTUBE, Theme.TEXT2), this::searchYoutube), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
         acts.addView(actCell(shuf, () -> pl.toggleShuffle()), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
         acts.addView(actCell(rep, () -> pl.cycleRepeat()), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
@@ -955,8 +956,7 @@ public final class PlayerUi implements Player.Listener {
         if (bpm > 0) sb.append("\nBPM: ").append(bpm);
         sb.append("\nDeğiştirilme: ").append(new java.text.SimpleDateFormat("d MMM yyyy HH:mm", new java.util.Locale("tr")).format(new java.util.Date(f.lastModified())));
         sb.append("\nKonum: ").append(f.getParent() == null ? "" : f.getParent());
-        new Sheet(act).title("Dosya bilgisi").message(sb.toString())
-                .item(IconView.GEAR, "Çalma seçenekleri (uyku, hız, söz)", () -> PlayOptions.show(act)).show();
+        new Sheet(act).title("Dosya bilgisi").message(sb.toString()).show();
     }
 
     /** Seek çubuğu: varsayılan ince iz, vurgu renginde dolgu. */
