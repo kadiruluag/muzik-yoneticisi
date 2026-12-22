@@ -11,7 +11,10 @@ public final class LongPress {
     public static void on(View v, long ms, Runnable r) { on(v, ms, r, null); }
 
     /** swipe: -1 sola, +1 sağa kaydırma. Kaydırınca tıklama tetiklenmez. */
-    public static void on(View v, long ms, Runnable r, java.util.function.IntConsumer swipe) {
+    public static void on(View v, long ms, Runnable r, java.util.function.IntConsumer swipe) { on(v, ms, r, swipe, null); }
+
+    /** up: yukarı kaydırınca çalışır (null olabilir). */
+    public static void on(View v, long ms, Runnable r, java.util.function.IntConsumer swipe, Runnable up) {
         v.setClickable(true);
         final int slop = ViewConfiguration.get(v.getContext()).getScaledTouchSlop() * 3;
         final float[] d = new float[2];
@@ -34,6 +37,11 @@ public final class LongPress {
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
                     view.removeCallbacks(fire);
+                    if (up != null && e.getActionMasked() == MotionEvent.ACTION_UP && !fired[0]) {
+                        float ux = e.getRawX() - d[0], uy = e.getRawY() - d[1];
+                        float umin = view.getResources().getDisplayMetrics().density * 60f;
+                        if (-uy > umin && -uy > Math.abs(ux) * 1.5f) { view.setPressed(false); up.run(); return true; }
+                    }
                     if (swipe != null && e.getActionMasked() == MotionEvent.ACTION_UP && !fired[0]) {
                         float dx = e.getRawX() - d[0], dy = e.getRawY() - d[1];
                         float min = view.getResources().getDisplayMetrics().density * 70f;

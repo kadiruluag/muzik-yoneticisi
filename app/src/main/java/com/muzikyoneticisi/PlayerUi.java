@@ -272,7 +272,7 @@ public final class PlayerUi implements Player.Listener {
         tplView.setVisibility(View.GONE);
         coverBox.addView(tplView, new FrameLayout.LayoutParams(-1, -1));
         coverBox.setOnClickListener(v -> showNowPlaying());
-        LongPress.on(coverBox, 380, this::coverMenu);
+        LongPress.on(coverBox, 380, this::coverMenu, null, this::findCover);
         top.addView(coverBox, new LinearLayout.LayoutParams(Theme.dp(84), Theme.dp(84)));
         BassPulse.attach(coverBox, 0.06f);
         LinearLayout tc = new LinearLayout(a);
@@ -745,7 +745,7 @@ public final class PlayerUi implements Player.Listener {
         tv.setTemplate(Templates.selected(act));
         tplView.setVisibility(View.GONE);
         artBox.setOnClickListener(v -> showPhoto());
-        LongPress.on(artBox, 380, () -> { d.dismiss(); coverMenu(); }, dir -> cycleTemplate(dir, tv));
+        LongPress.on(artBox, 380, () -> { d.dismiss(); coverMenu(); }, dir -> cycleTemplate(dir, tv), this::findCover);
         LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(-1, 0, 1f);
         ap.topMargin = Theme.dp(8); ap.bottomMargin = Theme.dp(16); ap.gravity = Gravity.CENTER_HORIZONTAL;
         root.addView(artBox, ap);
@@ -985,6 +985,15 @@ public final class PlayerUi implements Player.Listener {
     }
 
     /** Albüm resmine uzun basış: "Şarkı dünyası" ekranı. */
+    /** Kapak yokken kapağı yukarı kaydırınca: internetten albüm resmi bul ve dosyaya göm. */
+    public void findCover() {
+        if (!pl.hasTrack() || curCover != null) return;
+        File f = pl.current();
+        if (f == null) return;
+        if (!Utils.isTaggable(f)) { Utils.toast(act, "Albüm resmi yalnızca MP3 ve FLAC dosyalarına gömülür"); return; }
+        CoverFinder.show(act, f, curArtist == null ? "" : curArtist, (curTitle == null || curTitle.equals(f.getName())) ? "" : curTitle, () -> { loadedPath = ""; refresh(); });
+    }
+
     private void coverMenu() {
         if (!pl.hasTrack()) return;
         host.openSongWorld();

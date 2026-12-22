@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Albüm resminin bas animasyonu artık 3 boyutlu: vuruşla resim derinlikte öne eğilip yaklaşıyor, yay gibi hafifçe aşıp oturuyor, gölgesi büyüyor ve üstünde ışık parlaması kayıyor.\n"
+            "Albüm resmi yoksa kapak alanını yukarı kaydırınca internetten albüm resimleri bulunur (iTunes, Deezer); sen birini seçip Kaydet dersen dosyaya gömülür. Arama kutusundan aramayı değiştirebilirsin.\n"
+          + "Albüm resminin bas animasyonu artık 3 boyutlu: vuruşla resim derinlikte öne eğilip yaklaşıyor, yay gibi hafifçe aşıp oturuyor, gölgesi büyüyor ve üstünde ışık parlaması kayıyor.\n"
           + "Çalardaki ilerleme (seek) çubuğunun izi daha kalın ve belirgin oldu.\n"
           + "Etiket düzenleme simgesi yenilendi: kalem tutan müzik notası.\n"
           + "“Şimdi çalıyor” ekranında alttaki arama düğmesi YouTube simgesi oldu (şarkıyı YouTube’da arar); sağ üst köşeye büyüteç geldi, kütüphanede arama kutusunu açar.\n"
