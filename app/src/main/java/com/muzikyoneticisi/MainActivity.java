@@ -572,26 +572,14 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
 
     private void rebuildDrawer() {
         drawerPanel.removeAllViews();
-        LinearLayout head = new LinearLayout(this);
-        head.setOrientation(LinearLayout.VERTICAL);
-        head.setPadding(Theme.dp(22), Theme.dp(30), Theme.dp(22), Theme.dp(22));
-        android.graphics.drawable.GradientDrawable hg = new android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TL_BR, new int[]{Theme.ACCENT, Theme.ACCENT2});
-        float hr = Theme.dp(28);
-        hg.setCornerRadii(new float[]{0, 0, 0, 0, hr, hr, hr, hr});
-        head.setBackground(hg);
-        FrameLayout logo = new FrameLayout(this);
-        logo.setBackground(Theme.rounded(0x33FFFFFF, 14));
-        logo.addView(new IconView(this, IconView.NOTE, Color.WHITE), new FrameLayout.LayoutParams(Theme.dp(24), Theme.dp(24), Gravity.CENTER));
-        head.addView(logo, new LinearLayout.LayoutParams(Theme.dp(44), Theme.dp(44)));
-        TextView t = Theme.text(this, "Müzik Yöneticisi", 21, Color.WHITE, true);
-        TextView st = Theme.text(this, "Arşivle · etiketle · çal", 12.5f, 0xCCFFFFFF, false);
-        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
-        tl.topMargin = Theme.dp(14);
-        head.addView(t, tl);
-        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-2, -2);
-        sp.topMargin = Theme.dp(3);
-        head.addView(st, sp);
+        DrawerHeader head = new DrawerHeader(this, new DrawerHeader.Host() {
+            @Override public void pickPhoto() {
+                Intent in = new Intent(Intent.ACTION_GET_CONTENT);
+                in.setType("image/*");
+                startActivityForResult(Intent.createChooser(in, "Menü fotoğrafı"), 7704);
+            }
+            @Override public void removePhoto() { DrawerHeader.remove(MainActivity.this); rebuildDrawer(); }
+        });
         drawerPanel.addView(head, new LinearLayout.LayoutParams(-1, -2));
 
         ScrollView sv = new ScrollView(this);
@@ -1504,6 +1492,11 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         super.onActivityResult(req, res, data);
         if (req == 7701 && res == RESULT_OK && data != null && data.getData() != null) {
             if (PhotoBg.save(this, data.getData())) refreshSettingsInPlace();
+            else Utils.toastLong(this, "Fotoğraf okunamadı.");
+            return;
+        }
+        if (req == 7704 && res == RESULT_OK && data != null && data.getData() != null) {
+            if (DrawerHeader.save(this, data.getData())) { if (drawerOpen) rebuildDrawer(); Utils.toast(this, "Menü fotoğrafı ayarlandı"); }
             else Utils.toastLong(this, "Fotoğraf okunamadı.");
             return;
         }
