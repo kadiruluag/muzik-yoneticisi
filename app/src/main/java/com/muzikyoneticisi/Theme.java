@@ -81,8 +81,9 @@ public final class Theme {
 
     /** Durum / gezinme çubuğu simgelerini temaya uydurur. */
     public static void styleWindow(android.app.Activity a) {
-        a.getWindow().setStatusBarColor(BG);
-        a.getWindow().setNavigationBarColor(BG);
+        // fotoğraf arka planında çubuklar saydam: üstteki düz renkli (açık temada beyaza yakın) bant kalmasın
+        a.getWindow().setStatusBarColor(photoOn ? android.graphics.Color.TRANSPARENT : BG);
+        a.getWindow().setNavigationBarColor(photoOn ? android.graphics.Color.TRANSPARENT : BG);
         if (photoOn) a.getWindow().setBackgroundDrawable(PhotoBg.page(a));
         int f = light ? (android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR) : 0;
         a.getWindow().getDecorView().setSystemUiVisibility(f);
