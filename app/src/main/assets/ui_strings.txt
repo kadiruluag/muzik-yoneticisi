@@ -422,4 +422,561 @@ ve alt klasörleri taranıyor. Büyük arşivlerde birkaç dakika sürebilir.
 ✨ Yapay zekâ yorumu
 ⤴  Bir üst klasör
 ⧉ Dosya adını kopyala
-🌐 Diğer yerlere bak
+🌐 Diğer yerlere bak  (bu şarkı için)
+ albüm
+ dakika sonra yavaşça kısılıp durur
+ kanal (çevrimdışı kayıt)
+ kanal — güncelleniyor…
+ kayıt silindi
+ klasör
+ klasörünü ekle
+ kopyası
+ müzik
+ parça
+ parça  ·  
+ parça eklendi
+ parça eklendi · 
+ parça yazıldı: Music/Listeler/
+ sanatçı
+ silinir (müzik dosyaları silinmez).
+ sn iç içe geçecek
+ çalıyor
+ çalışmayan silindi
+ öğe  ·  
+ şarkı
+ şarkı  ·  sıralamak için uzun basıp sürükle
+ şarkı eklendi
+ — listeden kaldırıldı
+ — sonraki şarkıdan itibaren
+%200 (çok sert)
++  Şablon ekle (.viz)
+AMOLED için önce Karanlık modu aç
+AMOLED siyah
+AMOLED siyah (koyu temada)
+Ada göre sırala
+Adını değiştir
+Albüm kapağı bas hassasiyeti
+Albüm kapağı titreşimi
+Albüm resmi bul
+Albüm resmi dosyaya gömüldü
+Albüm resmi yalnızca MP3 ve FLAC dosyalarına gömülür
+Albüm resmini kaydet
+Albümler
+Altın
+Aranamadı
+Ara…
+Arka plan bass titreşimi
+Arka plan fotoğrafı
+Arka plan stili (
+Arka planı tam siyah yapar; OLED ekranlarda pil tasarrufu sağlar ve siyahlar derinleşir.
+Avee Player şablonu
+Aydınlık
+Aydınlık mod
+Aydınlık ve karanlık mod arasında geçiş yapar. Aydınlık mod gündüz açık havada okumayı kolaylaştırır, karanlık mod geceleri gözü yormaz. Hazır arka plan stili seçiliyse o sıfırlanır.
+Açmak için dokun
+Açıkken Avee şablonları ekran kartında çizilir; çok daha akıcıdır. Sorun olursa kendiliğinden işlemci çizicisine döner. Değişiklik şablonu yeniden seçince geçerli olur.
+Açıkken kesit hemen “Ad (kesit 0:30-1:00)” diye kaydedilir; kapalıyken kesmeden önce adı sorar.
+Açıklama
+Açıklama yaz
+Açılma
+Bas yükseldikçe albüm kapağı ne kadar titresin. Düşük değer hafif, yüksek değer sert sarsar.
+Bass titreşim şiddeti
+Bağlanıyor…
+Başka uygulamadan aldığın .m3u / .m3u8 dosyasını telefona koy. Dosya yöneticisinde ona dokun, “Çalma listesi olarak içe aktar”ı seç. Kendi listelerini de bir listenin menüsünden “M3U olarak dışa aktar” ile Music/Listeler klasörüne yazabilirsin.
+Başlangıç
+Başlat
+Başlık, sanatçı, albüm, kapak…
+Beyaz
+Bilinmeyen albüm
+Bir resim seç
+Bir şablona dokununca hemen yukarıda ve çalarda oynar. Kendi Avee Player şablonlarını ekleyebilirsin.
+Bir şarkı bitip diğeri başlarken araya küçük bir sessizlik girmesini engeller. Canlı albüm ve kesintisiz karışımlarda işe yarar, internet gerekmez. Sorun olursa kapat.
+Bitiş
+Bitti
+Biçim
+Bordo
+Boyut
+Boşaltmak için basılı tut
+Boşluksuz geçiş
+Boşluksuz geçiş 
+Boşluksuz geçiş (arada sessizlik olmasın): 
+Bu ad boş ya da zaten var
+Bu dosya geçerli bir Avee Player şablonu değil.
+Bu klasör zaten listede
+Bu listeyi çoğalt
+Bu yayın türü kaydedilemiyor
+Bu şarkı bitince duracak
+Bu şarkı bitince durdur
+Bu şarkı bitince durur
+Bulanıklık
+Bulunamayan dosyaları temizle
+Buz mavisi
+Büyüteç
+Canlı Radyo
+Canlı Radyo'da çalan şarkının albüm resmini internetten bulup çalar ekranında ve bildirimde gösterir. Kapalıyken kanalın kendi simgesi görünür.
+Canlı yayın
+Canlı yayın çalıyor
+Dalga
+Derin lacivert
+Diğer panelde aç
+Dokun: albüm resmini tam ekran aç
+Dokununca liste açılır; sıralama ve düzenleme orada.
+Dosya
+Dosya adını kopyala
+Dosya bilgisi
+Dosya bulunamadı
+Dosya listesindeki satırların yüksekliği. Küçültünce ekrana daha çok dosya sığar, büyütünce parmakla dokunması kolaylaşır.
+Dosya okunamadı
+Dosya satırı 
+Dosyada bulunan şarkı yok
+Dosyalar
+Dosyayı paylaş
+Duman
+Duraklatıldı
+Durdur
+Dünya
+Düğme · vurgu
+Düğmelerin, seçili öğelerin ve çubukların ana rengini tek tek değil, renk çemberindeki yerine göre seçersin. Bıraktığında bütün uygulamaya uygulanır.
+Düşme
+Ekle (
+Eklediğin klasörlerdeki (alt klasörler dahil) müzikler müzik çalarda, kütüphanede ve liste aramasında hiç görünmez. Arama kayıtları, ses kayıtları, zil sesleri gibi klasörleri buraya ekleyebilirsin. Dosyalar silinmez, dosya yöneticisinde yine görünür.
+Eksik dosya yok
+En az 2 harf yaz
+En çok çalınan
+Etiket kaydedince dosya adı da değişsin
+Etiketleri düzenle
+Favori
+Favoriler
+Favoriler taranmaz; bir ülke ya da liste seç
+Favorilerden çıkar
+Favorilerden çıkarıldı
+Favorilere ekle
+Favorilere eklendi
+Filtreyi kaldır
+Fotoğraf
+Fotoğraf görünürlüğü (şeffaflık)
+Fotoğraf okunamadı.
+Fotoğraf renk tonu filtresi
+Fotoğraf seç
+Fotoğrafa göre otomatik renk
+Fotoğrafı değiştir
+Fotoğrafı flulaştırır, detaylar kaybolur ve arkada sadece renkler kalır. Listeler daha rahat okunur.
+Fotoğrafın renklerini soldurur (sola) ya da çok canlı yapar (sağa). Tam sola siyah-beyaz olur.
+Fotoğrafın üstüne seçtiğin renkten yarı saydam bir filtre koyar; fotoğrafı temanın rengine uydurur.
+Fotoğrafın üstüne siyah bir tül çeker. Parlak fotoğraflarda yazıların okunmasını kolaylaştırır.
+Fuşya
+Gece
+Gece mavisi
+Gece yarısı
+Genel
+Gizlenen hızlı erişimleri geri getir
+Grafit
+Gri sis
+Gök mavisi
+Gökyüzü
+Görselleştirici hızlandırma (GPU)
+Görselleştirici şablonları
+Görselleştirici şablonu olarak ekle
+Görünüm
+Gül kurusu
+Gümüş
+Güncelleme notları
+Hakkında
+Hangi listeye eklensin?
+Harici çalma listeleri
+Henüz favori yok. Bir kanalın ♡ simgesine dokun.
+Henüz parça yok
+Henüz yeterli çalma kaydı yok
+Henüz şablon yok
+Hızlı işlemler
+Kahve
+Kaldır
+Kanal listesi alınamadı. İnternet bağlantını kontrol et.
+Kanallar yükleniyor…
+Kapak bas hassasiyeti: %
+Kapak titreşimi: 
+Kapalı (albüm resmi)
+Kapalı (hareketsiz)
+Kapalıyken albüm kapağı hiç oynamaz, hareketsiz görünür.
+Karaliste klasörleri
+Karalisteye eklendi
+Karanlık
+Karanlık mod
+Karartma
+Kart
+Kart · düğme · pencere
+Kartların, düğmelerin, listelerin ve pencerelerin köşelerini yuvarlar. Sola sürükleyince keskin köşeli, sağa sürükleyince hap gibi yuvarlak olur.
+Karıştır
+Karışık
+Karışık çalıyor
+Kaydedildi: 
+Kaydedilemedi: 
+Kaydediliyor…
+Kaydet (dosyaya göm)
+Kaydı bitir
+Kaydı sil
+Kayıpsız kesilir: yeniden kodlanmaz, ses kalitesi düşmez. Özgün dosya değişmez, kesit yanına yeni dosya olarak kaydedilir.
+Kayıt
+Kayıt başarısız
+Kayıt kaydedildi: Müzik/Radyo Kayıtları/
+Kendi fotoğrafın
+Kesilemedi: 
+Kesiliyor…
+Kesince otomatik adlandır
+Kesit hazır
+Kesitin adı
+Kesme MP3, WAV ve M4A için
+Klasör bulunamadı
+Klasör okunamadı
+Klasör seç ve karalisteye ekle
+Klasörde göster
+Klasörler satırın içinde açılır (ağaç görünümü), iki bölme alt alta durur, sağda dikey araç çubuğu çıkar ve mini oynatıcı üst çubuğa gömülür. Kapalıyken eski düzen kullanılır. Değişince arayüz yeniden kurulur.
+Konum
+Kopya oluşturuldu
+Kozmik
+Krem
+Kuyruk
+Kuyruk boş.
+Kâğıt
+Kömür
+Köşe yuvarlaklığı
+Kütüphane
+Kırmızı
+Kırparak paylaş (MP3 / WAV / M4A)
+Kısa açıklama
+Kızıl toprak
+Lavanta
+Limon
+Liste adı
+Liste boş
+Liste boş. “Müzik ara ve ekle” ile ya da dosya listesinde bir müziğe uzun basıp ekleyebilirsin.
+Liste oluşturuldu · 
+Liste rengi
+Liste satır aralığı
+Liste silinsin mi?
+Liste simgesi
+Liste çalıyor
+Listeden bir kanal seç
+Listeler
+Listelerin, kartların ve ayar satırlarının arkasındaki panelin ne kadar dolu olduğunu belirler. Düşükse fotoğraf panellerin arkasından görünür.
+Listeye
+Listeyi sil
+Listeyi yeniden adlandır
+M3U olarak dışa aktar (Music/Listeler)
+MP3 kareleri bulunamadı
+Mavi
+Mercan
+Mor gece
+Müzik ara ve ekle  ·  
+Müzik kütüphanesi
+Müzikler taranıyor…
+Müzikte bas vurdukça arka plandaki fotoğraf sarsılıp yakınlaşır ve uygulamadaki simgeler titrer. Kendi fotoğrafını koyduysan etkisi en güzel görünür. Pil harcamasını artırır.
+Mıknatıs
+Nane
+Okunamadı: 
+Okunuyor…
+Okyanus
+Okyanus köpüğü
+Orman
+Otomatik adlandır
+Oynatıcı ve uygulama ayarları
+Oynatıcıda Listeler düğmesi
+Oynatıcının tuş satırının başında Listeler düğmesi görünür; basınca tüm şarkılar, çalma listeleri, albümler, sanatçılar ve çalma kuyruğuna hızlıca gidersin.
+Pamuk şeker
+Panel
+Panel değiş
+Panel opaklığı
+Patlama
+Patlıcan
+Pembe
+Perde
+Radyo Kayıtları
+Radyo ara (ör. Power, Kral, Slow…)
+Radyo çalmıyor
+Radyoda albüm resmi göster
+Rengi seç
+Renk canlılığı
+Resim indirilemedi
+Resim kullanılamadı
+Saf beyaz
+Sallanma
+Sanatçılar
+Sanatçıya / klasöre göre sırala
+Sarı
+Sedef
+Ses izi yok
+Ses kes
+Ses kes (MP3 / WAV / M4A)
+Ses keserken kesit hemen “Ad (kesit 0:30-1:00)” diye kaydedilir. Kapalıyken kesmeden önce adını sorar. Kesitten sonra paylaşabilirsin.
+Ses kesme
+Seçim çok kısa
+Seçtiğin fotoğrafın arka planda ne kadar belirgin görüneceğini ayarlar. Düşük değerde silik, yüksekte net görünür.
+Siber
+Silindi
+Simge seç
+Siyah-beyaz: Açık
+Siyah-beyaz: Kapalı
+Son eklenen
+Son yürütülen
+Sonuç bulunamadı. Aramayı değiştirip tekrar dene.
+Sonuç yok
+Sonuç yok.
+Süre
+Süre 
+Süzülme
+Sıra kaydedildi
+Sıralamak için soldaki ≡ tutamacına basıp yukarı aşağı sürükle.
+Sırayı karıştır (kalıcı)
+Sırayı ters çevir
+Taramayı durdur
+Taranacak kanal yok
+Taranıyor 
+Taranıyor 0/
+Telefon
+Telefonundan bir fotoğrafı uygulamanın arka planı yap. Görünürlük, bulanıklık, karartma, siyah-beyaz ve renk tonuyla kişiselleştir. Paneller yarı saydam kalır, yazılar okunur.
+Tema
+Tema, animasyon, şablonlar…
+Temayı sıfırla
+Turkuaz
+Turuncu
+Tüm şarkılar
+Türkiye
+Uygulama ekranı
+Uygulamadaki bütün yazıları (şarkı adları, menüler, ayarlar) büyütür ya da küçültür. Gözün zorlanıyorsa büyüt.
+Uygulamayı kendine göre düzenle
+Uyku zamanlayıcısı
+Uyku zamanlayıcısı kapatıldı
+Uyku zamanlayıcısı, çalma hızı, şarkı sözü…
+Uyku zamanlayıcısı: 
+Varsayılan
+Vurgu rengi (
+WAV okunamadı
+X-plore düzeni (deneme)
+Yaylanma
+Yayın açılamadı
+Yayın kesildi
+Yazı boyutu
+Yazılamadı: 
+Yeni
+Yeni eklenen
+Yeni çalma listesi
+Yer imi adı
+Yer imini sil
+Yer imini yeniden adlandır
+Yeşil
+YouTube açılamadı
+YouTube’da ara
+YouTube’da aranıyor
+Yukarı taşı
+Zeytin
+Zümrüt
+Zıplama
+\nAlbüm: 
+\nBit hızı: ≈ 
+\nBiçim: 
+\nDeğiştirilme: 
+\nSanatçı: 
+\nSüre: 
+\nŞarkı: 
+açık
+kapalı
+Çalan dosya yok
+Çalan kuyruğu bu listeye ekle
+Çalan şarkı yok
+Çalar
+Çalma
+Çalma ayar
+Çalma hızı
+Çalma hızı: 
+Çalma kuyruğu
+Çalma listeleri
+Çalma listelerim
+Çalma listelerin
+Çalma listesi olarak içe aktar
+Çalma listesine ekle
+Çalma listesine ekle…
+Çalma seçenekleri
+Çalınacak dosya yok
+Çalınamadı
+Çalınmaz
+Çalıyor
+Çalışmayanları tara ve sil
+Çapraz geçiş
+Çapraz geçiş kapalı
+Çapraz geçiş süresi
+Çapraz geçiş: 
+Çelik
+Çevirme X
+Çevirme Y
+Çikolata
+Çimen
+Çökme kaydı
+Çöp kutusunu boşalt (basılı tut)
+Önce dinle, sonra dokun
+Önce yayın çalmaya başlasın
+Örnek Şarkı Adı\nSanatçı
+Özel vurgu rengi (hue)
+Özelleştir  ·  
+Özelleştir (renk, simge, açıklama)
+Özelleştirmeyi sıfırla
+Üst klasör
+Üstte klasör yok
+İnternet bağlantısı yok
+İnternet radyo kanalları
+Şablon açılamadı
+Şablon ekle (.viz)
+Şablon eklendi: 
+Şablon ekleniyor…
+Şablon: Kapalı
+Şablonu sil
+Şarap
+Şarkı bilgileri
+Şarkı biterken sesi kısıp sıradakini aynı anda yükseltir. Kaç saniye iç içe geçeceğini seç. Açıkken boşluksuz geçişe gerek kalmaz.
+Şarkı dünyası
+Şarkı sayısı
+Şarkı sonunda 
+Şarkı sözü
+Şarkı sözü yok
+Şarkı veya sanatçı
+Şarkı, sanatçı ya da dosya adı
+Şarkılar
+Şarkılar, albümler, sanatçılar, listeler
+Şarkının klasörüne cover.jpg olarak
+Şarkıyı YouTube’da bulur
+Şeftali
+Şimdi
+Şimdi çalıyor
+↗  Kırp ve hemen paylaş
+▶  Seçimi dinle
+▶  Çal
+● Kayıtta  ·  
+⤮  Karışık
+＋  Müzik ara ve ekle
+＋  Yeni Çalma Listesi
+(bu şarkı için)
+albüm
+dakika sonra yavaşça kısılıp durur
+kanal (çevrimdışı kayıt)
+kanal — güncelleniyor…
+kayıt silindi
+klasör
+klasörünü ekle
+kopyası
+müzik
+parça
+parça  ·
+parça eklendi
+parça eklendi ·
+parça yazıldı: Music/Listeler/
+sanatçı
+silinir (müzik dosyaları silinmez).
+sn iç içe geçecek
+çalıyor
+çalışmayan silindi
+öğe  ·
+şarkı
+şarkı  ·  sıralamak için uzun basıp sürükle
+şarkı eklendi
+— listeden kaldırıldı
+— sonraki şarkıdan itibaren
+Boşluksuz geçiş (arada sessizlik olmasın):
+Dosya satırı
+Kapak titreşimi:
+Kaydedildi:
+Kaydedilemedi:
+Kesilemedi:
+Liste oluşturuldu ·
+Müzik ara ve ekle  ·
+Okunamadı:
+Taranıyor
+Uyku zamanlayıcısı:
+Yazılamadı:
+Yeni ad:
+Albüm:
+Başlık:
+Bit hızı: ≈
+Biçim:
+Değiştirilme:
+Parça:
+Sanatçı:
+Süre:
+Tür:
+Yıl:
+İnternet bağlantını kontrol et.
+Şarkı:
+Çalma hızı:
+Çapraz geçiş:
+Özelleştir  ·
+Şablon eklendi:
+Şarkı sonunda
+● Kayıtta  ·
+Albüm/EP:
+Bağlantı hatası:
+Dosya adı:
+Dosya değiştirilemedi (geçici dosya:
+Dosya:
+Etiket okunamadı:
+Görselleştirici:
+Klasör kendi içine kopyalanamaz:
+Klasör kendi içine taşınamaz:
+Klasör oluşturulamadı:
+Klasör:
+Kopyalandı:
+Mağaza:
+Plak şirketi:
+Silinemedi:
+Uygula:
+Yol:
+Çalınamadı:
+İçindeki öğe:
+(yok)
+Bu biçimin etiketleri yalnızca görüntülenebilir; düzenleme MP3 için.
+Kapak seçildi ✓
+Otomatik ·
+boş /
+·  aranıyor…
+·  kapak yok
+… ve
+Tam ekran oynatıcı
+Açılır oynatıcı
+Mini oynatıcı
+ hazır tema: bir arka plan + bir vurgu rengi seç, birleşimleri sen yap. Kaydırarak hepsine bak.
+Sözleri göstermek için şarkıyla aynı adlı bir .lrc (senkron) ya da .txt dosyasını aynı klasöre koy.\n\nÖrnek:\n
+\nDeğiştirilme
+Okunamadı
+\nSanatçı
+\nTür
+İçindeki öğe
+\nBiçim
+Şablon eklendi
+Değiştirilme
+Dosya değiştirilemedi (geçici dosya
+Etiket okunamadı
+\nDosya adı
+\nYıl
+Kapak titreşimi
+Mağaza
+Kaydedildi
+\nAlbüm
+Yol
+\nBaşlık
+Şarkı
+Yazılamadı
+Kopyalandı
+\nParça
+Kesilemedi
+\nPlak şirketi
+Silinemedi
+Boşluksuz geçiş (arada sessizlik olmasın)
+\nAlbüm/EP
+Klasör kendi içine kopyalanamaz
+\nSüre
+Bağlantı hatası
+Parça
+Klasör kendi içine taşınamaz
+\nŞarkı
+Yıl
+Albüm/EP
+Önizleme
+  Klasör
+Plak şirketi

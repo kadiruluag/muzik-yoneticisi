@@ -196,11 +196,28 @@ public final class I18n {
         if (!CATALOG.contains(s)) {
             Matcher m = NUM.matcher(s);
             if (m.matches() && CATALOG.contains(m.group(2))) { num = m.group(1); base = m.group(2); }
-            else return s;
+            else return composite(s);
         }
         String c = CACHE.get(base);
         if (c == null) { enqueue(base); return s; }
         return num == null ? c : num + " " + c;
+    }
+
+    private static final String[] SEPS = {": ", ":\n", "  ·  ", " · ", " — ", " (", "\n"};
+
+    /** “Başlık: değer”, “a · b” gibi birleşik metinleri parça parça çevirir; bilinmeyen parça (dosya adı vb.) olduğu gibi kalır. */
+    private static String composite(String s) {
+        for (String sep : SEPS) {
+            int ix = s.indexOf(sep);
+            if (ix <= 0) continue;
+            String head = s.substring(0, ix);
+            if (!CATALOG.contains(head) && !CATALOG.contains(head.trim())) continue;
+            String tail = s.substring(ix + sep.length());
+            String th = tr(head), tt = tail.isEmpty() ? tail : tr(tail);
+            if (th.equals(head) && tt.equals(tail)) return s;
+            return th + sep + tt;
+        }
+        return s;
     }
 
     public static void register(TView v) {

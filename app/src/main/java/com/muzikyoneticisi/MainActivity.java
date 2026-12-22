@@ -1151,9 +1151,13 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         row.setBackground(Theme.ripple(Theme.rounded(Color.TRANSPARENT, 0), 0));
         int col = drawerColor(icon);
         FrameLayout tile = new FrameLayout(this);
-        tile.setBackground(Theme.rounded((col & 0x00FFFFFF) | 0x2A000000, 12));
-        FrameLayout.LayoutParams ip2 = new FrameLayout.LayoutParams(Theme.dp(20), Theme.dp(20), Gravity.CENTER);
-        tile.addView(new IconView(this, icon, col), ip2);
+        if (DrawerGlyph.has(icon)) {
+            tile.setBackground(DrawerGlyph.tile(col, 12));
+            tile.addView(new DrawerGlyph(this, icon, col), new FrameLayout.LayoutParams(Theme.dp(26), Theme.dp(26), Gravity.CENTER));
+        } else {
+            tile.setBackground(Theme.rounded((col & 0x00FFFFFF) | 0x2A000000, 12));
+            tile.addView(new IconView(this, icon, col), new FrameLayout.LayoutParams(Theme.dp(20), Theme.dp(20), Gravity.CENTER));
+        }
         row.addView(tile, new LinearLayout.LayoutParams(Theme.dp(38), Theme.dp(38)));
         LinearLayout tcol = new LinearLayout(this);
         tcol.setOrientation(LinearLayout.VERTICAL);

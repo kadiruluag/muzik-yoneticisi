@@ -250,12 +250,12 @@ public final class PlayerUi implements Player.Listener {
         sc.excl = new View[]{srow};
         sc.cbDown = dy -> {
             compact.animate().translationY(0).setDuration(120).start();
-            if (dy > Theme.dp(40)) { mode = 0; Utils.toast(act, "Tam ekran player"); showPopup(); }
+            if (dy > Theme.dp(40)) { mode = 0; Utils.toast(act, "Tam ekran oynatıcı"); showPopup(); }
         };
         sc.cb = dx -> {
             compact.animate().translationX(0).setDuration(120).start();
-            if (dx < -Theme.dp(70)) { mode = 1; Utils.toast(act, "Pop up player"); showPopup(); }
-            else if (dx > Theme.dp(70)) { mode = 2; Utils.toast(act, "Pop up player"); showPopup(); }
+            if (dx < -Theme.dp(70)) { mode = 1; Utils.toast(act, "Açılır oynatıcı"); showPopup(); }
+            else if (dx > Theme.dp(70)) { mode = 2; Utils.toast(act, "Açılır oynatıcı"); showPopup(); }
         };
 
         // ---------- pop-up ----------
@@ -604,12 +604,12 @@ public final class PlayerUi implements Player.Listener {
         sw.excl = new View[]{sSeek};
         sw.cb = dx -> {
             // karşı kenara iterse o tarafa geç; aksi halde yerine dön
-            if ((mode == 1 && dx > Theme.dp(70)) || (mode == 2 && dx < -Theme.dp(70))) { Utils.toast(act, "Tam ekran player"); dock(0); }
+            if ((mode == 1 && dx > Theme.dp(70)) || (mode == 2 && dx < -Theme.dp(70))) { Utils.toast(act, "Tam ekran oynatıcı"); dock(0); }
             else side.animate().translationX(0).setDuration(150).start();
         };
         sw.cbUp = dy -> {
             side.animate().translationY(0).setDuration(150).start();
-            if (dy < -Theme.dp(60)) { hidePopup(); Utils.toast(act, "Mini player"); }
+            if (dy < -Theme.dp(60)) { hidePopup(); Utils.toast(act, "Mini oynatıcı"); }
         };
         sw.touch = this::scheduleAutoHide;
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Theme.dp(62),
@@ -1015,7 +1015,7 @@ public final class PlayerUi implements Player.Listener {
     private void collapseToStrip() {
         if (!popupShown) return;
         popupShown = false;
-        Utils.toast(act, "Mini player");
+        Utils.toast(act, "Mini oynatıcı");
         card.setPivotX(card.getWidth() / 2f);
         card.setPivotY(0f);
         card.animate().scaleX(0.55f).scaleY(0.08f).alpha(0f).translationY(-Theme.dp(24))
@@ -1064,7 +1064,7 @@ public final class PlayerUi implements Player.Listener {
     private void dock(int m) {
         int old = mode;
         mode = m;
-        if (m != 0) Utils.toast(act, "Pop up player");
+        if (m != 0) Utils.toast(act, "Açılır oynatıcı");
         applyMode(old);
     }
 

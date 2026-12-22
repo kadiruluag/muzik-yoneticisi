@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Hızlı erişim ve Yer imleri: bir satıra basılı tutunca düzenleme modu açılır; satırlar iPhone gibi sallanır, solda tutamaçla yukarı aşağı sürüklenir, sağdaki kırmızı eksiyle silinir. “Bitti” ya da geri tuşuyla çıkılır; gizlenen hızlı erişimler geri getirilebilir.\n"
+            "Diller gözden geçirildi: son eklenen yaklaşık 550 arayüz metni çeviri listesine eklendi (Ayarlar, Çalma listeleri, Radyo, Kesme, Oynatıcı…); “Başlık: değer” gibi birleşik metinler parça parça çevriliyor; İngilizce paket tamamlandı; oynatıcıdaki İngilizce uyarılar Türkçeleştirildi.\n"
+          + "Hızlı erişim ve Yer imleri: bir satıra basılı tutunca düzenleme modu açılır; satırlar iPhone gibi sallanır, solda tutamaçla yukarı aşağı sürüklenir, sağdaki kırmızı eksiyle silinir. “Bitti” ya da geri tuşuyla çıkılır; gizlenen hızlı erişimler geri getirilebilir.\n"
           + "Dosya yöneticisi ⋮ menüsünde Ayarlar var. Menüde “Çöp kutusunu boşalt” satırı kalktı; Çöp kutusu satırının sonundaki kırmızı sallanan simgeye basılı tutunca çöp boşalır.\n"
           + "Oynatıcı: geri tuşu pop-up oynatıcıyı arka plana alır, ekolayzır kaydırılınca tuşlar üst üste binmez, vurgu rengi kıpkırmızı, tuşların altında açıklama yazıları, başta Listeler düğmesi (Ayarlar’dan kapatılabilir), ⋮ düğmesi Çalma seçenekleri ve ayarlara götürür, “Akıt Gelsin” düğmesi kaldırıldı.\n"
           + "Paylaşırken dosyanın tam adı görünüyor ve alıcıya aynı adla gidiyor (önceden “f” görünüyordu).\n"
