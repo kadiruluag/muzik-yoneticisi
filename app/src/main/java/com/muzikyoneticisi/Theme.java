@@ -39,7 +39,13 @@ public final class Theme {
     private static int withAlpha(int c, int a) { return (c & 0x00FFFFFF) | (Math.max(0, Math.min(255, a)) << 24); }
 
     /** Fotoğraf arka planı açıkken panellerin yerinde şeffaf, değilse düz arka plan rengi. */
-    public static int paneBg() { return photoOn ? android.graphics.Color.TRANSPARENT : BG; }
+    /** X-plore görünümü: açık turkuaz (koyu temada koyu petrol) panel zemini. */
+    public static boolean xplore() { return Prefs.flag("xplore", false); }
+    public static int xpToolBg() { return light ? 0xFFB9E6EB : 0xFF0A2226; }
+    public static int paneBg() {
+        if (xplore()) return light ? 0xFFD3F7FA : 0xFF0D2B30;
+        return photoOn ? android.graphics.Color.TRANSPARENT : BG;
+    }
 
     public static android.graphics.drawable.Drawable pageBg(Context c) { return PhotoBg.page(c); }
     private static int rippleColor = 0x33FFFFFF;

@@ -495,9 +495,11 @@ public class PaneView extends LinearLayout {
                 IconView ch = new IconView(c, IconView.CHEVRON, Theme.TEXT3);
                 crumbRow.addView(ch, new LayoutParams(Theme.dp(16), Theme.dp(16)));
             }
-            TextView t = Theme.text(c, (String) cr.get(i)[0], 14, last ? Theme.TEXT : Theme.TEXT2, last);
+            final boolean xpl = Theme.xplore();
+            TextView t = Theme.text(c, (String) cr.get(i)[0], 14, xpl ? (Theme.light ? (last ? 0xFF0B3C8C : 0xFF1B4F9C) : (last ? 0xFFFFFFFF : 0xFFBBD7FA)) : (last ? Theme.TEXT : Theme.TEXT2), last);
             t.setPadding(Theme.dp(11), Theme.dp(7), Theme.dp(11), Theme.dp(7));
-            t.setBackground(last ? Theme.rippleRound(Theme.SURFACE3, 16) : Theme.ripple(Theme.rounded(Color.TRANSPARENT, 16), 16));
+            if (xpl) t.setBackground(Theme.rippleRound(Theme.light ? (last ? 0xFF9FC5F2 : 0xFFC9DFF7) : (last ? 0xFF2D5FA8 : 0xFF1B3A66), 12));
+            else t.setBackground(last ? Theme.rippleRound(Theme.SURFACE3, 16) : Theme.ripple(Theme.rounded(Color.TRANSPARENT, 16), 16));
             t.setOnClickListener(v -> { if (!target.equals(dir)) open(target); });
             crumbRow.addView(t);
         }
@@ -579,6 +581,24 @@ public class PaneView extends LinearLayout {
         final MarqueeText title;
         final TextView sub1, sub2, right;
         String path = "";
+        int treeDepth;
+        final FrameLayout chk;
+        final IconView chkIcon;
+        private final android.graphics.Paint linePaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+
+        @Override protected void dispatchDraw(android.graphics.Canvas cv) {
+            super.dispatchDraw(cv);
+            if (treeDepth <= 0) return;
+            linePaint.setColor(Theme.light ? 0xFFA9743A : 0xFF8A6A45);
+            linePaint.setStrokeWidth(Math.max(1f, Theme.dp(1.2f)));
+            int h = getHeight();
+            for (int l = 0; l < treeDepth; l++) {
+                float x = Theme.dp(12) + l * Theme.dp(18) + Theme.dp(9);
+                cv.drawLine(x, 0, x, l == treeDepth - 1 ? h / 2f : h, linePaint);
+            }
+            float x = Theme.dp(12) + (treeDepth - 1) * Theme.dp(18) + Theme.dp(9);
+            cv.drawLine(x, h / 2f, x + Theme.dp(9), h / 2f, linePaint);
+        }
 
         Row(Context c) {
             super(c);
@@ -620,6 +640,11 @@ public class PaneView extends LinearLayout {
             LayoutParams rp = new LayoutParams(-2, -2);
             rp.leftMargin = Theme.dp(8);
             addView(right, rp);
+            chk = new FrameLayout(c);
+            chkIcon = new IconView(c, IconView.CHECK, 0x44808080);
+            chk.addView(chkIcon, new FrameLayout.LayoutParams(Theme.dp(22), Theme.dp(22), Gravity.CENTER));
+            addView(chk, new LayoutParams(Theme.dp(40), Theme.dp(40)));
+            chk.setVisibility(GONE);
         }
 
         void tileStyle(int bg, int iconKind, int iconColor) {
@@ -696,6 +721,13 @@ public class PaneView extends LinearLayout {
             final boolean tr = tree();
             r.setPadding(Theme.dp(12) + (tr ? e.depth * Theme.dp(18) : 0), r.getPaddingTop(), r.getPaddingRight(), r.getPaddingBottom());
             r.setPressed(false);
+            final boolean xs = Theme.xplore();
+            r.treeDepth = tr ? e.depth : 0;
+            r.chk.setVisibility(xs ? VISIBLE : GONE);
+            if (xs) {
+                r.chkIcon.tint(sel ? Theme.ACCENT : 0x44808080);
+                r.chk.setOnClickListener(v -> toggle(e));
+            }
             if (tr && e.dir) {
                 final int fp = pos;
                 r.tile.setOnClickListener(v -> { if (selected.isEmpty()) open(e.f); else onClickItem(fp); });
@@ -716,6 +748,8 @@ public class PaneView extends LinearLayout {
 
             if (sel) {
                 r.tileStyle(Theme.ACCENT, IconView.CHECK, Color.WHITE);
+            } else if (e.kind == Utils.K_FOLDER && xs) {
+                r.tileStyle(Color.TRANSPARENT, IconView.FOLDER, 0xFFF2B01E);
             } else if (e.kind == Utils.K_FOLDER) {
                 r.tileStyle((kc & 0x00FFFFFF) | 0x2E000000, IconView.FOLDER, kc);
             } else {

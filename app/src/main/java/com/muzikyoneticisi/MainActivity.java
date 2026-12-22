@@ -279,7 +279,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             if (i == xpActive) {
                 android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
                 g.setColor(Color.TRANSPARENT);
-                g.setStroke(Math.max(2, Theme.dp(2)), Theme.ACCENT);
+                g.setStroke(Math.max(2, Theme.dp(2)), 0xFFE8821E);
                 xpHolders[i].setForeground(g);
             } else xpHolders[i].setForeground(null);
         }
@@ -301,7 +301,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         c.setPadding(0, Theme.dp(7), 0, Theme.dp(5));
         c.setBackground(Theme.ripple(Theme.rounded(Color.TRANSPARENT, 10), 10));
         c.addView(new IconView(this, icon, color), new LinearLayout.LayoutParams(Theme.dp(24), Theme.dp(24)));
-        TextView t = Theme.text(this, label, 10, Theme.TEXT2, false);
+        TextView t = Theme.text(this, label, 10, Theme.TEXT, false);
         t.setSingleLine(true);
         t.setGravity(Gravity.CENTER);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -316,7 +316,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         ScrollView sv = new ScrollView(this);
         sv.setVerticalScrollBarEnabled(false);
         sv.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        sv.setBackgroundColor(Theme.SURFACE);
+        sv.setBackgroundColor(Theme.xpToolBg());
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding(Theme.dp(2), Theme.dp(4), Theme.dp(2), Theme.dp(8));
