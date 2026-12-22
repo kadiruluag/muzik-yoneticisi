@@ -131,6 +131,13 @@ public final class RadioView extends FrameLayout implements RadioPlayer.Listener
         list.setDivider(null);
         list.setSelector(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
         list.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        list.setVerticalScrollBarEnabled(true);
+        list.setScrollBarStyle(View.SCROLLBARS_OUTSIDE_OVERLAY);
+        list.setScrollBarSize(Theme.dp(4));
+        list.setScrollbarFadingEnabled(true);
+        list.setScrollBarDefaultDelayBeforeFade(600);
+        list.setFastScrollEnabled(true);
+        list.setFastScrollAlwaysVisible(false);
         list.setClipToPadding(false);
         list.setPadding(Theme.dp(12), Theme.dp(4), Theme.dp(12), Theme.dp(16));
         list.setAdapter(adapter);

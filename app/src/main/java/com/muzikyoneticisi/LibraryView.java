@@ -172,6 +172,13 @@ public final class LibraryView extends FrameLayout implements Player.Listener {
         lv.setDivider(null);
         lv.setSelector(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
         lv.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        lv.setVerticalScrollBarEnabled(true);
+        lv.setScrollBarStyle(View.SCROLLBARS_OUTSIDE_OVERLAY);
+        lv.setScrollBarSize(Theme.dp(4));
+        lv.setScrollbarFadingEnabled(true);
+        lv.setScrollBarDefaultDelayBeforeFade(600);
+        lv.setFastScrollEnabled(true);
+        lv.setFastScrollAlwaysVisible(false);
         lv.setClipToPadding(false);
         lv.setPadding(Theme.dp(10), Theme.dp(4), Theme.dp(10), Theme.dp(20));
         lv.setAdapter(adapter);

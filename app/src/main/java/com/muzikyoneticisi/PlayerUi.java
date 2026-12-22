@@ -151,7 +151,7 @@ public final class PlayerUi implements Player.Listener {
         cBox.addView(cCover, new FrameLayout.LayoutParams(-1, -1));
         cBox.setClipToOutline(true);
         cBox.setBackground(Theme.rounded(Theme.SURFACE3, 10));
-        BassPulse.attach(cBox, 0.07f);        cBox.setOnClickListener(v -> showPopup());
+        cBox.setOnClickListener(v -> showPopup());
         row.addView(cBox, new LinearLayout.LayoutParams(Theme.dp(42), Theme.dp(42)));
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);

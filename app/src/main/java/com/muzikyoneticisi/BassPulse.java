@@ -101,9 +101,20 @@ final class BassPulse {
         v.setPivotY(v.getHeight() / 2f);
         v.addOnLayoutChangeListener((x, l, t, r, b, ol, ot, or, ob) -> { x.setPivotX((r - l) / 2f); x.setPivotY((b - t) / 2f); });
         v.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
-            @Override public void onViewAttachedToWindow(View x) { start(); }
+            @Override public void onViewAttachedToWindow(View x) { unclip(x); start(); }
             @Override public void onViewDetachedFromWindow(View x) { int i = views.indexOf(x); if (i >= 0) { views.remove(i); amts.remove(i); x.setScaleX(1f); x.setScaleY(1f); x.setRotationX(0f); x.setRotationY(0f); x.setTranslationZ(0f); x.setTranslationX(0f); x.setTranslationY(0f); x.setRotation(0f); x.setElevation(0f); if (x.getForeground() != null) x.getForeground().setAlpha(0); } }
         });
-        v.post(BassPulse::start);
+        v.post(() -> { unclip(v); start(); });
+    }
+
+    /** Kapak bir kalıba sıkışmasın: üst katmanlar çocuğu kırpmasın, kapak sınırsızca büyüyüp sallanabilsin. */
+    private static void unclip(View v) {
+        android.view.ViewParent vp = v.getParent();
+        for (int i = 0; i < 10 && vp instanceof android.view.ViewGroup; i++) {
+            android.view.ViewGroup g = (android.view.ViewGroup) vp;
+            g.setClipChildren(false);
+            g.setClipToPadding(false);
+            vp = g.getParent();
+        }
     }
 }

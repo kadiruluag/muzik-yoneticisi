@@ -110,6 +110,7 @@ public class PaneView extends LinearLayout {
         list.setScrollbarFadingEnabled(true);
         list.setScrollBarDefaultDelayBeforeFade(500);
         list.setScrollBarFadeDuration(250);
+        list.setFastScrollEnabled(true);
         if (android.os.Build.VERSION.SDK_INT >= 29) {
             android.graphics.drawable.GradientDrawable th = new android.graphics.drawable.GradientDrawable();
             th.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
