@@ -10,11 +10,16 @@ import android.content.pm.ServiceInfo;
 import android.graphics.drawable.Icon;
 import android.os.Build;
 import android.os.IBinder;
+import android.media.MediaMetadata;
+import android.media.session.MediaSession;
+import android.media.session.PlaybackState;
 
 /** Canlı radyo çalarken uygulama kapansa da yayını arka planda tutar. */
 public class RadioService extends Service implements RadioPlayer.Listener {
-    private static final String CH = "radio";
+    private static final String CH = "radio2";
     private static final int ID = 7712;
+
+    private MediaSession ms;
 
     @Override public IBinder onBind(Intent i) { return null; }
 
@@ -23,7 +28,18 @@ public class RadioService extends Service implements RadioPlayer.Listener {
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         NotificationChannel ch = new NotificationChannel(CH, "Canlı Radyo", NotificationManager.IMPORTANCE_LOW);
         ch.setShowBadge(false);
+        ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
         nm.createNotificationChannel(ch);
+        try { nm.deleteNotificationChannel("radio"); } catch (Exception ignored) { }
+        ms = new MediaSession(this, "MuzikYoneticisiRadyo");
+        ms.setCallback(new MediaSession.Callback() {
+            @Override public void onPlay() { if (RadioPlayer.paused()) RadioPlayer.toggle(getApplicationContext()); }
+            @Override public void onPause() { if (!RadioPlayer.paused()) RadioPlayer.toggle(getApplicationContext()); }
+            @Override public void onSkipToNext() { RadioPlayer.next(getApplicationContext()); }
+            @Override public void onSkipToPrevious() { RadioPlayer.prev(getApplicationContext()); }
+            @Override public void onStop() { RadioPlayer.stop(); }
+        });
+        ms.setActive(true);
         RadioPlayer.add(this);
         show();
     }
@@ -46,7 +62,23 @@ public class RadioService extends Service implements RadioPlayer.Listener {
         Intent open = new Intent(this, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
         Intent stop = new Intent(this, RadioService.class).setAction("stop");
         String t = RadioPlayer.name().isEmpty() ? "Canlı Radyo" : RadioPlayer.name();
+        boolean playing = RadioPlayer.ready() && !RadioPlayer.paused();
+        String sub = RadioPlayer.paused() ? "Duraklatıldı" : RadioPlayer.ready() ? (RadioPlayer.track().isEmpty() ? "Canlı yayın" : RadioPlayer.track()) : (RadioPlayer.error().isEmpty() ? "Bağlanıyor…" : RadioPlayer.error());
+        MediaMetadata.Builder mb = new MediaMetadata.Builder()
+                .putString(MediaMetadata.METADATA_KEY_TITLE, RadioPlayer.track().isEmpty() ? t : RadioPlayer.track())
+                .putString(MediaMetadata.METADATA_KEY_ARTIST, RadioPlayer.track().isEmpty() ? "Canlı Radyo" : t)
+                .putString(MediaMetadata.METADATA_KEY_ALBUM, "Canlı Radyo");
+        if (RadioPlayer.art() != null) mb.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, RadioPlayer.art());
+        ms.setMetadata(mb.build());
+        ms.setPlaybackState(new PlaybackState.Builder()
+                .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE
+                        | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_STOP)
+                .setState(!RadioPlayer.ready() && !RadioPlayer.paused() ? PlaybackState.STATE_BUFFERING
+                        : (playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED),
+                        PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f).build());
         Notification.Builder nb = new Notification.Builder(this, CH)
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
+                .setStyle(new Notification.MediaStyle().setMediaSession(ms.getSessionToken()).setShowActionsInCompactView(0, 1, 2))
                 .setSmallIcon(android.R.drawable.ic_media_play)
                 .setContentTitle(t)
                 .setLargeIcon(RadioPlayer.art())
@@ -67,5 +99,9 @@ public class RadioService extends Service implements RadioPlayer.Listener {
         if (!RadioPlayer.active()) { stopForeground(true); stopSelf(); }
     }
 
-    @Override public void onDestroy() { RadioPlayer.remove(this); super.onDestroy(); }
+    @Override public void onDestroy() {
+        RadioPlayer.remove(this);
+        try { ms.setActive(false); ms.release(); } catch (Exception ignored) { }
+        super.onDestroy();
+    }
 }

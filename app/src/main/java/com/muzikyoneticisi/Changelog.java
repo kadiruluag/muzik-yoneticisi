@@ -6,7 +6,10 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Yan menü eski görünümüne döndü: fotoğraflı başlık kaldırıldı, depolama kartı ve satırlar eskisi gibi.\n"
+            "Yeni: Çapraz geçiş (0–12 saniye, Ayarlar > Çalma ya da Çalma seçenekleri). Son çalınanlar ve En çok çalınanlar artık Çalma listeleri ekranının en üstünde.\n"
+          + "Radyo çalarken müzik çalar gibi bildirim ve kilit ekranı kontrolü (albüm resmi, önceki/duraklat/sonraki).\n"
+          + "Yan menüde Çalma seçenekleri açılınca menü kapanmıyor; Ayarlar'dan geri dönünce menü yeniden açılıyor. Seek çubuğu sürükleme sonrası takılı kalmasın diye emniyet eklendi.\n"
+          + "Yan menü eski görünümüne döndü: fotoğraflı başlık kaldırıldı, depolama kartı ve satırlar eskisi gibi.\n"
           + "Yan menü başlığında akan renkler kaldırıldı: renk sabit, fotoğrafın üstüne renk katmanı gelmiyor.\n"
           + "Ayarlar yeniden düzenlendi: Çalma, Görselleştirici ve Müzik kütüphanesi grupları; daha anlaşılır adlar; boşluksuz geçiş ve bas hassasiyeti doğrudan ayarlarda.\n"
           + "Albüm kapağı için yeni bas motoru: şarkı önceden çözümlendiği için vuruşlar önden bulunuyor, her şarkıda aynı hassasiyetle çalışıyor. Bas yükseldikçe kapak sürekli titriyor, vuruşta sert sarsılıp her seferinde başka yöne eğiliyor. Hassasiyet: Çalma seçenekleri.\n"

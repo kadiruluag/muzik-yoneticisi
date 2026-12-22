@@ -69,6 +69,7 @@ public final class PlayerUi implements Player.Listener {
     private VSeek sSeek;
     private IconView sPlay;
     private boolean sDragging;
+    private long sDragStamp;
     private FrameLayout sideHandle;
     private boolean sideCollapsed;
     private final Runnable autoHide = this::collapseSide;
@@ -573,7 +574,7 @@ public final class PlayerUi implements Player.Listener {
         sSeek = new VSeek(a);
         sSeek.setListener(new VSeek.Listener() {
             @Override public void onChange(int p, boolean u) { if (u && pl.dur() > 0) sPos.setText(Utils.dur((long) pl.dur() * p / 1000)); }
-            @Override public void onStart() { sDragging = true; }
+            @Override public void onStart() { sDragging = true; sDragStamp = System.currentTimeMillis(); }
             @Override public void onStop(int p) { sDragging = false; if (pl.dur() > 0) pl.seekTo((int) ((long) pl.dur() * p / 1000)); }
         });
         side.addView(sSeek, new LinearLayout.LayoutParams(Theme.dp(34), 0, 1f));
@@ -1301,6 +1302,10 @@ public final class PlayerUi implements Player.Listener {
     private void tick() {
         if (!pl.hasTrack()) return;
         int dur = pl.dur(), pos = pl.pos();
+        // sürükleme bitiş olayı kaçarsa çubuk donmasın
+        if (dragging && !seek.isPressed()) dragging = false;
+        if (cDragging && !cSeek.isPressed()) cDragging = false;
+        if (sDragging && System.currentTimeMillis() - sDragStamp > 8000) sDragging = false;
         if (!dragging) {
             seek.setProgress(dur > 0 ? (int) ((long) pos * 1000 / dur) : 0);
             pPos.setText(Utils.dur(pos));

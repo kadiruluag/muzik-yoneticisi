@@ -704,8 +704,6 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         }
         drawerItem(IconView.BIN_CLEAR, "Çöp kutusunu boşalt", this::emptyTrash, null);
         drawerItem(IconView.COPY, "Kopya müzikleri bul", () -> findDuplicates(), null);
-        drawerItem2(IconView.CLOCK, "Son çalınanlar", "Otomatik liste", () -> smartList("Son çalınanlar (otomatik)", Stats.recentFiles(100)), null);
-        drawerItem2(IconView.HEART, "En çok çalınanlar", "Otomatik liste (en az 2 kez)", () -> smartList("En çok çalınanlar (otomatik)", Stats.mostPlayed(100)), null);
         if (new File(getFilesDir(), "crash.log").exists()) drawerItem(IconView.INFO, "Çökme kaydı", this::showCrashLog, null);
         drawerItem(IconView.CLOCK, "Çalma seçenekleri", () -> PlayOptions.show(this), null);
         drawerItem(IconView.GEAR, "Ayarlar", this::openSettings, null);
@@ -773,16 +771,6 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     }
 
     private PlaylistView playlistView;
-
-    private void smartList(String name, List<File> files) {
-        if (files.isEmpty()) { Utils.toast(this, "Henüz yeterli çalma kaydı yok"); return; }
-        Playlists.delete(name);
-        Playlists.create(name);
-        List<String> ps = new ArrayList<>();
-        for (File f : files) ps.add(f.getAbsolutePath());
-        Playlists.add(name, ps);
-        openPlaylists(name);
-    }
 
     private void showCrashLog() {
         File f = new File(getFilesDir(), "crash.log");
@@ -894,13 +882,17 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         };
     }
 
+    private boolean settingsFromDrawer;
+
     private void closeSettings() {
         if (settingsView == null) return;
+        final boolean back = settingsFromDrawer;
+        settingsFromDrawer = false;
         final SettingsView sv = settingsView;
         settingsView = null;
         final boolean dirty = themeDirty;
         themeDirty = false;
-        Anim.exit(sv, Anim.RIGHT, Theme.dp(120), () -> { rootFrame.removeView(sv); if (dirty) recreate(); });
+        Anim.exit(sv, Anim.RIGHT, Theme.dp(120), () -> { rootFrame.removeView(sv); if (dirty) recreate(); else if (back) openDrawer(); });
     }
 
     static int drawerColor(int icon) {
@@ -961,7 +953,14 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1f);
         tp.leftMargin = Theme.dp(14);
         row.addView(tcol, tp);
-        row.setOnClickListener(v -> { closeDrawer(); r.run(); });
+        final boolean keep = "Çalma seçenekleri".equals(label) || "Çökme kaydı".equals(label) || "Çöp kutusunu boşalt".equals(label);
+        final boolean toSettings = "Ayarlar".equals(label);
+        row.setOnClickListener(v -> {
+            if (keep) { r.run(); return; }          // pencere açılır, menü açık kalır; geri tuşu yalnız pencereyi kapatır
+            if (toSettings) settingsFromDrawer = true;
+            closeDrawer();
+            r.run();
+        });
         drawerPanel.addView(row, new LinearLayout.LayoutParams(-1, subText == null ? Theme.dp(52) : Theme.dp(60)));
         return st;
     }

@@ -19,8 +19,10 @@ public final class PlayOptions {
             final int[] v = {40, 70, 100, 140, 200};
             Sheet.choose(act, "Albüm kapağı bas hassasiyeti", Arrays.asList("%40 (hafif)", "%70", "%100 (normal)", "%140", "%200 (çok sert)"), i -> Prefs.puti("bass_sens", v[i]));
         });
+        int xs = Prefs.geti("xfade", 0);
+        s.item(IconView.SWAP, "Çapraz geçiş: " + (xs == 0 ? "Kapalı" : xs + " sn"), () -> crossfade(act));
         final boolean gap = Prefs.flag("gapless", true);
-        s.item(IconView.SWAP, "Boşluksuz geçiş: " + (gap ? "Açık" : "Kapalı"), () -> {
+        s.item(IconView.SWAP, "Boşluksuz geçiş (arada sessizlik olmasın): " + (gap ? "Açık" : "Kapalı"), () -> {
             Prefs.putFlag("gapless", !gap);
             Utils.toast(act, "Boşluksuz geçiş " + (gap ? "kapalı" : "açık") + " — sonraki şarkıdan itibaren");
         });
@@ -46,6 +48,15 @@ public final class PlayOptions {
         Sheet.choose(act, "Çalma hızı", Arrays.asList("0.75×", "0.9×", "1× (normal)", "1.1×", "1.25×", "1.5×", "2×"), i -> {
             pl.setSpeed(v[i]);
             Utils.toast(act, "Hız " + speedLabel(v[i]));
+        });
+    }
+
+    static void crossfade(final Activity act) {
+        final int[] v = {0, 2, 3, 4, 5, 6, 8, 10, 12};
+        Sheet.choose(act, "Çapraz geçiş süresi", Arrays.asList("Kapalı", "2 saniye", "3 saniye", "4 saniye", "5 saniye", "6 saniye", "8 saniye", "10 saniye", "12 saniye"), i -> {
+            Prefs.puti("xfade", v[i]);
+            Player.get(act).refreshNext();
+            Utils.toast(act, v[i] == 0 ? "Çapraz geçiş kapalı" : "Şarkı sonunda " + v[i] + " sn iç içe geçecek");
         });
     }
 }

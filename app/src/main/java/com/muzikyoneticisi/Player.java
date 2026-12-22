@@ -50,6 +50,9 @@ public final class Player {
     private boolean nPrepared;
     private File nFile;
     private int plan = -1;
+    private boolean xfading, nAuto;
+    private long xfStart;
+    private int xfMs;
 
     private final BroadcastReceiver noisy = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
@@ -171,8 +174,8 @@ public final class Player {
     public int pos() { try { return mp != null && prepared ? mp.getCurrentPosition() : 0; } catch (Exception e) { return 0; } }
     public int dur() { try { return mp != null && prepared ? mp.getDuration() : 0; } catch (Exception e) { return 0; } }
 
-    public void cycleRepeat() { repeat = (repeat + 1) % 3; dropNext(); fire(); }
-    public void toggleShuffle() { shuffle = !shuffle; plan = -1; dropNext(); fire(); }
+    public void cycleRepeat() { repeat = (repeat + 1) % 3; prepareNext(); fire(); }
+    public void toggleShuffle() { shuffle = !shuffle; plan = -1; prepareNext(); fire(); }
 
     public void play(List<File> q, int i) {
         queue.clear();
@@ -272,6 +275,7 @@ public final class Player {
     }
 
     public void pause() {
+        if (xfading) dropNext();
         wantPlay = false;
         try { if (mp != null && prepared && mp.isPlaying()) mp.pause(); } catch (Exception ignored) { }
         fire();
@@ -425,13 +429,15 @@ public final class Player {
     private void dropNext() {
         try { if (mp != null && nmp != null) mp.setNextMediaPlayer(null); } catch (Exception ignored) { }
         if (nmp != null) { try { nmp.release(); } catch (Exception ignored) { } }
-        nmp = null; nPrepared = false; nFile = null;
+        nmp = null; nPrepared = false; nFile = null; nAuto = false;
+        if (xfading) { xfading = false; applyVol(); }
+        tick.removeCallbacks(xfRun);
     }
 
     private void prepareNext() {
         try {
             dropNext();
-            if (!Prefs.flag("gapless", true) || sleepAtEnd || mp == null || !prepared) return;
+            if ((!Prefs.flag("gapless", true) && xfSec() == 0) || sleepAtEnd || mp == null || !prepared) return;
             int n = peekNext();
             if (n < 0 || n >= queue.size()) return;
             final File nf = queue.get(n);
@@ -447,13 +453,63 @@ public final class Player {
             m.setDataSource(nf.getAbsolutePath());
             m.setOnPreparedListener(x -> {
                 if (x != nmp || mp == null) return;
-                try { mp.setNextMediaPlayer(x); nPrepared = true; } catch (Exception e) { dropNext(); }
+                if (xfSec() > 0) { nPrepared = true; nAuto = false; tick.removeCallbacks(xfRun); tick.post(xfRun); return; }
+                try { mp.setNextMediaPlayer(x); nPrepared = true; nAuto = true; } catch (Exception e) { dropNext(); }
             });
             m.setOnCompletionListener(this::onDone);
             m.setOnErrorListener((x, w, e) -> { if (x == nmp) dropNext(); return true; });
             m.prepareAsync();
         } catch (Exception e) { dropNext(); }
     }
+
+    public void refreshNext() { prepareNext(); }
+
+    public int xfSec() { return Math.max(0, Math.min(12, Prefs.geti("xfade", 0))); }
+
+    /** Hazır sıradaki şarkıya geçer. Çapraz geçiş kapalıysa sıradaki zaten kendiliğinden başlamıştır. */
+    private boolean swapToNext() {
+        if (nmp == null || !nPrepared || nFile == null) return false;
+        int n = queue.indexOf(nFile);
+        if (n < 0) return false;
+        tick.removeCallbacks(xfRun);
+        MediaPlayer old = mp;
+        MediaPlayer nx = nmp;
+        boolean wasAuto = nAuto;
+        mp = nx; nmp = null; nPrepared = false; nFile = null; nAuto = false; xfading = false;
+        index = n; plan = -1; error = null;
+        try { old.release(); } catch (Exception ignored) { }
+        prepared = true;
+        speed = 1f;
+        if (!wasAuto) { try { if (!nx.isPlaying()) nx.start(); } catch (Exception ignored) { } }
+        applyVol();
+        Stats.record(queue.get(index));
+        fire();
+        prepareNext();
+        return true;
+    }
+
+    private final Runnable xfRun = new Runnable() {
+        @Override public void run() {
+            try {
+                if (mp == null || nmp == null || !prepared || !nPrepared) return;
+                if (!xfading) {
+                    if (!mp.isPlaying()) { tick.postDelayed(this, 200); return; }
+                    int d = mp.getDuration(), p = mp.getCurrentPosition(), xs = xfSec() * 1000;
+                    if (xs <= 0 || d < xs * 2 + 2000) return;      // şarkı kısa: normal geçiş
+                    if (d - p > xs) { tick.postDelayed(this, Math.min(500, Math.max(60, d - p - xs))); return; }
+                    xfading = true; xfMs = Math.max(500, d - p); xfStart = android.os.SystemClock.uptimeMillis();
+                    nmp.setVolume(0f, 0f);
+                    nmp.start();
+                }
+                float t = Math.min(1f, (android.os.SystemClock.uptimeMillis() - xfStart) / (float) xfMs);
+                float vo = (float) Math.cos(t * Math.PI / 2), vi = (float) Math.sin(t * Math.PI / 2), base = fade * duck;
+                mp.setVolume(vo * base, vo * base);
+                nmp.setVolume(vi * base, vi * base);
+                if (t >= 1f) { if (!swapToNext()) dropNext(); return; }
+                tick.postDelayed(this, 40);
+            } catch (Exception e) { dropNext(); }
+        }
+    };
 
     private void onDone(MediaPlayer m) {
         if (m != mp) return;
@@ -462,22 +518,7 @@ public final class Player {
             fire();
             return;
         }
-        if (nmp != null && nPrepared && nFile != null) {
-            int n = queue.indexOf(nFile);
-            if (n >= 0) {
-                MediaPlayer old = mp;
-                mp = nmp; nmp = null; nPrepared = false; nFile = null;
-                index = n; plan = -1; error = null;
-                try { old.release(); } catch (Exception ignored) { }
-                prepared = true;
-                speed = 1f;
-                applyVol();
-                Stats.record(queue.get(index));
-                fire();
-                prepareNext();
-                return;
-            }
-        }
+        if (swapToNext()) return;
         next(true);
     }
 }

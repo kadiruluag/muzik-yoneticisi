@@ -107,7 +107,23 @@ public final class SettingsView extends FrameLayout {
                 "Etiketi kaydettiğinde dosya adı otomatik “Sanatçı - Şarkı” olarak güncellenir.", null);
         startGroup("Çalma");
         toggle(DemoView.MUSIC_ONLY, "Boşluksuz geçiş", "gapless", true,
-                "Şarkılar arasında sessiz boşluk kalmaz; canlı albüm ve DJ karışımlarında işe yarar. Bir sorun olursa kapat. Değişiklik sonraki şarkıdan itibaren geçerlidir.", null);
+                "Bir şarkı bitip diğeri başlarken araya küçük bir sessizlik girmesini engeller. Canlı albüm ve kesintisiz karışımlarda işe yarar, internet gerekmez. Sorun olursa kapat.", null);
+        LinearLayout xf = card(DemoView.MUSIC_ONLY, "Çapraz geçiş", valueText(Prefs.geti("xfade", 0) == 0 ? "Kapalı" : Prefs.geti("xfade", 0) + " sn"),
+                "Şarkı biterken sesi kısıp sıradakini aynı anda yükseltir. Kaç saniye iç içe geçeceğini seç. Açıkken boşluksuz geçişe gerek kalmaz.");
+        LinearLayout xrow = new LinearLayout(a);
+        final int[] xv = {0, 2, 3, 5, 8, 12};
+        for (final int v : xv) {
+            TextView c = Theme.text(a, v == 0 ? "Kapalı" : v + " sn", 13, Theme.TEXT, true);
+            c.setGravity(Gravity.CENTER);
+            c.setBackground(Theme.rounded(Prefs.geti("xfade", 0) == v ? Theme.ACCENT : Theme.SURFACE3, 16));
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, Theme.dp(36), 1f);
+            cl.rightMargin = Theme.dp(4);
+            xrow.addView(c, cl);
+            c.setOnClickListener(x -> { Prefs.puti("xfade", v); Player.get(a).refreshNext(); build(); });
+        }
+        LinearLayout.LayoutParams xl = new LinearLayout.LayoutParams(-1, -2);
+        xl.topMargin = Theme.dp(10);
+        xf.addView(xrow, xl);
         LinearLayout sens = card(DemoView.VIZ, "Albüm kapağı bas hassasiyeti", valueText("%" + Prefs.geti("bass_sens", 100)),
                 "Bas yükseldikçe albüm kapağı ne kadar titresin. Düşük değer hafif, yüksek değer sert sarsar.");
         LinearLayout row = new LinearLayout(a);

@@ -95,9 +95,14 @@ public final class PlaylistView extends FrameLayout {
 
     private void renderLists() {
         title.setText("Çalma listeleri");
+        LinearLayout sg = group();
+        smartRow(sg, "Son çalınanlar", "En son çalınan 100 parça", IconView.CLOCK, Theme.ACCENT, Stats.recentFiles(100));
+        divider(sg);
+        smartRow(sg, "En çok çalınanlar", "En az 2 kez çalınanlar, çoktan aza", IconView.HEART, Theme.ACCENT2, Stats.mostPlayed(100));
         LinearLayout g = group();
         boolean first = true;
         for (String n : Playlists.names()) {
+            if (n.endsWith(AUTO)) continue;
             if (!first) divider(g);
             first = false;
             final String name = n;
@@ -134,6 +139,37 @@ public final class PlaylistView extends FrameLayout {
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
         hp.topMargin = Theme.dp(12);
         list.addView(hint, hp);
+    }
+
+    private static final String AUTO = " (otomatik)";
+
+    private void smartRow(LinearLayout g, final String label, String sub, int icon, int color, final List<File> files) {
+        LinearLayout row = new LinearLayout(a);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(Theme.dp(64));
+        row.setPadding(Theme.dp(18), Theme.dp(8), Theme.dp(14), Theme.dp(8));
+        row.setBackground(Theme.ripple(Theme.rounded(Color.TRANSPARENT, 0), 0));
+        row.addView(new IconView(a, icon, color), new LinearLayout.LayoutParams(Theme.dp(26), Theme.dp(26)));
+        LinearLayout tx = new LinearLayout(a);
+        tx.setOrientation(LinearLayout.VERTICAL);
+        tx.addView(Theme.text(a, label, 16, Theme.TEXT, false));
+        tx.addView(Theme.text(a, files.size() + " parça  ·  " + sub, 12, Theme.TEXT3, false));
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1f);
+        tl.leftMargin = Theme.dp(16);
+        row.addView(tx, tl);
+        row.addView(new IconView(a, IconView.CHEVRON, Theme.TEXT3), new LinearLayout.LayoutParams(Theme.dp(18), Theme.dp(18)));
+        row.setOnClickListener(v -> {
+            if (files.isEmpty()) { Utils.toast(a, "Henüz yeterli çalma kaydı yok"); return; }
+            String nm = label + AUTO;
+            Playlists.delete(nm);
+            Playlists.create(nm);
+            List<String> ps = new ArrayList<>();
+            for (File f : files) ps.add(f.getAbsolutePath());
+            Playlists.add(nm, ps);
+            open = nm;
+            render();
+        });
+        g.addView(row);
     }
 
     private void divider(LinearLayout g) {
