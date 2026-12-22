@@ -144,7 +144,7 @@ public final class PlayerUi implements Player.Listener {
         cBox.addView(cCover, new FrameLayout.LayoutParams(-1, -1));
         cBox.setClipToOutline(true);
         cBox.setBackground(Theme.rounded(Theme.SURFACE3, 10));
-        cBox.setOnClickListener(v -> showPopup());
+        BassPulse.attach(cBox, 0.07f);        cBox.setOnClickListener(v -> showPopup());
         row.addView(cBox, new LinearLayout.LayoutParams(Theme.dp(42), Theme.dp(42)));
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -273,6 +273,7 @@ public final class PlayerUi implements Player.Listener {
         coverBox.setOnClickListener(v -> showNowPlaying());
         LongPress.on(coverBox, 380, this::coverMenu);
         top.addView(coverBox, new LinearLayout.LayoutParams(Theme.dp(84), Theme.dp(84)));
+        BassPulse.attach(coverBox, 0.06f);
         LinearLayout tc = new LinearLayout(a);
         tc.setOrientation(LinearLayout.VERTICAL);
         pTitle = Theme.text(a, "", 18, Theme.TEXT, true);
@@ -552,6 +553,7 @@ public final class PlayerUi implements Player.Listener {
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(Theme.dp(42), Theme.dp(42));
         cp.topMargin = Theme.dp(2);
         side.addView(sCover, cp);
+        BassPulse.attach(sCover, 0.08f);
         sTitle = Theme.text(a, "", 10, Theme.TEXT, true);
         sTitle.setGravity(Gravity.CENTER);
         sTitle.setMaxLines(3);
@@ -722,6 +724,7 @@ public final class PlayerUi implements Player.Listener {
         LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(-1, 0, 1f);
         ap.topMargin = Theme.dp(8); ap.bottomMargin = Theme.dp(16); ap.gravity = Gravity.CENTER_HORIZONTAL;
         root.addView(artBox, ap);
+        BassPulse.attach(artBox, 0.03f);
         artBox.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, orr, ob) -> {
             int side = Math.min(r - l, b - t);
             android.view.ViewGroup.LayoutParams lp = v.getLayoutParams();
