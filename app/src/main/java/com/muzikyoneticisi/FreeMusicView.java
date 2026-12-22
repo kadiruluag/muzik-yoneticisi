@@ -134,6 +134,23 @@ public final class FreeMusicView extends FrameLayout {
 
     // ------------------------------------------------------------------ arama
 
+    private void fetchItems(String url, List<Item> out, boolean filterLicense) throws Exception {
+        JSONObject o = new JSONObject(new String(Online.getBytes(url, 2 * 1024 * 1024), "UTF-8"));
+        JSONArray docs = o.getJSONObject("response").getJSONArray("docs");
+        for (int i = 0; i < docs.length(); i++) {
+            JSONObject d = docs.getJSONObject(i);
+            if (filterLicense) {
+                String lic = flat(d.opt("licenseurl")).toLowerCase();
+                if (!(lic.contains("creativecommons") || lic.contains("publicdomain"))) continue;
+            }
+            Item it = new Item();
+            it.id = d.optString("identifier");
+            it.title = flat(d.opt("title"));
+            it.creator = flat(d.opt("creator"));
+            if (!it.id.isEmpty()) out.add(it);
+        }
+    }
+
     private void doSearch(String q) {
         if (q.isEmpty()) return;
         if (!RadioDead.online(a)) { Utils.toast(a, "İnternet bağlantısı yok"); return; }
@@ -145,18 +162,16 @@ public final class FreeMusicView extends FrameLayout {
             String err = null;
             try {
                 String terms = q.replace("\"", " ").replace(":", " ").replace("(", " ").replace(")", " ");
-                String query = "(" + terms + ") AND mediatype:audio AND licenseurl:(*creativecommons* OR *publicdomain*)";
-                String url = "https://archive.org/advancedsearch.php?q=" + URLEncoder.encode(query, "UTF-8")
-                        + "&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=creator&sort%5B%5D=downloads+desc&rows=50&output=json";
-                JSONObject o = new JSONObject(new String(Online.getBytes(url, 2 * 1024 * 1024), "UTF-8"));
-                JSONArray docs = o.getJSONObject("response").getJSONArray("docs");
-                for (int i = 0; i < docs.length(); i++) {
-                    JSONObject d = docs.getJSONObject(i);
-                    Item it = new Item();
-                    it.id = d.optString("identifier");
-                    it.title = flat(d.opt("title"));
-                    it.creator = flat(d.opt("creator"));
-                    if (!it.id.isEmpty()) r.add(it);
+                String base = "https://archive.org/advancedsearch.php?q=";
+                String tail = "&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=creator&fl%5B%5D=licenseurl&sort%5B%5D=downloads+desc&output=json";
+                String q1 = "(" + terms + ") AND mediatype:audio AND licenseurl:(*creativecommons* OR *publicdomain*)";
+                String q2 = "(" + terms + ") AND mediatype:audio AND (collection:netlabels OR collection:audio_music OR collection:opensource_audio OR collection:freemusicarchive OR collection:etree)";
+                Throwable first = null;
+                try { fetchItems(base + URLEncoder.encode(q1, "UTF-8") + "&rows=50" + tail, r, false); } catch (Throwable t1) { first = t1; }
+                if (r.isEmpty()) {
+                    // yedek arama: lisans filtresi sunucuda çalışmazsa lisansı burada süz
+                    try { fetchItems(base + URLEncoder.encode(q2, "UTF-8") + "&rows=100" + tail, r, true); }
+                    catch (Throwable t2) { throw first != null ? first : t2; }
                 }
             } catch (Throwable t) { err = "Arama başarısız: " + t.getMessage(); }
             final String fe = err;
