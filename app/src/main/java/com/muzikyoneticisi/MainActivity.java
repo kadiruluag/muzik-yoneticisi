@@ -811,7 +811,6 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
 
     @Override public void openLibrary() {
         if (libraryView != null) return;
-        if (playerUi != null) playerUi.collapse();
         libraryView = new LibraryView(this, new LibraryView.Host() {
             @Override public void close() { closeLibrary(); }
             @Override public void openPlaylists(String name) { MainActivity.this.openPlaylists(name); }
@@ -831,7 +830,6 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         if (SongWorld.current != null || playerUi == null) return;
         File f = Player.get(this).current();
         if (f == null) return;
-        playerUi.collapse();
         SongWorld w = new SongWorld(this, playerUi, this, f);
         rootFrame.addView(w, new FrameLayout.LayoutParams(-1, -1));
         Anim.enter(w, Anim.BOTTOM, Theme.dp(160));
@@ -839,7 +837,6 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
 
     @Override public void openSettings() {
         if (settingsView != null) return;
-        if (playerUi != null) playerUi.collapse();
         settingsView = new SettingsView(this, settingsHost());
         rootFrame.addView(settingsView, new FrameLayout.LayoutParams(-1, -1));
         Anim.enter(settingsView, Anim.RIGHT, Theme.dp(120));
@@ -1701,12 +1698,12 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         if (radioView != null) { radioView.back(); return; }
         if (playlistView != null) { playlistView.back(); return; }
         if (!uiBuilt) { super.onBackPressed(); return; }
-        if (playerUi.isPopupShown()) { playerUi.hidePopup(); return; }
         if (drawerOpen) { closeDrawer(); return; }
         if (active().inSelection()) { active().clearSelection(); return; }
         if (searchShown) { toggleSearch(); return; }
         if (active().canGoBack() && active().goBack()) return;
         if (active().goUp()) return;
+        if (playerUi.isPopupShown()) { playerUi.hidePopup(); return; }
         super.onBackPressed();
     }
 }
