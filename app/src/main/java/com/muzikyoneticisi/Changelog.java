@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "“Şimdi çalıyor” ekranının üstüne Şarkılar, Albümler, Sanatçılar ve Listeler sekmeleri eklendi; dokununca kütüphane o sekmede açılır.\n"
+            "“Şimdi çalıyor” ekranında alttaki arama düğmesi YouTube simgesi oldu (şarkıyı YouTube’da arar); sağ üst köşeye büyüteç geldi, kütüphanede arama kutusunu açar.\n"
+          + "“Şimdi çalıyor” ekranının üstüne Şarkılar, Albümler, Sanatçılar ve Listeler sekmeleri eklendi; dokununca kütüphane o sekmede açılır.\n"
           + "Çalardaki bilgi (i) düğmesi artık dosya bilgisini gösteriyor: ad, etiketler, biçim, boyut, süre, bit hızı, tarih ve konum.\n"
           + "Özgür Müzik kaldırıldı. Görselleştirici şablonuna dokununca artık siyah tam ekran açılmıyor.\n"
           + "Albüm resmi basın şiddetine göre titriyor: küçük çalar, açılır çalar ve “Şimdi çalıyor” ekranında vuruşla hafifçe büyüyüp küçülüyor.\n"

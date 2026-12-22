@@ -15,7 +15,7 @@ public class IconView extends View {
             FOLDER_PLUS = 27, REFRESH = 28, INFO = 29, DOWNLOAD = 30, PHONE = 31, SDCARD = 32, SWAP = 33,
             SELECT_ALL = 34, UP = 35, CHEVRON = 36, PLUS = 37, CLOCK = 38, BOOKMARK = 39, REWIND = 40, FORWARD = 41,
             PASTE = 42, APK = 43, TEXTFILE = 44, WAND = 45, SKIP_BACK = 46, SKIP_FWD = 47, EYE = 48, STOP = 49,
-            VOLUME = 50, LIST = 51, SHUFFLE = 52, REPEAT = 53, EQ = 54, GEAR = 55, SCISSORS = 56, PALETTE = 57, BIN_CLEAR = 58, HEART = 59, HEART_FILL = 60;
+            VOLUME = 50, LIST = 51, SHUFFLE = 52, REPEAT = 53, EQ = 54, GEAR = 55, SCISSORS = 56, PALETTE = 57, BIN_CLEAR = 58, HEART = 59, HEART_FILL = 60, YOUTUBE = 61;
 
     private int kind;
     private int color = Theme.TEXT;
@@ -233,6 +233,15 @@ public class IconView extends View {
                 break;
             }
             case HEART:
+            case YOUTUBE: {
+                RectF yr = new RectF(2.5f, 5.5f, 21.5f, 18.5f);
+                c.drawRoundRect(yr, 4.5f, 4.5f, p);
+                p.setStyle(Paint.Style.FILL);
+                path.reset();
+                path.moveTo(10, 9.2f); path.lineTo(15.4f, 12); path.lineTo(10, 14.8f); path.close();
+                c.drawPath(path, p);
+                break;
+            }
             case HEART_FILL:
                 path.reset();
                 path.moveTo(12, 21);

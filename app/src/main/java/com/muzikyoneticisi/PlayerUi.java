@@ -30,6 +30,7 @@ public final class PlayerUi implements Player.Listener {
         void openSongWorld();
         void openLibrary();
         default void openLibrary(int tab) { openLibrary(); }
+        default void openLibrarySearch() { openLibrary(0); }
     }
 
     private final Activity act;
@@ -727,6 +728,11 @@ public final class PlayerUi implements Player.Listener {
         }
         ths.addView(tabRow);
         top.addView(ths, new LinearLayout.LayoutParams(0, -1, 1f));
+        FrameLayout srch = new FrameLayout(act);
+        srch.setBackground(Theme.rippleCircle(0));
+        srch.addView(new IconView(act, IconView.SEARCH, Theme.TEXT), new FrameLayout.LayoutParams(Theme.dp(22), Theme.dp(22), Gravity.CENTER));
+        srch.setOnClickListener(v -> { d.dismiss(); host.openLibrarySearch(); });
+        top.addView(srch, new LinearLayout.LayoutParams(Theme.dp(44), Theme.dp(44)));
         top.setGravity(Gravity.CENTER_VERTICAL);
         root.addView(top, new LinearLayout.LayoutParams(-1, Theme.dp(44)));
 
@@ -771,7 +777,7 @@ public final class PlayerUi implements Player.Listener {
         acts.addView(actCell(heart, () -> { File cf = pl.current(); if (cf != null) { boolean nf = PlaylistView.toggleFavQuiet(act, cf); updateFav(); HeartFx.pop(heart, nf); } }), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
         acts.addView(actCell(new IconView(act, IconView.INFO, Theme.TEXT2), () -> showFileInfo()), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
         acts.addView(actCell(new IconView(act, IconView.LIST, Theme.TEXT2), () -> { d.dismiss(); host.openLibrary(); }), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
-        acts.addView(actCell(new IconView(act, IconView.SEARCH, Theme.TEXT2), this::searchYoutube), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
+        acts.addView(actCell(new IconView(act, IconView.YOUTUBE, Theme.TEXT2), this::searchYoutube), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
         acts.addView(actCell(shuf, () -> pl.toggleShuffle()), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
         acts.addView(actCell(rep, () -> pl.cycleRepeat()), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
         LinearLayout.LayoutParams acp = new LinearLayout.LayoutParams(-1, -2);

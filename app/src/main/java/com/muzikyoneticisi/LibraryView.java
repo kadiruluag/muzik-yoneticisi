@@ -75,6 +75,15 @@ public final class LibraryView extends FrameLayout implements Player.Listener {
     private final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
 
     /** Dışarıdan sekme seç (0 şarkılar, 1 albümler, 2 sanatçılar, 3 listeler, 4 kuyruk). */
+    /** Arama kutusuna odaklanır ve klavyeyi açar. */
+    public void focusSearch() {
+        search.postDelayed(() -> {
+            search.requestFocus();
+            android.view.inputmethod.InputMethodManager im = (android.view.inputmethod.InputMethodManager) search.getContext().getSystemService(android.content.Context.INPUT_METHOD_SERVICE);
+            if (im != null) im.showSoftInput(search, 0);
+        }, 350);
+    }
+
     public void setTab(int k) { tab = k; detail = null; rebuild(); }
 
     public LibraryView(Activity a, Host host) {
