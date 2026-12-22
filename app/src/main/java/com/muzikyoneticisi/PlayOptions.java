@@ -30,6 +30,12 @@ public final class PlayOptions {
         s.item(IconView.CLOCK, "Uyku zamanlayıcısı: " + sleepInfo, () -> sleep(act, pl, back));
         s.item(IconView.PLAY, "Çalma hızı: " + speedLabel(pl.speed()) + (pl.hasTrack() ? "  (bu şarkı için)" : ""), () -> speed(act, pl, back));
         s.item(IconView.NOTE, "Şarkı sözü", () -> Lyrics.show(act, pl, back));
+        final boolean cp = Prefs.flag("cover_pulse", true);
+        s.item(IconView.VOLUME, "Kapak titreşimi: " + (cp ? "Açık" : "Kapalı (hareketsiz)"), () -> {
+            Prefs.putFlag("cover_pulse", !cp);
+            BassPulse.refresh();
+            back.run();
+        });
         s.item(IconView.VOLUME, "Kapak bas hassasiyeti: %" + Prefs.geti("bass_sens", 100), () -> {
             final int[] v = {40, 70, 100, 140, 200};
             Sheet.choose(act, "Albüm kapağı bas hassasiyeti", Arrays.asList("%40 (hafif)", "%70", "%100 (normal)", "%140", "%200 (çok sert)"), i -> Prefs.puti("bass_sens", v[i]), back);

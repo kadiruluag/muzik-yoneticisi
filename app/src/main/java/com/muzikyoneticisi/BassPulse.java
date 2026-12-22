@@ -27,6 +27,16 @@ final class BassPulse {
             boolean any = false;
             for (View v : views) if (v.isShown()) { any = true; break; }
             if (!any) { lastNs = 0; return; }
+            if (!Prefs.flag("cover_pulse", true)) {
+                // titreşim kapalı: kapak hareketsiz, bir kez sıfırla ve döngüyü durdur
+                for (View v : views) {
+                    v.setScaleX(1f); v.setScaleY(1f); v.setRotation(0f); v.setRotationX(0f); v.setRotationY(0f);
+                    v.setTranslationX(0f); v.setTranslationY(0f); v.setTranslationZ(0f); v.setElevation(0f);
+                    if (v.getForeground() != null) v.getForeground().setAlpha(0);
+                }
+                lastNs = 0; pos = 0; spd = 0; tilt = 0; tiltV = 0;
+                return;
+            }
             float dt = lastNs == 0 ? 0.016f : Math.min(0.05f, (ns - lastNs) / 1e9f);
             lastNs = ns;
             Player pl = Player.get(views.get(0).getContext());
@@ -82,6 +92,9 @@ final class BassPulse {
             start();
         }
     };
+
+    /** Ayar değişince döngüyü yeniden uyandırır. */
+    static void refresh() { start(); }
 
     private static void start() {
         if (running) return;

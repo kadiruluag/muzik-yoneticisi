@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "X-plore düzeninin görünümü de X-plore gibi: açık turkuaz panel zemini (koyu temada koyu petrol), etkin bölmede turuncu çerçeve, sarı klasör simgeleri, ağaç bağlantı çizgileri, mavi yol (breadcrumb) etiketleri, satır sonunda seçme onay işareti, turkuaz araç çubuğu.\n"
+            "Albüm kapağı titreşimi tamamen kapatılabiliyor (Ayarlar > Görselleştirici ve Çalma seçenekleri). Kapalıyken kapak hareketsiz durur.\n"
+          + "X-plore düzeninin görünümü de X-plore gibi: açık turkuaz panel zemini (koyu temada koyu petrol), etkin bölmede turuncu çerçeve, sarı klasör simgeleri, ağaç bağlantı çizgileri, mavi yol (breadcrumb) etiketleri, satır sonunda seçme onay işareti, turkuaz araç çubuğu.\n"
           + "Pop-up oynatıcının arka planı artık tamamen opak: fotoğraf arka planı açıkken arkadaki dosya adları görünmüyor.\n"
           + "Fotoğraf arka planı açıkken durum ve gezinme çubukları saydam: üstte kalan düz renkli bant giderildi (açık temada beyaza yakın görünüyordu).\n"
           + "Yeni (deneme): X-plore düzeni. Ayarlar > Dosyalar > “X-plore düzeni”. Klasörler satırda açılır (▸ ▾), klasör simgesine dokununca içine girersin; iki bölme alt alta (dokunduğun etkin olur, vurgu renginde çerçeve alır); sağda dikey araç çubuğu; mini oynatıcı üst çubuktaki başlığın yerine gömülü. Kapalıyken eski düzen aynen durur.\n"
