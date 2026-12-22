@@ -543,9 +543,9 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     }
 
     private void drawerHeader(String s) {
-        TextView t = Theme.text(this, s.toUpperCase(), 11, Theme.ACCENT, true);
-        t.setLetterSpacing(0.1f);
-        t.setPadding(Theme.dp(22), Theme.dp(20), 0, Theme.dp(6));
+        TextView t = Theme.text(this, s.toUpperCase(), 10.5f, Theme.TEXT3, true);
+        t.setLetterSpacing(0.16f);
+        t.setPadding(Theme.dp(24), Theme.dp(20), 0, Theme.dp(6));
         drawerPanel.addView(t);
     }
 
@@ -574,13 +574,23 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         drawerPanel.removeAllViews();
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.VERTICAL);
-        head.setPadding(Theme.dp(22), Theme.dp(34), Theme.dp(22), Theme.dp(18));
-        head.setBackground(Theme.accentGradient(0));
-        TextView t = Theme.text(this, "Müzik Yöneticisi", 20, Color.WHITE, true);
-        TextView st = Theme.text(this, "Arşivle · etiketle · çal", 12, 0xCCFFFFFF, false);
-        head.addView(t);
+        head.setPadding(Theme.dp(22), Theme.dp(30), Theme.dp(22), Theme.dp(22));
+        android.graphics.drawable.GradientDrawable hg = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR, new int[]{Theme.ACCENT, Theme.ACCENT2});
+        float hr = Theme.dp(28);
+        hg.setCornerRadii(new float[]{0, 0, 0, 0, hr, hr, hr, hr});
+        head.setBackground(hg);
+        FrameLayout logo = new FrameLayout(this);
+        logo.setBackground(Theme.rounded(0x33FFFFFF, 14));
+        logo.addView(new IconView(this, IconView.NOTE, Color.WHITE), new FrameLayout.LayoutParams(Theme.dp(24), Theme.dp(24), Gravity.CENTER));
+        head.addView(logo, new LinearLayout.LayoutParams(Theme.dp(44), Theme.dp(44)));
+        TextView t = Theme.text(this, "Müzik Yöneticisi", 21, Color.WHITE, true);
+        TextView st = Theme.text(this, "Arşivle · etiketle · çal", 12.5f, 0xCCFFFFFF, false);
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
+        tl.topMargin = Theme.dp(14);
+        head.addView(t, tl);
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-2, -2);
-        sp.topMargin = Theme.dp(4);
+        sp.topMargin = Theme.dp(3);
         head.addView(st, sp);
         drawerPanel.addView(head, new LinearLayout.LayoutParams(-1, -2));
 
@@ -598,8 +608,8 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             long[] sp2 = Storage.space(r.dir);
             LinearLayout c = new LinearLayout(this);
             c.setOrientation(LinearLayout.VERTICAL);
-            c.setPadding(Theme.dp(22), Theme.dp(8), Theme.dp(22), Theme.dp(8));
-            c.setBackground(Theme.ripple(Theme.rounded(Color.TRANSPARENT, 0), 0));
+            c.setPadding(Theme.dp(16), Theme.dp(14), Theme.dp(16), Theme.dp(14));
+            c.setBackground(Theme.ripple(Theme.rounded(Theme.SURFACE2, 18), 18));
             TextView n = Theme.text(this, r.label, 15, Theme.TEXT, true);
             if (r.dir.equals(Storage.primary())) {
                 LinearLayout top = new LinearLayout(this);
@@ -620,10 +630,10 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
                 View fill = new View(this);
                 fill.setBackground(Theme.accentGradient(3));
                 float used = 1f - sp2[0] / (float) sp2[1];
-                final int totalW = Theme.dp(256);
+                final int totalW = Theme.dp(238);
                 barF.addView(fill, new FrameLayout.LayoutParams(Math.max(Theme.dp(6), (int) (totalW * used)), -1));
-                LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, Theme.dp(5));
-                bp.topMargin = Theme.dp(8);
+                LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, Theme.dp(6));
+                bp.topMargin = Theme.dp(10);
                 c.addView(barF, bp);
                 TextView info = Theme.text(this, Utils.size(sp2[0]) + " boş / " + Utils.size(sp2[1]), 11, Theme.TEXT3, false);
                 LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(-2, -2);
@@ -631,7 +641,9 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
                 c.addView(info, ip);
             }
             c.setOnClickListener(v -> { closeDrawer(); active().open(r.dir); });
-            drawerPanel.addView(c);
+            LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(-1, -2);
+            cLp.leftMargin = Theme.dp(14); cLp.rightMargin = Theme.dp(14); cLp.bottomMargin = Theme.dp(6);
+            drawerPanel.addView(c, cLp);
         }
 
         drawerHeader("Canlı Radyo");
@@ -702,8 +714,8 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     private void drawerToggle(int icon, String label, String key, boolean def, Runnable after) {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(Theme.dp(22), 0, Theme.dp(16), 0);
-        row.setBackground(Theme.ripple(Theme.rounded(Color.TRANSPARENT, 0), 0));
+        row.setPadding(Theme.dp(18), 0, Theme.dp(14), 0);
+        row.setBackground(Theme.ripple(Theme.rounded(Color.TRANSPARENT, 14), 14));
         row.addView(new IconView(this, icon, Theme.TEXT2), new LinearLayout.LayoutParams(Theme.dp(22), Theme.dp(22)));
         TextView t = Theme.text(this, label, 15, Theme.TEXT, false);
         t.setSingleLine(true);
@@ -733,7 +745,9 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             paint.run();
             if (after != null) after.run();
         });
-        drawerPanel.addView(row, new LinearLayout.LayoutParams(-1, Theme.dp(52)));
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, Theme.dp(48));
+        tlp.leftMargin = Theme.dp(12); tlp.rightMargin = Theme.dp(12);
+        drawerPanel.addView(row, tlp);
     }
 
     private FreeMusicView freeView;
@@ -906,14 +920,14 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     private TextView drawerItem2(int icon, String label, String subText, Runnable r, Runnable longPress) {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(Theme.dp(18), 0, Theme.dp(16), 0);
-        row.setBackground(Theme.ripple(Theme.rounded(Color.TRANSPARENT, 0), 0));
+        row.setPadding(Theme.dp(10), 0, Theme.dp(10), 0);
+        row.setBackground(Theme.ripple(Theme.rounded(Color.TRANSPARENT, 14), 14));
         int col = drawerColor(icon);
         FrameLayout tile = new FrameLayout(this);
-        tile.setBackground(Theme.rounded((col & 0x00FFFFFF) | 0x2A000000, 12));
-        FrameLayout.LayoutParams ip2 = new FrameLayout.LayoutParams(Theme.dp(20), Theme.dp(20), Gravity.CENTER);
+        tile.setBackground(Theme.rounded((col & 0x00FFFFFF) | 0x24000000, 11));
+        FrameLayout.LayoutParams ip2 = new FrameLayout.LayoutParams(Theme.dp(19), Theme.dp(19), Gravity.CENTER);
         tile.addView(new IconView(this, icon, col), ip2);
-        row.addView(tile, new LinearLayout.LayoutParams(Theme.dp(38), Theme.dp(38)));
+        row.addView(tile, new LinearLayout.LayoutParams(Theme.dp(34), Theme.dp(34)));
         LinearLayout tcol = new LinearLayout(this);
         tcol.setOrientation(LinearLayout.VERTICAL);
         TextView t = Theme.text(this, label, 15, Theme.TEXT, false);
@@ -931,7 +945,9 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         tp.leftMargin = Theme.dp(14);
         row.addView(tcol, tp);
         row.setOnClickListener(v -> { closeDrawer(); r.run(); });
-        drawerPanel.addView(row, new LinearLayout.LayoutParams(-1, subText == null ? Theme.dp(52) : Theme.dp(60)));
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, subText == null ? Theme.dp(48) : Theme.dp(56));
+        rlp.leftMargin = Theme.dp(12); rlp.rightMargin = Theme.dp(12);
+        drawerPanel.addView(row, rlp);
         return st;
     }
 
