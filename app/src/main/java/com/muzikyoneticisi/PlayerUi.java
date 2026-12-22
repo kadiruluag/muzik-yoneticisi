@@ -953,21 +953,10 @@ public final class PlayerUi implements Player.Listener {
         Sheet.info(act, "Dosya bilgisi", sb.toString());
     }
 
-    /** Seek çubuğu: belirgin, yuvarlak uçlu 4 dp iz; dolan kısım vurgu renginde. */
+    /** Seek çubuğu: varsayılan ince iz, vurgu renginde dolgu. */
     private static void styleSeek(SeekBar bar) {
-        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-        bg.setColor((Theme.TEXT3 & 0x00FFFFFF) | 0x66000000);
-        bg.setCornerRadius(Theme.dp(2));
-        bg.setSize(-1, Theme.dp(4));
-        android.graphics.drawable.GradientDrawable fg = new android.graphics.drawable.GradientDrawable();
-        fg.setColor(Theme.ACCENT);
-        fg.setCornerRadius(Theme.dp(2));
-        fg.setSize(-1, Theme.dp(4));
-        android.graphics.drawable.ClipDrawable clip = new android.graphics.drawable.ClipDrawable(fg, Gravity.START, android.graphics.drawable.ClipDrawable.HORIZONTAL);
-        android.graphics.drawable.LayerDrawable ld = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{bg, clip});
-        ld.setId(0, android.R.id.background);
-        ld.setId(1, android.R.id.progress);
-        bar.setProgressDrawable(ld);
+        bar.setProgressTintList(ColorStateList.valueOf(Theme.ACCENT));
+        bar.setProgressBackgroundTintList(ColorStateList.valueOf(Theme.SURFACE3));
     }
 
     public Bitmap cover() { return curCover; }
