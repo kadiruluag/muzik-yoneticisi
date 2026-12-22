@@ -188,9 +188,8 @@ public final class PlayerUi implements Player.Listener {
         srow.addView(cPos, new LinearLayout.LayoutParams(Theme.dp(36), -2));
         cSeek = new SeekBar(a);
         cSeek.setMax(1000);
-        cSeek.setProgressTintList(ColorStateList.valueOf(Theme.ACCENT));
         cSeek.setThumbTintList(ColorStateList.valueOf(Theme.ACCENT));
-        cSeek.setProgressBackgroundTintList(ColorStateList.valueOf(Theme.SURFACE3));
+        styleSeek(cSeek);
         cSeek.setPadding(Theme.dp(10), 0, Theme.dp(10), 0);
         cSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar sb, int p, boolean fromUser) {
@@ -308,9 +307,8 @@ public final class PlayerUi implements Player.Listener {
         pDur = Theme.text(a, "0:00", 12, Theme.TEXT2, false);
         seek = new SeekBar(a);
         seek.setMax(1000);
-        seek.setProgressTintList(ColorStateList.valueOf(Theme.ACCENT));
         seek.setThumbTintList(ColorStateList.valueOf(Theme.ACCENT));
-        seek.setProgressBackgroundTintList(ColorStateList.valueOf(Theme.SURFACE3));
+        styleSeek(seek);
         seek.setPadding(Theme.dp(14), 0, Theme.dp(14), 0);
         seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar s, int p, boolean fromUser) {
@@ -793,9 +791,8 @@ public final class PlayerUi implements Player.Listener {
         final boolean[] drag = {false};
         final SeekBar sb = new SeekBar(act);
         sb.setMax(1000);
-        sb.setProgressTintList(ColorStateList.valueOf(Theme.ACCENT));
         sb.setThumbTintList(ColorStateList.valueOf(Theme.ACCENT));
-        sb.setProgressBackgroundTintList(ColorStateList.valueOf(Theme.SURFACE3));
+        styleSeek(sb);
         sb.setPadding(Theme.dp(14), 0, Theme.dp(14), 0);
         sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar s2, int p, boolean u) { if (u && pl.dur() > 0) tp.setText(Utils.dur((long) pl.dur() * p / 1000)); }
@@ -954,6 +951,23 @@ public final class PlayerUi implements Player.Listener {
         sb.append("\nDeğiştirilme: ").append(new java.text.SimpleDateFormat("d MMM yyyy HH:mm", new java.util.Locale("tr")).format(new java.util.Date(f.lastModified())));
         sb.append("\nKonum: ").append(f.getParent() == null ? "" : f.getParent());
         Sheet.info(act, "Dosya bilgisi", sb.toString());
+    }
+
+    /** Seek çubuğu: belirgin, yuvarlak uçlu 4 dp iz; dolan kısım vurgu renginde. */
+    private static void styleSeek(SeekBar bar) {
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor((Theme.TEXT3 & 0x00FFFFFF) | 0x66000000);
+        bg.setCornerRadius(Theme.dp(2));
+        bg.setSize(-1, Theme.dp(4));
+        android.graphics.drawable.GradientDrawable fg = new android.graphics.drawable.GradientDrawable();
+        fg.setColor(Theme.ACCENT);
+        fg.setCornerRadius(Theme.dp(2));
+        fg.setSize(-1, Theme.dp(4));
+        android.graphics.drawable.ClipDrawable clip = new android.graphics.drawable.ClipDrawable(fg, Gravity.START, android.graphics.drawable.ClipDrawable.HORIZONTAL);
+        android.graphics.drawable.LayerDrawable ld = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{bg, clip});
+        ld.setId(0, android.R.id.background);
+        ld.setId(1, android.R.id.progress);
+        bar.setProgressDrawable(ld);
     }
 
     public Bitmap cover() { return curCover; }
