@@ -222,17 +222,14 @@ public final class PlayerUi implements Player.Listener {
         cRepHolder.addView(cRepBadge, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
         cRepHolder.setContentDescription("Tekrar");
         cRepHolder.setOnClickListener(v -> pl.cycleRepeat());
+        srow.addView(favHolder, new LinearLayout.LayoutParams(Theme.dp(36), Theme.dp(32)));
         compact.addView(srow, new LinearLayout.LayoutParams(-1, -2));
-        // alt sıra: karıştır · favori (ortada) · tekrarla
-        LinearLayout brow = new LinearLayout(a);
-        brow.setGravity(Gravity.CENTER);
-        brow.setPadding(Theme.dp(40), 0, Theme.dp(40), Theme.dp(4));
-        brow.addView(cShufHolder, new LinearLayout.LayoutParams(0, Theme.dp(34), 1f));
-        brow.addView(favHolder, new LinearLayout.LayoutParams(0, Theme.dp(34), 1f));
-        brow.addView(cRepHolder, new LinearLayout.LayoutParams(0, Theme.dp(34), 1f));
-        compact.addView(brow, new LinearLayout.LayoutParams(-1, -2));
+        // karıştır ve tekrarla: üst sırada, başlık ile geri düğmesi arasında
+        int at = row.indexOfChild(col) + 1;
+        row.addView(cShufHolder, at, new LinearLayout.LayoutParams(Theme.dp(34), Theme.dp(40)));
+        row.addView(cRepHolder, at + 1, new LinearLayout.LayoutParams(Theme.dp(34), Theme.dp(40)));
         Swipe sc = (Swipe) compact;
-        sc.excl = new View[]{srow, brow};
+        sc.excl = new View[]{srow};
         sc.cbDown = dy -> {
             compact.animate().translationY(0).setDuration(120).start();
             if (dy > Theme.dp(40)) { mode = 0; Utils.toast(act, "Tam ekran player"); showPopup(); }
