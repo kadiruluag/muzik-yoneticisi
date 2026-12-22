@@ -10,6 +10,20 @@ public final class PlayOptions {
     public static void show(final Activity act) {
         final Player pl = Player.get(act);
         Sheet s = new Sheet(act).title("Çalma seçenekleri");
+        final java.io.File cur = pl.current();
+        if (cur != null && cur.isFile()) {
+            s.item(IconView.SHARE, "Dosyayı paylaş", () -> {
+                try {
+                    android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND);
+                    i.setType("audio/*");
+                    i.putExtra(android.content.Intent.EXTRA_STREAM, ShareProvider.uriFor(cur));
+                    i.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    act.startActivity(android.content.Intent.createChooser(i, "Paylaş"));
+                } catch (Exception e) { Utils.toast(act, "Paylaşılamadı"); }
+            });
+            if (AudioCut.supports(cur)) s.item(IconView.SCISSORS, "Kırparak paylaş (MP3 / WAV / M4A)", () ->
+                    act.startActivity(new android.content.Intent(act, CutActivity.class).putExtra("path", cur.getAbsolutePath())));
+        }
         long left = pl.sleepLeftMs();
         String sleepInfo = pl.sleepAtEnd() ? "Bu şarkı bitince durur" : left > 0 ? (left / 60000 + 1) + " dk sonra durur" : "Kapalı";
         s.item(IconView.CLOCK, "Uyku zamanlayıcısı: " + sleepInfo, () -> sleep(act, pl));

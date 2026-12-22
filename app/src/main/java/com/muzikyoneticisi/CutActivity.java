@@ -22,7 +22,7 @@ public class CutActivity extends Activity {
     private File file;
     private double dur;                 // saniye
     private CutView cv;
-    private TextView tStart, tEnd, tLen, playBtn, cutBtn;
+    private TextView tStart, tEnd, tLen, playBtn, cutBtn, quickBtn;
     private MediaPlayer mp;
     private boolean playing;
     private final Handler h = new Handler(Looper.getMainLooper());
@@ -168,6 +168,11 @@ public class CutActivity extends Activity {
         LinearLayout.LayoutParams cb = new LinearLayout.LayoutParams(-1, -2);
         cb.topMargin = Theme.dp(16);
         c.addView(cutBtn, cb);
+        quickBtn = pill("↗  Kırp ve hemen paylaş", false);
+        quickBtn.setOnClickListener(v -> quickShare());
+        LinearLayout.LayoutParams qb = new LinearLayout.LayoutParams(-1, -2);
+        qb.topMargin = Theme.dp(10);
+        c.addView(quickBtn, qb);
         TextView note = Theme.text(this, "Kayıpsız kesilir: yeniden kodlanmaz, ses kalitesi düşmez. Özgün dosya değişmez, kesit yanına yeni dosya olarak kaydedilir.", 12, Theme.TEXT3, false);
         LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(-1, -2);
         nl.topMargin = Theme.dp(10);
@@ -300,6 +305,37 @@ public class CutActivity extends Activity {
         if (cv.end() * dur - cv.start() * dur < 0.3) { Utils.toast(this, "Seçim çok kısa"); return; }
         if (Prefs.flag("cut_autoname", true)) runCut(autoName());
         else Sheet.input(this, "Kesitin adı", "Dosya adı", autoName(), "Kes", v -> runCut(v.trim().isEmpty() ? autoName() : v.trim()));
+    }
+
+    /** Kesiti geçici klasöre kesip doğrudan paylaşır; müzik klasörüne dosya eklemez. */
+    private void quickShare() {
+        if (cv.end() * dur - cv.start() * dur < 0.3) { Utils.toast(this, "Seçim çok kısa"); return; }
+        quickBtn.setEnabled(false);
+        quickBtn.setText("Hazırlanıyor…");
+        final double s = cv.start() * dur, e = cv.end() * dur;
+        new Thread(() -> {
+            File out = null;
+            String err = null;
+            try {
+                File dir = new File(getCacheDir(), "paylas");
+                dir.mkdirs();
+                File[] old = dir.listFiles();
+                if (old != null) for (File o : old) if (System.currentTimeMillis() - o.lastModified() > 86400000L) o.delete();
+                out = Utils.uniqueFile(dir, autoName().replaceAll("[\\\\/:*?\"<>|]", "_") + AudioCut.ext(file));
+                AudioCut.cut(file, out, s, e);
+            } catch (Exception ex) {
+                err = ex.getMessage() == null ? ex.toString() : ex.getMessage();
+                if (out != null) out.delete();
+            }
+            final File fo = out;
+            final String fe = err;
+            h.post(() -> {
+                quickBtn.setEnabled(true);
+                quickBtn.setText("↗  Kırp ve hemen paylaş");
+                if (fe != null) { Utils.toast(this, "Kesilemedi: " + fe); return; }
+                share(fo);
+            });
+        }).start();
     }
 
     private void runCut(String name) {

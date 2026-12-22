@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Oynatıcıda Çalma seçenekleri artık liste ile YouTube arasındaki üç nokta (⋯) düğmesinde; Bilgi sayfasından kaldırıldı.\n"
+            "Çalma seçenekleri (⋯) içinde "Dosyayı paylaş" ve "Kırparak paylaş". Ses kes ekranında yeni "Kırp ve hemen paylaş": kesit geçici hazırlanır, doğrudan paylaşılır, müzik klasörüne dosya eklenmez.\n"
+          + "Oynatıcıda Çalma seçenekleri artık liste ile YouTube arasındaki üç nokta (⋯) düğmesinde; Bilgi sayfasından kaldırıldı.\n"
           + "Yeni: Çapraz geçiş (0–12 saniye, Ayarlar > Çalma ya da Çalma seçenekleri). Son çalınanlar ve En çok çalınanlar artık Çalma listeleri ekranının en üstünde.\n"
           + "Radyo çalarken müzik çalar gibi bildirim ve kilit ekranı kontrolü (albüm resmi, önceki/duraklat/sonraki).\n"
           + "Yan menüde Çalma seçenekleri açılınca menü kapanmıyor; Ayarlar'dan geri dönünce menü yeniden açılıyor. Seek çubuğu sürükleme sonrası takılı kalmasın diye emniyet eklendi.\n"
