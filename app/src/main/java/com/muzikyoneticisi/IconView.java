@@ -9,7 +9,7 @@ import android.view.View;
 
 /** Vektör simgeleri, kod ile çizilir (24x24 koordinat sistemi). */
 public class IconView extends View {
-    public static final int BACK = 1, MENU = 2, SEARCH = 3, MORE = 4, DOTS_H = 63, SONGS = 64, CLOCK_ADD = 65, CLOCK_PLAY = 66, FLAME = 67, BLOCK = 68, CHECK = 5, CLOSE = 6, FOLDER = 7, FILE = 8,
+    public static final int BACK = 1, MENU = 2, SEARCH = 3, MORE = 4, DOTS_H = 63, SONGS = 64, CLOCK_ADD = 65, CLOCK_PLAY = 66, FLAME = 67, BLOCK = 68, YT_SEARCH = 69, CHECK = 5, CLOSE = 6, FOLDER = 7, FILE = 8,
             NOTE = 9, IMAGE = 10, VIDEO = 11, ARCHIVE = 12, PLAY = 13, PAUSE = 14, NEXT = 15, PREV = 16, COPY = 17,
             MOVE = 18, TRASH = 19, EDIT = 20, SHARE = 21, STAR = 22, TAG = 23, GLOBE = 24, SORT = 25, HOME = 26,
             FOLDER_PLUS = 27, REFRESH = 28, INFO = 29, DOWNLOAD = 30, PHONE = 31, SDCARD = 32, SWAP = 33,
@@ -288,6 +288,17 @@ public class IconView extends View {
                 path.reset();
                 path.moveTo(10, 9.2f); path.lineTo(15.4f, 12); path.lineTo(10, 14.8f); path.close();
                 c.drawPath(path, p);
+                break;
+            }
+            case YT_SEARCH: {
+                c.drawRoundRect(new RectF(1.5f, 3.5f, 16.5f, 14.5f), 3.8f, 3.8f, p);
+                p.setStyle(Paint.Style.FILL);
+                path.reset();
+                path.moveTo(7.2f, 6.2f); path.lineTo(11.8f, 9f); path.lineTo(7.2f, 11.8f); path.close();
+                c.drawPath(path, p);
+                p.setStyle(Paint.Style.STROKE);
+                c.drawCircle(16.6f, 15.6f, 4f, p);
+                line(c, p, 19.6f, 18.8f, 22.6f, 22f);
                 break;
             }
             case HEART:

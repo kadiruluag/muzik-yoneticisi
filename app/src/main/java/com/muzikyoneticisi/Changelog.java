@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Şarkı, kütüphane ve radyo listelerinde sağda kaydırma çubuğu ve hızlı kaydırma tutamacı. Albüm kapağı artık kalıba sıkışmıyor: titreşirken ve büyürken üst katmanlar kırpmıyor. Mini oynatıcı şeridindeki kapak titreşimi kaldırıldı.\n"
+            "Çalma listelerinde her şarkının solunda ≡ tutamacı: basıp yukarı aşağı sürükleyerek sırayı değiştirirsin. Oynatıcıdaki YouTube düğmesinin yanında artık büyüteç var (YouTube’da ara).\n"
+          + "Şarkı, kütüphane ve radyo listelerinde sağda kaydırma çubuğu ve hızlı kaydırma tutamacı. Albüm kapağı artık kalıba sıkışmıyor: titreşirken ve büyürken üst katmanlar kırpmıyor. Mini oynatıcı şeridindeki kapak titreşimi kaldırıldı.\n"
           + "Çalma listeleri ekranı yenilendi: Tüm şarkılar, Favoriler, Son eklenen, Son yürütülen, En çok çalınan, Çalınmaz, Çalma listelerin, Yeni Çalma Listesi, Harici çalma listeleri; yeni simgelerle.\n"
           + "Görselleştirici artık pürüzsüz bir konum saatiyle ses kayıtlarına bağlı: şarkı konumu sıçramalarından etkilenmez. Klasöre dokununca başka satırın basılı görünmesi düzeltildi.\n"
           + "Çalma seçenekleri (⋯) içinde “Dosyayı paylaş” ve “Kırparak paylaş”. Ses kes ekranında yeni “Kırp ve hemen paylaş”: kesit geçici hazırlanır, doğrudan paylaşılır, müzik klasörüne dosya eklenmez.\n"

@@ -781,7 +781,7 @@ public final class PlayerUi implements Player.Listener {
         acts.addView(actCell(new IconView(act, IconView.INFO, Theme.TEXT2), () -> showFileInfo()), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
         acts.addView(actCell(new IconView(act, IconView.LIST, Theme.TEXT2), () -> { d.dismiss(); host.openLibrary(); }), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
         acts.addView(actCell(new IconView(act, IconView.DOTS_H, Theme.TEXT2), () -> PlayOptions.show(act)), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
-        acts.addView(actCell(new IconView(act, IconView.YOUTUBE, Theme.TEXT2), this::searchYoutube), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
+        acts.addView(actCell(new IconView(act, IconView.YT_SEARCH, Theme.TEXT2), this::searchYoutube), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
         acts.addView(actCell(shuf, () -> pl.toggleShuffle()), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
         acts.addView(actCell(rep, () -> pl.cycleRepeat()), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
         LinearLayout.LayoutParams acp = new LinearLayout.LayoutParams(-1, -2);

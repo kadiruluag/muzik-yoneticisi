@@ -263,18 +263,20 @@ public final class PlaylistView extends FrameLayout {
             list.addView(Theme.text(a, "Liste boş. “Müzik ara ve ekle” ile ya da dosya listesinde bir müziğe uzun basıp ekleyebilirsin.", 13, Theme.TEXT3, false));
             return;
         }
-        TextView hint = Theme.text(a, "Sıralamak için bir şarkıya uzun basıp sürükle.", 12, Theme.TEXT3, false);
+        TextView hint = Theme.text(a, "Sıralamak için soldaki ≡ tutamacına basıp yukarı aşağı sürükle.", 12, Theme.TEXT3, false);
         hint.setPadding(Theme.dp(6), 0, 0, Theme.dp(8));
         list.addView(hint);
         LinearLayout g = group();
         final List<View> trows = new ArrayList<>();
+        final List<View> grips = new ArrayList<>();
         for (int i = 0; i < paths.size(); i++) {
             if (i > 0) divider(g);
             View tr = trackRow(name, paths, i);
             trows.add(tr);
+            grips.add(tr.findViewWithTag("grip"));
             g.addView(tr);
         }
-        DragReorder.attach(trows, 1, (from, to) -> { Playlists.move(name, from, to); render(); });
+        DragReorder.attach(trows, grips, 1, (from, to) -> { Playlists.move(name, from, to); render(); });
     }
 
     private View trackRow(final String name, final List<String> paths, final int i) {
@@ -282,8 +284,12 @@ public final class PlaylistView extends FrameLayout {
         LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setMinimumHeight(Theme.dp(60));
-        row.setPadding(Theme.dp(14), Theme.dp(6), Theme.dp(6), Theme.dp(6));
+        row.setPadding(Theme.dp(2), Theme.dp(6), Theme.dp(6), Theme.dp(6));
         row.setBackground(Theme.ripple(Theme.rounded(Color.TRANSPARENT, 0), 0));
+        FrameLayout grip = new FrameLayout(a);
+        grip.setTag("grip");
+        grip.addView(new IconView(a, IconView.MENU, Theme.TEXT3), new FrameLayout.LayoutParams(Theme.dp(22), Theme.dp(22), Gravity.CENTER));
+        row.addView(grip, new LinearLayout.LayoutParams(Theme.dp(46), Theme.dp(48)));
         TextView no = Theme.text(a, String.valueOf(i + 1), 13, Theme.ACCENT, true);
         no.setGravity(Gravity.CENTER);
         row.addView(no, new LinearLayout.LayoutParams(Theme.dp(28), -2));

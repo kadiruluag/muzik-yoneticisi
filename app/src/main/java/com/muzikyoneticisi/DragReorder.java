@@ -13,7 +13,10 @@ public final class DragReorder {
 
     public interface Drop { void onDrop(int from, int to); }
 
-    public static void attach(final List<View> rows, final int gapPx, final Drop drop) {
+    public static void attach(final List<View> rows, final int gapPx, final Drop drop) { attach(rows, null, gapPx, drop); }
+
+    /** handles verilirse sürükleme, tutamaca basar basmaz başlar (satıra uzun basmak gerekmez). */
+    public static void attach(final List<View> rows, final List<View> handles, final int gapPx, final Drop drop) {
         if (rows.size() < 2) return;
         final int slop = ViewConfiguration.get(rows.get(0).getContext()).getScaledTouchSlop();
         for (int idx = 0; idx < rows.size(); idx++) {
@@ -30,11 +33,13 @@ public final class DragReorder {
                 row.animate().scaleX(1.03f).scaleY(1.03f).setDuration(120).start();
                 for (View p = row; p.getParent() instanceof View; p = (View) p.getParent()) p.getParent().requestDisallowInterceptTouchEvent(true);
             };
-            row.setOnTouchListener((v, e) -> {
+            final View touchV = handles != null ? handles.get(idx) : row;
+            touchV.setOnTouchListener((v, e) -> {
                 switch (e.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN:
                         st[0] = false; st[1] = false; target[0] = start;
                         d[0] = e.getRawX(); d[1] = e.getRawY();
+                        if (handles != null) { fire.run(); return true; }
                         v.postDelayed(fire, 380);
                         return false;
                     case MotionEvent.ACTION_MOVE: {
