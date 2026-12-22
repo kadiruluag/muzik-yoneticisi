@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Geri tuşu artık çaları küçültmüyor: önce klasörlerde geri gider, çalar açık kalır. Kütüphane, radyo ve Şarkı dünyası açılınca da çalar küçülmez.\n"
+            "Şarkı dünyasına çalar kontrolleri eklendi: ilerleme çubuğu, önceki, oynat/duraklat, sonraki, karıştır ve tekrar. Adı boş görünen şablon satırı düzeltildi.\n"
+          + "Geri tuşu artık çaları küçültmüyor: önce klasörlerde geri gider, çalar açık kalır. Kütüphane, radyo ve Şarkı dünyası açılınca da çalar küçülmez.\n"
           + "Albüm resmi yoksa kapak alanını yukarı kaydırınca internetten albüm resimleri bulunur (iTunes, Deezer); sen birini seçip Kaydet dersen dosyaya gömülür. Arama kutusundan aramayı değiştirebilirsin.\n"
           + "Albüm resminin bas animasyonu artık 3 boyutlu: vuruşla resim derinlikte öne eğilip yaklaşıyor, yay gibi hafifçe aşıp oturuyor, gölgesi büyüyor ve üstünde ışık parlaması kayıyor.\n"
           + "Etiket düzenleme simgesi yenilendi: kalem tutan müzik notası.\n"

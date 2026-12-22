@@ -94,7 +94,7 @@ public final class SongWorld extends FrameLayout {
     /** Şablon listesi değişince (içe aktarma) yeniden kurar. */
     public void rebuild() { int y = sv.getScrollY(); build(); sv.post(() -> sv.scrollTo(0, y)); }
 
-    @Override protected void onDetachedFromWindow() { if (current == this) current = null; super.onDetachedFromWindow(); }
+    @Override protected void onDetachedFromWindow() { tickH.removeCallbacks(tick); if (current == this) current = null; super.onDetachedFromWindow(); }
 
     // ------------------------------------------------------------------ içerik
 
@@ -139,6 +139,8 @@ public final class SongWorld extends FrameLayout {
             body.addView(st, new LinearLayout.LayoutParams(-1, -2));
         }
 
+        controls();
+
         // şablonlar
         section("Görselleştirici şablonları");
         LinearLayout g = group();
@@ -160,7 +162,7 @@ public final class SongWorld extends FrameLayout {
             dot.setBackground(Theme.rounded(on ? Theme.ACCENT : cChip, 11));
             if (on) dot.addView(new IconView(a, IconView.CHECK, Color.WHITE), new FrameLayout.LayoutParams(Theme.dp(15), Theme.dp(15), Gravity.CENTER));
             r.addView(dot, new LinearLayout.LayoutParams(Theme.dp(22), Theme.dp(22)));
-            TextView nt = Theme.text(a, nm.isEmpty() ? "Kapalı (albüm resmi)" : nm.replaceAll("(?i)^avee player\\s*", "").replaceAll("(?i)\\s*template.*$", ""), 15, on ? Theme.ACCENT : cT, on);
+            TextView nt = Theme.text(a, nm.isEmpty() ? "Kapalı (albüm resmi)" : shortName(nm), 15, on ? Theme.ACCENT : cT, on);
             nt.setSingleLine(true);
             nt.setEllipsize(android.text.TextUtils.TruncateAt.END);
             LinearLayout.LayoutParams ntl = new LinearLayout.LayoutParams(0, -2, 1f);
@@ -222,6 +224,108 @@ public final class SongWorld extends FrameLayout {
         g = group();
         action(g, IconView.WAND, "Tam ekran çalar teması", null, ui::chooseTheme);
         action(g, IconView.GEAR, "Ayarlar", "Tema, animasyon, şablonlar…", () -> { back(); host.openSettings(); });
+    }
+
+    // ------------------------------------------------------------------ çalar kontrolleri
+
+    private final android.os.Handler tickH = new android.os.Handler(android.os.Looper.getMainLooper());
+    private android.widget.SeekBar cSeek;
+    private TextView cPos, cDur;
+    private FrameLayout cPlay;
+    private boolean cDrag;
+    private final Runnable tick = new Runnable() {
+        @Override public void run() {
+            Player p = Player.get(a);
+            int dur = p.dur(), pos = p.pos();
+            if (cSeek != null && !cDrag) cSeek.setProgress(dur > 0 ? (int) (pos * 1000L / dur) : 0);
+            if (cPos != null) cPos.setText(fmt(pos));
+            if (cDur != null) cDur.setText(fmt(Math.max(0, dur)));
+            if (cPlay != null) {
+                boolean playing = p.isPlaying();
+                if (!Boolean.valueOf(playing).equals(cPlay.getTag())) {
+                    cPlay.setTag(playing);
+                    cPlay.removeAllViews();
+                    cPlay.addView(new IconView(a, playing ? IconView.PAUSE : IconView.PLAY, Color.WHITE), new FrameLayout.LayoutParams(Theme.dp(28), Theme.dp(28), Gravity.CENTER));
+                }
+            }
+            tickH.postDelayed(this, 250);
+        }
+    };
+
+    @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); tickH.removeCallbacks(tick); tickH.post(tick); }
+
+    private static String shortName(String nm) {
+        String r = nm.replaceAll("(?i)^avee player\\s*", "").replaceAll("(?i)\\s*template.*$", "").trim();
+        return r.isEmpty() ? nm : r;
+    }
+
+    private FrameLayout ctl(int icon, int color, int size, int box, Runnable r) {
+        FrameLayout f = new FrameLayout(a);
+        f.setBackground(Theme.rippleCircle(0));
+        f.addView(new IconView(a, icon, color), new FrameLayout.LayoutParams(Theme.dp(size), Theme.dp(size), Gravity.CENTER));
+        f.setOnClickListener(v -> { r.run(); tickH.removeCallbacks(tick); tickH.post(tick); rebuildControlsState(); });
+        return f;
+    }
+
+    private LinearLayout btnRow;
+
+    private void rebuildControlsState() { if (btnRow != null) fillButtons(); }
+
+    private void fillButtons() {
+        btnRow.removeAllViews();
+        final Player p = Player.get(a);
+        btnRow.addView(ctl(IconView.SHUFFLE, p.shuffle() ? Theme.ACCENT : cT2, 24, 48, p::toggleShuffle), new LinearLayout.LayoutParams(Theme.dp(48), Theme.dp(48)));
+        btnRow.addView(ctl(IconView.PREV, cT, 28, 56, p::prev), new LinearLayout.LayoutParams(Theme.dp(56), Theme.dp(56)));
+        cPlay = new FrameLayout(a);
+        cPlay.setBackground(Theme.ripple(Theme.accentGradient(32), 32));
+        cPlay.setClickable(true);
+        cPlay.setOnClickListener(v -> { p.toggle(); tickH.removeCallbacks(tick); tickH.post(tick); });
+        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(Theme.dp(64), Theme.dp(64));
+        pp.leftMargin = Theme.dp(10); pp.rightMargin = Theme.dp(10);
+        btnRow.addView(cPlay, pp);
+        btnRow.addView(ctl(IconView.NEXT, cT, 28, 56, () -> p.next(false)), new LinearLayout.LayoutParams(Theme.dp(56), Theme.dp(56)));
+        btnRow.addView(ctl(IconView.REPEAT, p.repeat() != 0 ? Theme.ACCENT : cT2, 24, 48, p::cycleRepeat), new LinearLayout.LayoutParams(Theme.dp(48), Theme.dp(48)));
+    }
+
+    private void controls() {
+        LinearLayout sr = new LinearLayout(a);
+        sr.setGravity(Gravity.CENTER_VERTICAL);
+        cPos = Theme.text(a, "0:00", 12, cT2, false);
+        cDur = Theme.text(a, "0:00", 12, cT2, false);
+        cPos.setGravity(Gravity.CENTER);
+        cDur.setGravity(Gravity.CENTER);
+        cSeek = new android.widget.SeekBar(a);
+        cSeek.setMax(1000);
+        cSeek.setProgressTintList(android.content.res.ColorStateList.valueOf(Theme.ACCENT));
+        cSeek.setThumbTintList(android.content.res.ColorStateList.valueOf(Theme.ACCENT));
+        cSeek.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(cChip));
+        cSeek.setPadding(Theme.dp(12), 0, Theme.dp(12), 0);
+        cSeek.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(android.widget.SeekBar sb, int pr, boolean user) {
+                int dur = Player.get(a).dur();
+                if (user && dur > 0) cPos.setText(fmt((int) (pr * (long) dur / 1000)));
+            }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar sb) { cDrag = true; }
+            @Override public void onStopTrackingTouch(android.widget.SeekBar sb) {
+                int dur = Player.get(a).dur();
+                if (dur > 0) Player.get(a).seekTo((int) (sb.getProgress() * (long) dur / 1000));
+                cDrag = false;
+            }
+        });
+        sr.addView(cPos, new LinearLayout.LayoutParams(Theme.dp(40), -2));
+        sr.addView(cSeek, new LinearLayout.LayoutParams(0, Theme.dp(36), 1f));
+        sr.addView(cDur, new LinearLayout.LayoutParams(Theme.dp(40), -2));
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-1, -2);
+        sl.topMargin = Theme.dp(14);
+        body.addView(sr, sl);
+        btnRow = new LinearLayout(a);
+        btnRow.setGravity(Gravity.CENTER);
+        fillButtons();
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, -2);
+        bl.topMargin = Theme.dp(4);
+        body.addView(btnRow, bl);
+        tickH.removeCallbacks(tick);
+        tickH.post(tick);
     }
 
     // ------------------------------------------------------------------ yardımcılar
