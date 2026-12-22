@@ -29,6 +29,7 @@ public final class PlayerUi implements Player.Listener {
         void openSettings();
         void openSongWorld();
         void openLibrary();
+        default void openLibrary(int tab) { openLibrary(); }
     }
 
     private final Activity act;
@@ -700,13 +701,33 @@ public final class PlayerUi implements Player.Listener {
         root.setBackgroundColor(Theme.BG);
         root.setPadding(Theme.dp(18), Theme.dp(34), Theme.dp(18), Theme.dp(18));
 
-        FrameLayout top = new FrameLayout(act);
+        LinearLayout top = new LinearLayout(act);
         FrameLayout closeBtn = new FrameLayout(act);
         closeBtn.setBackground(Theme.rippleCircle(0));
         closeBtn.addView(new IconView(act, IconView.CHEVRON, Theme.TEXT), new FrameLayout.LayoutParams(Theme.dp(22), Theme.dp(22), Gravity.CENTER));
         closeBtn.setRotation(90f);
         closeBtn.setOnClickListener(v -> d.dismiss());
-        top.addView(closeBtn, new FrameLayout.LayoutParams(Theme.dp(44), Theme.dp(44), Gravity.START));
+        top.addView(closeBtn, new LinearLayout.LayoutParams(Theme.dp(44), Theme.dp(44)));
+        android.widget.HorizontalScrollView ths = new android.widget.HorizontalScrollView(act);
+        ths.setHorizontalScrollBarEnabled(false);
+        ths.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        LinearLayout tabRow = new LinearLayout(act);
+        tabRow.setGravity(Gravity.CENTER_VERTICAL);
+        String[] tabNames = {"Şarkılar", "Albümler", "Sanatçılar", "Listeler"};
+        for (int ti = 0; ti < tabNames.length; ti++) {
+            final int tk = ti;
+            TextView tt = Theme.text(act, tabNames[ti], 13, Theme.TEXT2, true);
+            tt.setSingleLine(true);
+            tt.setPadding(Theme.dp(14), Theme.dp(8), Theme.dp(14), Theme.dp(8));
+            tt.setBackground(Theme.ripple(Theme.rounded(Theme.SURFACE3, 16), 16));
+            tt.setOnClickListener(v -> { d.dismiss(); host.openLibrary(tk); });
+            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
+            tl.rightMargin = Theme.dp(8);
+            tabRow.addView(tt, tl);
+        }
+        ths.addView(tabRow);
+        top.addView(ths, new LinearLayout.LayoutParams(0, -1, 1f));
+        top.setGravity(Gravity.CENTER_VERTICAL);
         root.addView(top, new LinearLayout.LayoutParams(-1, Theme.dp(44)));
 
         FrameLayout artBox = new FrameLayout(act);

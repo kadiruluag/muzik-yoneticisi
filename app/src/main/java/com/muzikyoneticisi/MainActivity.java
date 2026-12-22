@@ -798,6 +798,12 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
 
     private LibraryView libraryView;
 
+    @Override public void openLibrary(int tab) {
+        if (libraryView != null) { libraryView.setTab(tab); return; }
+        openLibrary();
+        if (libraryView != null) libraryView.setTab(tab);
+    }
+
     @Override public void openLibrary() {
         if (libraryView != null) return;
         if (playerUi != null) playerUi.collapse();

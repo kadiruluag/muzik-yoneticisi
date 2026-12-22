@@ -74,6 +74,9 @@ public final class LibraryView extends FrameLayout implements Player.Listener {
     private final Adapter adapter = new Adapter();
     private final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
 
+    /** Dışarıdan sekme seç (0 şarkılar, 1 albümler, 2 sanatçılar, 3 listeler, 4 kuyruk). */
+    public void setTab(int k) { tab = k; detail = null; rebuild(); }
+
     public LibraryView(Activity a, Host host) {
         super(a);
         this.a = a;
