@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Şarkı dünyası yenilendi: okunaklı beyaz yazılar, cam görünümlü kartlar, renkli simge karoları, ince bölüm başlıkları, daha derli toplu satırlar.\n"
+            "Şarkı dünyasında şablon seçimi dikey listeye döndü: seçili olan işaretli, ad kısaltılıyor, en altta “Şablon ekle”.\n"
+          + "Şarkı dünyası yenilendi: okunaklı beyaz yazılar, cam görünümlü kartlar, renkli simge karoları, ince bölüm başlıkları, daha derli toplu satırlar.\n"
           + "Yan menü (çekmece) yenilendi: yuvarlak köşeli renkli başlık ve logo, kart içinde depolama, ince bölüm başlıkları, yuvarlak seçim satırları.\n"
           + "Tüm alt menüler yenilendi: satırlar tek yuvarlak kartta, renkli simge karoları, ince ayraçlar; uzun klasör adları tek satıra sığar.\n"
           + "Yeni: Özgür Müzik (çekmecede). Internet Archive’daki Creative Commons ve kamu malı müzikleri ara; FLAC varsa FLAC, yoksa en yüksek kaliteli MP3 iner (Müzik/Özgür Müzik). Telefonda denemedim.\n"
