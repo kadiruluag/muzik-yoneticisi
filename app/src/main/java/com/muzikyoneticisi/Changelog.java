@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Albüm kapağı için yeni bas motoru: şarkı önceden çözümlendiği için vuruşlar önden bulunuyor, her şarkıda aynı hassasiyetle çalışıyor. Bas yükseldikçe kapak sürekli titriyor, vuruşta sert sarsılıp her seferinde başka yöne eğiliyor. Hassasiyet: Çalma seçenekleri.\n"
+            "Ayarlar yeniden düzenlendi: Çalma, Görselleştirici ve Müzik kütüphanesi grupları; daha anlaşılır adlar; boşluksuz geçiş ve bas hassasiyeti doğrudan ayarlarda.\n"
+          + "Albüm kapağı için yeni bas motoru: şarkı önceden çözümlendiği için vuruşlar önden bulunuyor, her şarkıda aynı hassasiyetle çalışıyor. Bas yükseldikçe kapak sürekli titriyor, vuruşta sert sarsılıp her seferinde başka yöne eğiliyor. Hassasiyet: Çalma seçenekleri.\n"
           + "Yeni: Çalma seçenekleri (yan menü ya da dosya bilgisi): uyku zamanlayıcısı (sona doğru yavaş kısılır), şarkı başına çalma hızı, boşluksuz geçiş, şarkı sözü (.lrc senkron ya da .txt).\n"
           + "Yeni: Son çalınanlar ve En çok çalınanlar otomatik listeleri; çalma listesini M3U olarak dışa ve içe aktarma; üst çubukta tıklanabilir yol göstergesi, 48 dp butonlar; çökme kaydı.\n"
           + "Tam ekran çalardaki favori kalbi, küçük çalardaki gibi sıçrıyor ve etrafında küçük kalpler uçuyor.\n"

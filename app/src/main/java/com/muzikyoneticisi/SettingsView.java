@@ -93,7 +93,7 @@ public final class SettingsView extends FrameLayout {
         photoCard();
         toggle(DemoView.THEME, "Fotoğrafa göre otomatik renk", "bg_auto", true,
                 "Kendi fotoğrafını arka plan yaptığında yazı ve simge renklerini fotoğrafa uydurur: fotoğraf açık renkliyse siyah, koyuysa beyaz yazı kullanır; gerekirse okunabilirlik için fotoğrafın üstüne ince bir örtü ekler. Kapalıyken Aydınlık / Karanlık mod seçimin geçerli olur.", host::refresh);
-        toggle(DemoView.VIZ, "Bass titreşimi", "bass_fx", false,
+        toggle(DemoView.VIZ, "Arka plan bass titreşimi", "bass_fx", false,
                 "Müzikte bas vurdukça arka plandaki fotoğraf sarsılıp yakınlaşır ve uygulamadaki simgeler titrer. Kendi fotoğrafını koyduysan etkisi en güzel görünür. Pil harcamasını artırır.", host::refresh);
         guard = () -> Theme.light ? "AMOLED için önce Karanlık modu aç" : null;
         toggle(DemoView.THEME, "AMOLED siyah (koyu temada)", "amoled", false,
@@ -103,16 +103,43 @@ public final class SettingsView extends FrameLayout {
                 "Açıkken klasörlerde sadece müzik dosyaları (mp3, flac, wav…) ve klasörler görünür; resim, belge gibi dosyalar gizlenir.", host::reload);
         toggle(DemoView.HIDDEN, "Gizli dosyaları göster", "hidden", false,
                 "Adı nokta ile başlayan gizli dosya ve klasörleri (.gizli gibi) listeye ekler.", host::reload);
-        toggle(DemoView.RENAME, "Etiket kaydedince dosya adını güncelle", "rename_on_save", false,
+        toggle(DemoView.RENAME, "Etiket kaydedince dosya adı da değişsin", "rename_on_save", false,
                 "Etiketi kaydettiğinde dosya adı otomatik “Sanatçı - Şarkı” olarak güncellenir.", null);
-        startGroup("Çalar");
-        toggle(DemoView.MUSIC_ONLY, "Radyo albüm resimlerini internetten çek", "radio_art", true,
-                "Canlı Radyo'da çalan şarkının adı yayından okunur ve albüm resmi internetten bulunup çalar ekranında ve bildirimde gösterilir. Kapalıyken kanalın kendi simgesi görünür.", null);
-        blacklistCard();
-        toggle(DemoView.VIZ, "Şablonlar ekran kartıyla çizilsin (GPU)", "tpl_gpu", true,
-                "Açıkken Avee şablonları OpenGL ile ekran kartında çizilir; çok daha akıcıdır. Bir sorun olursa kendiliğinden eski (işlemci) çiziciye döner. Değişiklik şablonu yeniden seçince geçerli olur.", null);
+        startGroup("Çalma");
+        toggle(DemoView.MUSIC_ONLY, "Boşluksuz geçiş", "gapless", true,
+                "Şarkılar arasında sessiz boşluk kalmaz; canlı albüm ve DJ karışımlarında işe yarar. Bir sorun olursa kapat. Değişiklik sonraki şarkıdan itibaren geçerlidir.", null);
+        LinearLayout sens = card(DemoView.VIZ, "Albüm kapağı bas hassasiyeti", valueText("%" + Prefs.geti("bass_sens", 100)),
+                "Bas yükseldikçe albüm kapağı ne kadar titresin. Düşük değer hafif, yüksek değer sert sarsar.");
+        LinearLayout row = new LinearLayout(a);
+        final int[] vals = {40, 70, 100, 140, 200};
+        for (final int v : vals) {
+            TextView c = Theme.text(a, "%" + v, 13, Theme.TEXT, true);
+            c.setGravity(Gravity.CENTER);
+            c.setBackground(Theme.rounded(Prefs.geti("bass_sens", 100) == v ? Theme.ACCENT : Theme.SURFACE3, 16));
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, Theme.dp(36), 1f);
+            cl.rightMargin = Theme.dp(4);
+            row.addView(c, cl);
+            c.setOnClickListener(x -> { Prefs.puti("bass_sens", v); build(); });
+        }
+        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, -2);
+        rl.topMargin = Theme.dp(10);
+        sens.addView(row, rl);
+        TextView opt = Theme.text(a, "Uyku zamanlayıcısı, çalma hızı, şarkı sözü…", 14, Color.WHITE, true);
+        opt.setGravity(Gravity.CENTER);
+        opt.setBackground(Theme.rounded(TEAL, 18));
+        LinearLayout.LayoutParams ol = new LinearLayout.LayoutParams(-1, Theme.dp(44));
+        ol.topMargin = Theme.dp(12);
+        sens.addView(opt, ol);
+        opt.setOnClickListener(v -> PlayOptions.show(a));
+        startGroup("Görselleştirici");
+        toggle(DemoView.VIZ, "Görselleştirici hızlandırma (GPU)", "tpl_gpu", true,
+                "Açıkken Avee şablonları ekran kartında çizilir; çok daha akıcıdır. Sorun olursa kendiliğinden işlemci çizicisine döner. Değişiklik şablonu yeniden seçince geçerli olur.", null);
         templateCard();
         animCard();
+        startGroup("Müzik kütüphanesi");
+        blacklistCard();
+        toggle(DemoView.MUSIC_ONLY, "Radyoda albüm resmi göster", "radio_art", true,
+                "Canlı Radyo'da çalan şarkının albüm resmini internetten bulup çalar ekranında ve bildirimde gösterir. Kapalıyken kanalın kendi simgesi görünür.", null);
         startGroup("Ses kesme");
         cutCard();
         startGroup("Hakkında");
