@@ -643,6 +643,7 @@ public class PaneView extends LinearLayout {
             boolean flash = path.equals(highlightPath) && android.os.SystemClock.uptimeMillis() < highlightUntil;
             r.setBackground(flash ? Theme.ripple(Theme.rounded((Theme.ACCENT & 0x00FFFFFF) | 0x66000000, 0), 0) : sel ? Theme.ripple(Theme.rounded(0x338B6CFF, 0), 0)
                     : (playing ? Theme.ripple(Theme.rounded(0x1A22D3EE, 0), 0) : Theme.ripple(Theme.rounded(Color.TRANSPARENT, 0), 0)));
+            r.setPressed(false);
             r.title.setText(e.name);
             r.title.setTextColor(playing ? Theme.ACCENT2 : Theme.TEXT);
             r.title.setActive(playing || sel);
@@ -686,6 +687,7 @@ public class PaneView extends LinearLayout {
                     });
                 }
             }
+            r.jumpDrawablesToCurrentState();
             return r;
         }
 

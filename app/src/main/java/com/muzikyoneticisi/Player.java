@@ -172,6 +172,25 @@ public final class Player {
     public String error() { return error; }
 
     public int pos() { try { return mp != null && prepared ? mp.getCurrentPosition() : 0; } catch (Exception e) { return 0; } }
+    private double vPos;
+    private long vNs;
+    private int vRaw = -1;
+
+    /** Görselleştirici için pürüzsüz konum (ms): MediaPlayer konumu kaba ve sıçramalı güncellenir; arada duvar saatiyle ilerletir, sapma büyükse hizalar. */
+    public int vizPos() {
+        int raw = pos();
+        long now = System.nanoTime();
+        if (!isPlaying()) { vPos = raw; vNs = now; vRaw = raw; return raw; }
+        vPos += (now - vNs) / 1e6 * speed;
+        vNs = now;
+        if (raw != vRaw) {
+            double err = raw - vPos;
+            if (Math.abs(err) > 180) vPos = raw; else vPos += err * 0.12;
+            vRaw = raw;
+        }
+        return (int) vPos;
+    }
+
     public int dur() { try { return mp != null && prepared ? mp.getDuration() : 0; } catch (Exception e) { return 0; } }
 
     public void cycleRepeat() { repeat = (repeat + 1) % 3; prepareNext(); fire(); }

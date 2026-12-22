@@ -95,50 +95,97 @@ public final class PlaylistView extends FrameLayout {
 
     private void renderLists() {
         title.setText("Çalma listeleri");
-        LinearLayout sg = group();
-        smartRow(sg, "Son çalınanlar", "En son çalınan 100 parça", IconView.CLOCK, Theme.ACCENT, Stats.recentFiles(100));
-        divider(sg);
-        smartRow(sg, "En çok çalınanlar", "En az 2 kez çalınanlar, çoktan aza", IconView.HEART, Theme.ACCENT2, Stats.mostPlayed(100));
-        LinearLayout g = group();
-        boolean first = true;
+        final int ink = Theme.TEXT;
+        flatRow(IconView.SONGS, "Tüm şarkılar", ink, () -> { if (a instanceof MainActivity) { host.close(); ((MainActivity) a).openLibrary(0); } });
+        flatRow(IconView.HEART_FILL, "Favoriler", ink, () -> { open = Playlists.FAV; render(); });
+        flatRow(IconView.CLOCK_ADD, "Son eklenen", ink, () -> smartOpen("Son eklenen", recentAdded(100)));
+        flatRow(IconView.CLOCK_PLAY, "Son yürütülen", ink, () -> smartOpen("Son yürütülen", Stats.recentFiles(100)));
+        flatRow(IconView.FLAME, "En çok çalınan", ink, () -> smartOpen("En çok çalınan", Stats.mostPlayed(100)));
+        flatRow(IconView.BLOCK, "Çalınmaz", ink, () -> { if (a instanceof MainActivity) { host.close(); ((MainActivity) a).openSettings(); } });
+        TextView sec = Theme.text(a, "Çalma listelerin", 15, Theme.ACCENT, true);
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, -2);
+        sp.topMargin = Theme.dp(22);
+        sp.bottomMargin = Theme.dp(6);
+        list.addView(sec, sp);
         for (String n : Playlists.names()) {
-            if (n.endsWith(AUTO)) continue;
-            if (!first) divider(g);
-            first = false;
+            if (n.endsWith(AUTO) || Playlists.FAV.equals(n)) continue;
             final String name = n;
-            LinearLayout row = new LinearLayout(a);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setMinimumHeight(Theme.dp(64));
-            row.setPadding(Theme.dp(18), Theme.dp(8), Theme.dp(14), Theme.dp(8));
-            row.setBackground(Theme.ripple(Theme.rounded(Color.TRANSPARENT, 0), 0));
-            boolean fav = Playlists.FAV.equals(n);
-            String ic = plIcon(n);
-            if (ic.isEmpty() || fav) row.addView(new IconView(a, fav ? IconView.STAR : IconView.LIST, plColor(n)), new LinearLayout.LayoutParams(Theme.dp(26), Theme.dp(26)));
-            else {
-                TextView em = Theme.text(a, ic, 20, plColor(n), false);
-                em.setGravity(Gravity.CENTER);
-                row.addView(em, new LinearLayout.LayoutParams(Theme.dp(26), Theme.dp(26)));
-            }
-            LinearLayout tx = new LinearLayout(a);
-            tx.setOrientation(LinearLayout.VERTICAL);
-            tx.addView(Theme.text(a, n, 16, Theme.TEXT, false));
-            tx.addView(Theme.text(a, Playlists.count(n) + " parça" + (plDesc(n).isEmpty() ? "" : "  ·  " + plDesc(n)), 12, Theme.TEXT3, false));
-            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1f);
-            tl.leftMargin = Theme.dp(16);
-            row.addView(tx, tl);
-            row.addView(new IconView(a, IconView.CHEVRON, Theme.TEXT3), new LinearLayout.LayoutParams(Theme.dp(18), Theme.dp(18)));
-            row.setOnClickListener(v -> { open = name; render(); });
-            g.addView(row);
+            flatRow(IconView.LIST, n, ink, () -> { open = name; render(); });
         }
-        TextView add = pill("＋  Yeni çalma listesi", true);
+        TextView add = outline("＋  Yeni Çalma Listesi", Theme.ACCENT);
         add.setOnClickListener(v -> Sheet.input(a, "Yeni çalma listesi", "Liste adı", "", "Oluştur", nm -> {
             if (!Playlists.create(nm)) Utils.toast(a, "Bu ad boş ya da zaten var"); else { open = nm.trim(); render(); customize(open); }
         }));
-        list.addView(add, new LinearLayout.LayoutParams(-1, -2));
-        TextView hint = Theme.text(a, "Bir müziğe uzun basıp “Favorilere ekle” ya da “Çalma listesine ekle” de. Listenin içinde ▲▼ ile sırayı değiştirirsin; çalma listedeki sırayla gider.", 12, Theme.TEXT3, false);
-        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
-        hp.topMargin = Theme.dp(12);
-        list.addView(hint, hp);
+        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(-2, -2);
+        ap.topMargin = Theme.dp(14);
+        list.addView(add, ap);
+        View d = new View(a);
+        d.setBackgroundColor(Theme.SURFACE3);
+        LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(-1, Math.max(1, Theme.dp(1)));
+        dl.topMargin = Theme.dp(26);
+        list.addView(d, dl);
+        TextView ext = outline("Harici çalma listeleri", Theme.TEXT2);
+        ext.setOnClickListener(v -> Sheet.info(a, "Harici çalma listeleri",
+                "Başka uygulamadan aldığın .m3u / .m3u8 dosyasını telefona koy. Dosya yöneticisinde ona dokun, “Çalma listesi olarak içe aktar”ı seç. Kendi listelerini de bir listenin menüsünden “M3U olarak dışa aktar” ile Music/Listeler klasörüne yazabilirsin."));
+        LinearLayout.LayoutParams ep = new LinearLayout.LayoutParams(-2, -2);
+        ep.topMargin = Theme.dp(22);
+        list.addView(ext, ep);
+    }
+
+    private void flatRow(int icon, String label, int color, final Runnable r) {
+        LinearLayout row = new LinearLayout(a);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(Theme.dp(62));
+        row.setPadding(Theme.dp(6), Theme.dp(6), Theme.dp(6), Theme.dp(6));
+        row.setBackground(Theme.ripple(Theme.rounded(Color.TRANSPARENT, 0), 14));
+        row.addView(new IconView(a, icon, color), new LinearLayout.LayoutParams(Theme.dp(30), Theme.dp(30)));
+        TextView t = Theme.text(a, label, 17, Theme.TEXT, false);
+        t.setSingleLine(true);
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1f);
+        tl.leftMargin = Theme.dp(22);
+        row.addView(t, tl);
+        row.setOnClickListener(v -> r.run());
+        list.addView(row, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    private TextView outline(String s, int color) {
+        TextView t = Theme.text(a, s, 14, color, true);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(Theme.dp(22), Theme.dp(12), Theme.dp(22), Theme.dp(12));
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setColor(Color.TRANSPARENT);
+        g.setCornerRadius(Theme.dp(8));
+        g.setStroke(Math.max(1, Theme.dp(1)), Theme.SURFACE3);
+        t.setBackground(Theme.ripple(g, 8));
+        return t;
+    }
+
+    /** Son eklenen: MediaStore eklenme tarihine göre, kara listedekiler hariç. */
+    private List<File> recentAdded(int n) {
+        List<File> out = new ArrayList<>();
+        try (android.database.Cursor c = a.getContentResolver().query(android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                new String[]{android.provider.MediaStore.Audio.Media.DATA}, android.provider.MediaStore.Audio.Media.IS_MUSIC + "!=0", null,
+                android.provider.MediaStore.Audio.Media.DATE_ADDED + " DESC")) {
+            while (c != null && c.moveToNext() && out.size() < n) {
+                String p = c.getString(0);
+                if (p == null || Blacklist.blocked(p)) continue;
+                File f = new File(p);
+                if (f.isFile()) out.add(f);
+            }
+        } catch (Throwable ignored) { }
+        return out;
+    }
+
+    private void smartOpen(String label, List<File> files) {
+        if (files.isEmpty()) { Utils.toast(a, "Henüz parça yok"); return; }
+        String nm = label + AUTO;
+        Playlists.delete(nm);
+        Playlists.create(nm);
+        List<String> ps = new ArrayList<>();
+        for (File f : files) ps.add(f.getAbsolutePath());
+        Playlists.add(nm, ps);
+        open = nm;
+        render();
     }
 
     private static final String AUTO = " (otomatik)";

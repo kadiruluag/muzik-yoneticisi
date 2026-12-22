@@ -128,7 +128,7 @@ final class TemplateViewCpu extends View {
         if (pl.isPlaying() && pl.current() != null) {
             File f = pl.current();
             Wave.Result r = Wave.cached(f);
-            if (r != null && r.spec != null) { r.at(pl.pos(), bands); have = true; }
+            if (r != null && r.spec != null) { r.at(pl.vizPos() + 35, bands); have = true; }
             else if (lastFile == null || !lastFile.equals(f)) { lastFile = f; Wave.analyze(f, x -> { }); }
         }
         if (!have) for (int i = 0; i < bands.length; i++) bands[i] *= 0.85f;

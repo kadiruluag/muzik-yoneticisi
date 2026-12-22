@@ -34,7 +34,7 @@ final class BassPulse {
             float target, ang;
             int id = 0;
             File cf = pl.current();
-            if (pl.isPlaying() && cf != null && BassEngine.query(cf, pl.pos() + 30, OUT)) {
+            if (pl.isPlaying() && cf != null && BassEngine.query(cf, pl.vizPos() + 30, OUT)) {
                 // yeni motor: vuruş darbesi + sürekli gövde
                 target = Math.min(1.5f, (OUT.kick * 1.0f + OUT.body * 0.22f) * sens);
                 id = OUT.id;

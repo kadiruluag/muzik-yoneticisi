@@ -64,7 +64,7 @@ public final class BassFx {
         if (pl.isPlaying() && pl.current() != null) {
             File f = pl.current();
             Wave.Result r = Wave.cached(f);
-            if (r != null && r.spec != null) { r.at(pl.pos(), tmp); have = true; }
+            if (r != null && r.spec != null) { r.at(pl.vizPos() + 35, tmp); have = true; }
             else {
                 if (!f.getAbsolutePath().equals(path)) { path = f.getAbsolutePath(); Wave.analyze(f, x -> { }); }
                 if (Viz.live) { System.arraycopy(Viz.raw, 0, tmp, 0, Viz.N); have = true; }

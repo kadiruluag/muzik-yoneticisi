@@ -9,7 +9,7 @@ import android.view.View;
 
 /** Vektör simgeleri, kod ile çizilir (24x24 koordinat sistemi). */
 public class IconView extends View {
-    public static final int BACK = 1, MENU = 2, SEARCH = 3, MORE = 4, DOTS_H = 63, CHECK = 5, CLOSE = 6, FOLDER = 7, FILE = 8,
+    public static final int BACK = 1, MENU = 2, SEARCH = 3, MORE = 4, DOTS_H = 63, SONGS = 64, CLOCK_ADD = 65, CLOCK_PLAY = 66, FLAME = 67, BLOCK = 68, CHECK = 5, CLOSE = 6, FOLDER = 7, FILE = 8,
             NOTE = 9, IMAGE = 10, VIDEO = 11, ARCHIVE = 12, PLAY = 13, PAUSE = 14, NEXT = 15, PREV = 16, COPY = 17,
             MOVE = 18, TRASH = 19, EDIT = 20, SHARE = 21, STAR = 22, TAG = 23, GLOBE = 24, SORT = 25, HOME = 26,
             FOLDER_PLUS = 27, REFRESH = 28, INFO = 29, DOWNLOAD = 30, PHONE = 31, SDCARD = 32, SWAP = 33,
@@ -113,6 +113,45 @@ public class IconView extends View {
             case DOTS_H:
                 p.setStyle(Paint.Style.FILL);
                 c.drawCircle(5, 12, 1.9f, p); c.drawCircle(12, 12, 1.9f, p); c.drawCircle(19, 12, 1.9f, p);
+                break;
+            case SONGS:
+                line(c, p, 7, 3, 17, 3); line(c, p, 5, 6.5f, 19, 6.5f);
+                p.setStyle(Paint.Style.FILL);
+                c.drawRoundRect(3, 10, 21, 21, 3, 3, p);
+                p.setColor(0xFFFFFFFF);
+                c.drawCircle(10, 17.5f, 1.7f, p);
+                c.drawRect(11.2f, 12.5f, 12.4f, 17.5f, p);
+                c.drawRect(11.2f, 12.5f, 15.5f, 13.8f, p);
+                p.setColor(color);
+                break;
+            case CLOCK_ADD:
+            case CLOCK_PLAY: {
+                c.drawArc(5, 3, 21, 19, -60, 300, false, p);
+                poly(c, p, path, false, 14, 7, 14, 11.5f, 17.5f, 13.5f);
+                p.setStyle(Paint.Style.FILL);
+                c.drawCircle(7, 17, 5, p);
+                p.setColor(0xFFFFFFFF);
+                if (kind == CLOCK_ADD) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.6f); line(c, p, 7, 14.5f, 7, 19.5f); line(c, p, 4.5f, 17, 9.5f, 17); }
+                else { poly(c, p, path, true, 5.6f, 14.6f, 9.4f, 17, 5.6f, 19.4f); p.setStyle(Paint.Style.FILL); c.drawPath(path, p); }
+                p.setColor(color);
+                break;
+            }
+            case FLAME:
+                path.reset();
+                path.moveTo(12, 2.5f);
+                path.cubicTo(12.5f, 6, 19, 8.5f, 19, 14.5f);
+                path.cubicTo(19, 18.5f, 16, 21.5f, 12, 21.5f);
+                path.cubicTo(8, 21.5f, 5, 18.5f, 5, 14.5f);
+                path.cubicTo(5, 11.5f, 7, 9.5f, 8.5f, 8);
+                path.cubicTo(8.8f, 10, 9.6f, 11, 10.6f, 11.2f);
+                path.cubicTo(11.8f, 9, 11.5f, 5.5f, 12, 2.5f);
+                c.drawPath(path, p);
+                p.setStyle(Paint.Style.FILL);
+                c.drawCircle(12, 16, 2.6f, p);
+                break;
+            case BLOCK:
+                c.drawCircle(12, 12, 9, p);
+                line(c, p, 5.8f, 5.8f, 18.2f, 18.2f);
                 break;
             case CHECK:
                 p.setStrokeWidth(2.6f);
