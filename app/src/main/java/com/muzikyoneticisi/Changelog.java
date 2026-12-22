@@ -10,6 +10,7 @@ public final class Changelog {
           + "Geri tuşu artık çaları küçültmüyor: önce klasörlerde geri gider, çalar açık kalır. Kütüphane, radyo ve Şarkı dünyası açılınca da çalar küçülmez.\n"
           + "Albüm resmi yoksa kapak alanını yukarı kaydırınca internetten albüm resimleri bulunur (iTunes, Deezer); sen birini seçip Kaydet dersen dosyaya gömülür. Arama kutusundan aramayı değiştirebilirsin.\n"
           + "Albüm resminin bas animasyonu artık 3 boyutlu: vuruşla resim derinlikte öne eğilip yaklaşıyor, yay gibi hafifçe aşıp oturuyor, gölgesi büyüyor ve üstünde ışık parlaması kayıyor.\n"
+          + "Etiket düzenleme simgesi yenilendi: kalem tutan müzik notası.\n"
           + "“Şimdi çalıyor” ekranında alttaki arama düğmesi YouTube simgesi oldu (şarkıyı YouTube’da arar); sağ üst köşeye büyüteç geldi, kütüphanede arama kutusunu açar.\n"
           + "“Şimdi çalıyor” ekranının üstüne Şarkılar, Albümler, Sanatçılar ve Listeler sekmeleri eklendi; dokununca kütüphane o sekmede açılır.\n"
           + "Çalardaki bilgi (i) düğmesi artık dosya bilgisini gösteriyor: ad, etiketler, biçim, boyut, süre, bit hızı, tarih ve konum.\n"

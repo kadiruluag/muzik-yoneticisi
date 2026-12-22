@@ -420,7 +420,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         // silme düğmesi düzenle düğmesinin hemen yanında
         if (inTrash) addSelAction(IconView.TRASH, "Kalıcı sil", "Sil", this::deleteSelected);
         else addSelAction(IconView.TRASH, "Sil", "Sil", this::trashSelected);
-        if (anyMp3) addSelAction(IconView.TAG, "Etiket düzenle", "Etiket", this::tagAction);
+        if (anyMp3) addSelAction(IconView.TAG_EDIT, "Etiket düzenle", "Etiket", this::tagAction);
         if (anyAudio) {
             addSelAction(IconView.PLAY, "Seçili müzikleri çal", "Çal", () -> {
                 List<File> q = new ArrayList<>();
@@ -1318,7 +1318,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             m.item(IconView.LIST, "Çalma listesine ekle…", () -> PlaylistView.pickAndAdd(this, new ArrayList<>(one)));
         }
         if (!dir && AudioCut.supports(f)) m.item(IconView.SCISSORS, "Ses kes (MP3 / WAV / M4A)", () -> startActivity(new Intent(this, CutActivity.class).putExtra("path", f.getAbsolutePath())));
-        if (Utils.isTaggable(f)) m.item(IconView.TAG, "Etiketi düzenle", () -> openTagEditor(new ArrayList<>(one), 0));
+        if (Utils.isTaggable(f)) m.item(IconView.TAG_EDIT, "Etiketi düzenle", () -> openTagEditor(new ArrayList<>(one), 0));
         if (!dir) m.item(IconView.SHARE, "Paylaş", () -> { p.selectOnly(f); shareSelected(); });
         m.item(IconView.INFO, "Bilgi", () -> showProperties(one));
         m.divider();
@@ -1485,7 +1485,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         if (mp3.size() == 1) { openTagEditor(mp3, 0); return; }
         Sheet s = new Sheet(this).title(mp3.size() + " dosya seçili");
         s.item(IconView.EDIT, "Tek tek düzenle (sırayla)", () -> openTagEditor(mp3, 0));
-        s.item(IconView.TAG, "Toplu düzenle (hepsine aynı bilgi)", () -> BatchTools.tagDialog(this, mp3, () -> { active().clearSelection(); reloadAll(); }));
+        s.item(IconView.TAG_EDIT, "Toplu düzenle (hepsine aynı bilgi)", () -> BatchTools.tagDialog(this, mp3, () -> { active().clearSelection(); reloadAll(); }));
         s.item(IconView.WAND, "Toplu yeniden adlandır / klasörle", () -> BatchTools.renameDialog(this, mp3, () -> { active().clearSelection(); reloadAll(); }));
         s.show();
     }
