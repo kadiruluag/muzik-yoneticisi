@@ -1099,7 +1099,7 @@ public final class PlayerUi implements Player.Listener {
         android.graphics.drawable.Drawable make() {
             android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                    new int[]{Theme.SURFACE2, Theme.SURFACE});
+                    new int[]{0xFF000000 | Theme.SURFACE2, 0xFF000000 | Theme.SURFACE});   // asla şeffaf olmasın: arkadaki dosya adları görünmesin
             float r = Theme.dp(26);
             d.setCornerRadii(new float[]{0, 0, 0, 0, r, r, r, r});
             return d;

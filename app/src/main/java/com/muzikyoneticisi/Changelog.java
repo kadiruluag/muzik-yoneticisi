@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Fotoğraf arka planı açıkken durum ve gezinme çubukları saydam: üstte kalan düz renkli bant giderildi (açık temada beyaza yakın görünüyordu).\n"
+            "Pop-up oynatıcının arka planı artık tamamen opak: fotoğraf arka planı açıkken arkadaki dosya adları görünmüyor.\n"
+          + "Fotoğraf arka planı açıkken durum ve gezinme çubukları saydam: üstte kalan düz renkli bant giderildi (açık temada beyaza yakın görünüyordu).\n"
           + "Yeni (deneme): X-plore düzeni. Ayarlar > Dosyalar > “X-plore düzeni”. Klasörler satırda açılır (▸ ▾), klasör simgesine dokununca içine girersin; iki bölme alt alta (dokunduğun etkin olur, vurgu renginde çerçeve alır); sağda dikey araç çubuğu; mini oynatıcı üst çubuktaki başlığın yerine gömülü. Kapalıyken eski düzen aynen durur.\n"
           + "Tüm açılır pencerelerde arka plan açıldığı anda yumuşakça bulanıklaşıyor (≈9 dp bulanıklık, %30 kararma); uzun basma menüsünde de arka plan bulanır. Android 12 öncesinde gerçek bulanıklık yok, daha koyu perde var.\n"
           + "Açılır menüler yenilendi: ekranın ortasında yüzen, kenarlardan boşluklu kart; arkası bulanık (Android 12+). Çalma seçenekleri içinden bir alt pencere (uyku, hız, söz, çapraz geçiş, bas) kapanınca ya da geri basınca menü yeniden açılır.\n"
