@@ -70,17 +70,6 @@ public class Sheet extends Dialog {
         Window w = getWindow();
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-            w.setDimAmount(0.38f);
-            if (android.os.Build.VERSION.SDK_INT >= 31) {
-                try {
-                    w.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
-                    w.setBackgroundBlurRadius(0);
-                    WindowManager.LayoutParams wp = w.getAttributes();
-                    wp.setBlurBehindRadius(34);
-                    w.setAttributes(wp);
-                } catch (Throwable ignored) { }
-            }
-            w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             int sw = getContext().getResources().getDisplayMetrics().widthPixels;
             int sh = getContext().getResources().getDisplayMetrics().heightPixels;
             int width = Math.min(sw - Theme.dp(44), Theme.dp(440));
@@ -93,6 +82,7 @@ public class Sheet extends Dialog {
             int max = (int) (sh * 0.80f);
             if (root.getMeasuredHeight() > max) w.setLayout(width, max);
         }
+        Blur.dialog(this);
         if (bottom) {
             Anim.enter(root, Anim.BOTTOM, Theme.dp(260));
         } else {

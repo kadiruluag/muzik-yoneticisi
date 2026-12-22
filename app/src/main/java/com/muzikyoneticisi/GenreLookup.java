@@ -184,7 +184,7 @@ public final class GenreLookup {
             d.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
             d.getWindow().setLayout((int) (a.getResources().getDisplayMetrics().widthPixels * 0.94f), -2);
         }
-        d.show();
+        d.show(); Blur.dialog(d);
 
         @SuppressWarnings("unchecked")
         Callable<String>[] jobs = new Callable[]{

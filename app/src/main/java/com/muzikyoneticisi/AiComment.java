@@ -177,6 +177,6 @@ public final class AiComment {
             d.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
             d.getWindow().setLayout((int) (a.getResources().getDisplayMetrics().widthPixels * 0.92f), ViewGroup.LayoutParams.WRAP_CONTENT);
         }
-        d.show();
+        d.show(); Blur.dialog(d);
     }
 }

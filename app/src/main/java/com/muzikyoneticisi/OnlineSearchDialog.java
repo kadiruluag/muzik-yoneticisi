@@ -215,7 +215,7 @@ public class OnlineSearchDialog extends Dialog {
 
     @Override
     public void show() {
-        super.show();
+        super.show(); Blur.dialog(this);
         Window w = getWindow();
         if (w != null) {
             w.setLayout(-1, -1);

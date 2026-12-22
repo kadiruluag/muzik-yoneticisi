@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Açılır menüler yenilendi: ekranın ortasında yüzen, kenarlardan boşluklu kart; arkası bulanık (Android 12+). Çalma seçenekleri içinden bir alt pencere (uyku, hız, söz, çapraz geçiş, bas) kapanınca ya da geri basınca menü yeniden açılır.\n"
+            "Tüm açılır pencerelerde arka plan açıldığı anda yumuşakça bulanıklaşıyor (≈9 dp bulanıklık, %30 kararma); uzun basma menüsünde de arka plan bulanır. Android 12 öncesinde gerçek bulanıklık yok, daha koyu perde var.\n"
+          + "Açılır menüler yenilendi: ekranın ortasında yüzen, kenarlardan boşluklu kart; arkası bulanık (Android 12+). Çalma seçenekleri içinden bir alt pencere (uyku, hız, söz, çapraz geçiş, bas) kapanınca ya da geri basınca menü yeniden açılır.\n"
           + "Çalma listelerinde her şarkının solunda ≡ tutamacı: basıp yukarı aşağı sürükleyerek sırayı değiştirirsin. Oynatıcıdaki YouTube düğmesinin yanında artık büyüteç var (YouTube’da ara).\n"
           + "Şarkı, kütüphane ve radyo listelerinde sağda kaydırma çubuğu ve hızlı kaydırma tutamacı. Albüm kapağı artık kalıba sıkışmıyor: titreşirken ve büyürken üst katmanlar kırpmıyor. Mini oynatıcı şeridindeki kapak titreşimi kaldırıldı.\n"
           + "Çalma listeleri ekranı yenilendi: Tüm şarkılar, Favoriler, Son eklenen, Son yürütülen, En çok çalınan, Çalınmaz, Çalma listelerin, Yeni Çalma Listesi, Harici çalma listeleri; yeni simgelerle.\n"

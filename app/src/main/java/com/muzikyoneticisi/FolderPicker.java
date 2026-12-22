@@ -99,7 +99,7 @@ public final class FolderPicker {
             d.getWindow().setLayout((int) (a.getResources().getDisplayMetrics().widthPixels * 0.94f), -2);
         }
         go(start != null && start.isDirectory() ? start : Storage.primary());
-        d.show();
+        d.show(); Blur.dialog(d);
     }
 
     private void go(File dir) {
