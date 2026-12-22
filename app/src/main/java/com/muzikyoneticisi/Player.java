@@ -42,6 +42,14 @@ public final class Player {
     private boolean pausedByFocus;
     private boolean noisyRegistered;
     private String error;
+    private float fade = 1f, duck = 1f;
+    private long sleepEnd;
+    private boolean sleepAtEnd;
+    private float speed = 1f;
+    private MediaPlayer nmp;
+    private boolean nPrepared;
+    private File nFile;
+    private int plan = -1;
 
     private final BroadcastReceiver noisy = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
@@ -61,10 +69,10 @@ public final class Player {
                     if (isPlaying()) { pausedByFocus = true; pause(); }
                     break;
                 case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK:
-                    mp.setVolume(0.25f, 0.25f);
+                    duck = 0.25f; applyVol();
                     break;
                 case AudioManager.AUDIOFOCUS_GAIN:
-                    mp.setVolume(1f, 1f);
+                    duck = 1f; applyVol();
                     if (pausedByFocus) { pausedByFocus = false; resume(); }
                     break;
                 default: break;
@@ -147,6 +155,7 @@ public final class Player {
         if (from < 0 || to < 0 || from >= queue.size() || to >= queue.size() || from == to) return;
         File f = queue.remove(from);
         queue.add(to, f);
+        dropNext();
         if (index == from) index = to;
         else if (from < index && to >= index) index--;
         else if (from > index && to <= index) index++;
@@ -162,8 +171,8 @@ public final class Player {
     public int pos() { try { return mp != null && prepared ? mp.getCurrentPosition() : 0; } catch (Exception e) { return 0; } }
     public int dur() { try { return mp != null && prepared ? mp.getDuration() : 0; } catch (Exception e) { return 0; } }
 
-    public void cycleRepeat() { repeat = (repeat + 1) % 3; fire(); }
-    public void toggleShuffle() { shuffle = !shuffle; fire(); }
+    public void cycleRepeat() { repeat = (repeat + 1) % 3; dropNext(); fire(); }
+    public void toggleShuffle() { shuffle = !shuffle; plan = -1; dropNext(); fire(); }
 
     public void play(List<File> q, int i) {
         queue.clear();
@@ -176,8 +185,11 @@ public final class Player {
         if (i < 0 || i >= queue.size()) return;
         index = i;
         error = null;
+        plan = -1;
         RadioPlayer.stop();
         release();
+        speed = loadSpeed(queue.get(i));
+        Stats.record(queue.get(i));
         wantPlay = true;
         prepared = false;
         try {
@@ -195,10 +207,12 @@ public final class Player {
                 prepared = true;
                 failures = 0;
                 if (startPos > 0) { try { m.seekTo(startPos); } catch (Exception ignored) { } startPos = 0; }
-                if (wantPlay && requestFocus()) { m.start(); registerNoisy(true); }
+                if (wantPlay && requestFocus()) { m.start(); registerNoisy(true); applySpeed(); }
+                applyVol();
                 fire();
+                prepareNext();
             });
-            mp.setOnCompletionListener(m -> next(true));
+            mp.setOnCompletionListener(this::onDone);
             mp.setOnErrorListener((m, what, extra) -> {
                 prepared = false;
                 error = "Çalınamadı: " + queue.get(index).getName();
@@ -244,6 +258,7 @@ public final class Player {
     }
 
     private void release() {
+        dropNext();
         if (mp != null) {
             Eq.detach();
             try { mp.release(); } catch (Exception ignored) { }
@@ -266,7 +281,7 @@ public final class Player {
         wantPlay = true;
         try {
             if (mp != null && prepared) {
-                if (requestFocus()) { mp.start(); registerNoisy(true); }
+                if (requestFocus()) { mp.start(); registerNoisy(true); applySpeed(); }
             } else if (hasTrack() && mp == null) {
                 playIndex(index);
                 return;
@@ -279,6 +294,7 @@ public final class Player {
         if (queue.isEmpty()) return;
         int n;
         if (auto && repeat == 2) n = index;
+        else if (auto && shuffle && plan >= 0 && plan < queue.size() && plan != index) n = plan;
         else if (shuffle && queue.size() > 1) {
             do { n = rnd.nextInt(queue.size()); } while (n == index);
         } else {
@@ -317,5 +333,151 @@ public final class Player {
         index = -1;
         Prefs.put("resume_state", "");
         fire();
+    }
+
+    // ---- ses seviyesi, uyku zamanlayıcısı, hız
+
+    private void applyVol() {
+        try { if (mp != null) { float v = fade * duck; mp.setVolume(v, v); } } catch (Exception ignored) { }
+    }
+
+    private void applySpeed() {
+        try {
+            if (mp != null && prepared && Math.abs(speed - 1f) > 0.001f) {
+                mp.setPlaybackParams(mp.getPlaybackParams().setSpeed(speed));
+            } else if (mp != null && prepared && Math.abs(speed - 1f) <= 0.001f) {
+                android.media.PlaybackParams pp = mp.getPlaybackParams();
+                if (Math.abs(pp.getSpeed() - 1f) > 0.001f) mp.setPlaybackParams(pp.setSpeed(1f));
+            }
+        } catch (Exception ignored) { }
+    }
+
+    private static String speedKey(File f) { return "spd:" + f.getAbsolutePath(); }
+    private float loadSpeed(File f) {
+        try { return Float.parseFloat(Prefs.get(speedKey(f), "1")); } catch (Exception e) { return 1f; }
+    }
+    public float speed() { return speed; }
+    /** Hızı bu şarkı için kaydeder (1.0 = normal). */
+    public void setSpeed(float v) {
+        speed = Math.max(0.5f, Math.min(2f, v));
+        File f = current();
+        if (f != null) Prefs.put(speedKey(f), speed == 1f ? "" : String.valueOf(speed));
+        applySpeed();
+        fire();
+    }
+
+    private final Runnable sleepRun = new Runnable() {
+        @Override public void run() {
+            if (sleepEnd == 0) return;
+            long left = sleepEnd - android.os.SystemClock.uptimeMillis();
+            if (left <= 0) {
+                sleepEnd = 0; fade = 1f;
+                pause();
+                applyVol();
+                return;
+            }
+            fade = left < 20000 ? Math.max(0.05f, left / 20000f) : 1f;
+            applyVol();
+            tick.postDelayed(this, left < 20000 ? 200 : 1000);
+        }
+    };
+
+    /** Dakika sonra yavaşça kısıp durdurur. 0 = iptal. */
+    public void setSleep(int minutes) {
+        tick.removeCallbacks(sleepRun);
+        sleepAtEnd = false;
+        fade = 1f;
+        applyVol();
+        if (minutes <= 0) { sleepEnd = 0; fire(); return; }
+        sleepEnd = android.os.SystemClock.uptimeMillis() + minutes * 60000L;
+        tick.post(sleepRun);
+        fire();
+    }
+
+    /** Bu şarkı bitince durdurur. */
+    public void setSleepAtEnd(boolean on) {
+        tick.removeCallbacks(sleepRun);
+        sleepEnd = 0; fade = 1f; applyVol();
+        sleepAtEnd = on;
+        if (on) dropNext();
+        fire();
+    }
+
+    public long sleepLeftMs() { return sleepEnd == 0 ? 0 : Math.max(0, sleepEnd - android.os.SystemClock.uptimeMillis()); }
+    public boolean sleepAtEnd() { return sleepAtEnd; }
+
+    // ---- boşluksuz (gapless) geçiş
+
+    private int peekNext() {
+        if (queue.isEmpty() || index < 0) return -1;
+        if (repeat == 2) return index;
+        if (shuffle && queue.size() > 1) {
+            if (plan < 0 || plan == index || plan >= queue.size()) {
+                do { plan = rnd.nextInt(queue.size()); } while (plan == index);
+            }
+            return plan;
+        }
+        int n = index + 1;
+        if (n >= queue.size()) return repeat == 1 ? 0 : -1;
+        return n;
+    }
+
+    private void dropNext() {
+        try { if (mp != null && nmp != null) mp.setNextMediaPlayer(null); } catch (Exception ignored) { }
+        if (nmp != null) { try { nmp.release(); } catch (Exception ignored) { } }
+        nmp = null; nPrepared = false; nFile = null;
+    }
+
+    private void prepareNext() {
+        try {
+            dropNext();
+            if (!Prefs.flag("gapless", true) || sleepAtEnd || mp == null || !prepared) return;
+            int n = peekNext();
+            if (n < 0 || n >= queue.size()) return;
+            final File nf = queue.get(n);
+            if (!nf.exists()) return;
+            if (loadSpeed(nf) != 1f) return; // hızı farklı şarkıda normal geçiş
+            final MediaPlayer m = new MediaPlayer();
+            nmp = m; nFile = nf;
+            m.setAudioAttributes(new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
+            try { m.setAudioSessionId(mp.getAudioSessionId()); } catch (Exception e) { dropNext(); return; }
+            m.setWakeMode(ctx, PowerManager.PARTIAL_WAKE_LOCK);
+            m.setDataSource(nf.getAbsolutePath());
+            m.setOnPreparedListener(x -> {
+                if (x != nmp || mp == null) return;
+                try { mp.setNextMediaPlayer(x); nPrepared = true; } catch (Exception e) { dropNext(); }
+            });
+            m.setOnCompletionListener(this::onDone);
+            m.setOnErrorListener((x, w, e) -> { if (x == nmp) dropNext(); return true; });
+            m.prepareAsync();
+        } catch (Exception e) { dropNext(); }
+    }
+
+    private void onDone(MediaPlayer m) {
+        if (m != mp) return;
+        if (sleepAtEnd) {
+            sleepAtEnd = false; wantPlay = false;
+            fire();
+            return;
+        }
+        if (nmp != null && nPrepared && nFile != null) {
+            int n = queue.indexOf(nFile);
+            if (n >= 0) {
+                MediaPlayer old = mp;
+                mp = nmp; nmp = null; nPrepared = false; nFile = null;
+                index = n; plan = -1; error = null;
+                try { old.release(); } catch (Exception ignored) { }
+                prepared = true;
+                speed = 1f;
+                applyVol();
+                Stats.record(queue.get(index));
+                fire();
+                prepareNext();
+                return;
+            }
+        }
+        next(true);
     }
 }

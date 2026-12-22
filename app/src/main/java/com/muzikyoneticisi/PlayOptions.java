@@ -1,0 +1,51 @@
+package com.muzikyoneticisi;
+
+import android.app.Activity;
+import java.util.Arrays;
+
+/** Uyku zamanlayıcısı, çalma hızı, boşluksuz geçiş ve şarkı sözü. */
+public final class PlayOptions {
+    private PlayOptions() {}
+
+    public static void show(final Activity act) {
+        final Player pl = Player.get(act);
+        Sheet s = new Sheet(act).title("Çalma seçenekleri");
+        long left = pl.sleepLeftMs();
+        String sleepInfo = pl.sleepAtEnd() ? "Bu şarkı bitince durur" : left > 0 ? (left / 60000 + 1) + " dk sonra durur" : "Kapalı";
+        s.item(IconView.CLOCK, "Uyku zamanlayıcısı: " + sleepInfo, () -> sleep(act, pl));
+        s.item(IconView.PLAY, "Çalma hızı: " + speedLabel(pl.speed()) + (pl.hasTrack() ? "  (bu şarkı için)" : ""), () -> speed(act, pl));
+        s.item(IconView.NOTE, "Şarkı sözü", () -> Lyrics.show(act, pl));
+        s.item(IconView.VOLUME, "Kapak bas hassasiyeti: %" + Prefs.geti("bass_sens", 100), () -> {
+            final int[] v = {40, 70, 100, 140, 200};
+            Sheet.choose(act, "Albüm kapağı bas hassasiyeti", Arrays.asList("%40 (hafif)", "%70", "%100 (normal)", "%140", "%200 (çok sert)"), i -> Prefs.puti("bass_sens", v[i]));
+        });
+        final boolean gap = Prefs.flag("gapless", true);
+        s.item(IconView.SWAP, "Boşluksuz geçiş: " + (gap ? "Açık" : "Kapalı"), () -> {
+            Prefs.putFlag("gapless", !gap);
+            Utils.toast(act, "Boşluksuz geçiş " + (gap ? "kapalı" : "açık") + " — sonraki şarkıdan itibaren");
+        });
+        s.show();
+    }
+
+    private static String speedLabel(float v) {
+        return (v == (int) v ? String.valueOf((int) v) : String.valueOf(v)) + "×";
+    }
+
+    private static void sleep(final Activity act, final Player pl) {
+        Sheet.choose(act, "Uyku zamanlayıcısı",
+                Arrays.asList("Kapat", "Bu şarkı bitince durdur", "15 dakika", "30 dakika", "45 dakika", "60 dakika", "90 dakika"), i -> {
+                    int[] m = {0, -1, 15, 30, 45, 60, 90};
+                    if (i == 0) { pl.setSleep(0); Utils.toast(act, "Uyku zamanlayıcısı kapatıldı"); }
+                    else if (i == 1) { pl.setSleepAtEnd(true); Utils.toast(act, "Bu şarkı bitince duracak"); }
+                    else { pl.setSleep(m[i]); Utils.toast(act, m[i] + " dakika sonra yavaşça kısılıp durur"); }
+                });
+    }
+
+    private static void speed(final Activity act, final Player pl) {
+        final float[] v = {0.75f, 0.9f, 1f, 1.1f, 1.25f, 1.5f, 2f};
+        Sheet.choose(act, "Çalma hızı", Arrays.asList("0.75×", "0.9×", "1× (normal)", "1.1×", "1.25×", "1.5×", "2×"), i -> {
+            pl.setSpeed(v[i]);
+            Utils.toast(act, "Hız " + speedLabel(v[i]));
+        });
+    }
+}

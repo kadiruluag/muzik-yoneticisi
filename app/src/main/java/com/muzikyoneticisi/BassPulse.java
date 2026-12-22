@@ -2,6 +2,7 @@ package com.muzikyoneticisi;
 
 import android.view.Choreographer;
 import android.view.View;
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -13,21 +14,50 @@ final class BassPulse {
     private static final TplAudio audio = new TplAudio();
     private static final long T0 = System.nanoTime();
     private static boolean running;
-    private static float shown, vel;
+
+    private static final BassEngine.Out OUT = new BassEngine.Out();
+    private static long lastNs;
+    private static float pos, spd;      // yay: konum ve hız
+    private static float tilt;          // eğim şiddeti (ayrı, daha yumuşak yay)
+    private static float tiltV;
 
     private static final Choreographer.FrameCallback CB = new Choreographer.FrameCallback() {
         @Override public void doFrame(long ns) {
             running = false;
             boolean any = false;
             for (View v : views) if (v.isShown()) { any = true; break; }
-            if (!any) return;
-            audio.fill(views.get(0).getContext(), frame);
-            float b = frame.beat;
-            float tt = (System.nanoTime() - T0) / 1e9f;
-            // yay (spring) fiziği: vuruşta hızla yaklaşır, hafif aşar, sönerek yerine oturur
-            vel += (b - shown) * 0.34f;
-            vel *= 0.66f;
-            shown = Math.max(0f, Math.min(1.3f, shown + vel));
+            if (!any) { lastNs = 0; return; }
+            float dt = lastNs == 0 ? 0.016f : Math.min(0.05f, (ns - lastNs) / 1e9f);
+            lastNs = ns;
+            Player pl = Player.get(views.get(0).getContext());
+            float sens = Prefs.geti("bass_sens", 100) / 100f;
+            float target, ang;
+            int id = 0;
+            File cf = pl.current();
+            if (pl.isPlaying() && cf != null && BassEngine.query(cf, pl.pos() + 30, OUT)) {
+                // yeni motor: vuruş darbesi + sürekli gövde
+                target = Math.min(1.5f, (OUT.kick * 1.0f + OUT.body * 0.22f) * sens);
+                id = OUT.id;
+            } else {
+                audio.fill(views.get(0).getContext(), frame);   // çözümleme bitene kadar eski yöntem
+                target = frame.beat * sens;
+            }
+            // frame-rate bağımsız yay: hızlı yaklaşır, hafif aşar, oturur
+            float k = 1100f, c = 40f;
+            spd += (k * (target - pos) - c * spd) * dt;
+            pos += spd * dt;
+            pos = Math.max(-0.1f, Math.min(1.6f, pos));
+            float tTarget = Math.min(1.4f, OUT.kick * sens);
+            tiltV += (700f * (tTarget - tilt) - 32f * tiltV) * dt;
+            tilt = Math.max(0f, tilt + tiltV * dt);
+            float shown = Math.max(0f, pos);
+            // titreşim: bas gövdesi yükseldikçe sürekli, vuruşta sert sarsıntı
+            float tn = (ns - T0) / 1e9f;
+            float shakeAmp = Math.min(1.6f, (float) Math.pow(OUT.body, 1.6) * 0.7f * sens * (pl.isPlaying() ? 1f : 0f) + tilt * 0.9f);
+            float nx = (float) (Math.sin(tn * 61f) + 0.6 * Math.sin(tn * 97f + 1.3) + 0.4 * Math.sin(tn * 143f + 2.1));
+            float ny = (float) (Math.sin(tn * 67f + 0.7) + 0.6 * Math.sin(tn * 89f + 2.9) + 0.4 * Math.sin(tn * 131f));
+            float nr = (float) (Math.sin(tn * 53f + 1.9) + 0.5 * Math.sin(tn * 109f));
+            float dirX = (float) Math.sin(id * 2.399f), dirY = (float) Math.cos(id * 2.399f);
             for (int i = 0; i < views.size(); i++) {
                 View v = views.get(i);
                 if (!v.isShown()) continue;
@@ -35,16 +65,19 @@ final class BassPulse {
                 float s = 1f + am * shown;
                 v.setScaleX(s);
                 v.setScaleY(s);
-                // gerçek 3B: vuruşla ön yüz öne eğilir, hafifçe yaklaşır ve gölgesi büyür
-                float ang = am * 140f * shown;
+                float px = Theme.dp(2.6f) * Math.min(1f, am * 14f) * shakeAmp;
+                v.setTranslationX(nx * px);
+                v.setTranslationY(ny * px);
+                v.setRotation(nr * 0.9f * shakeAmp);
+                // gerçek 3B: her vuruşta farklı yöne öne eğilir, yaklaşır, gölgesi büyür
+                float ang2 = am * 150f * tilt;
                 v.setCameraDistance(v.getResources().getDisplayMetrics().density * 7000f);
-                v.setRotationX(ang * (float) Math.sin(tt * 1.7));
-                v.setRotationY(ang * (float) Math.cos(tt * 1.3));
-                v.setTranslationZ(Theme.dp(18) * shown);
+                v.setRotationX(ang2 * dirX);
+                v.setRotationY(ang2 * dirY);
+                v.setTranslationZ(Theme.dp(18) * Math.min(1.2f, shown));
                 v.setElevation(Theme.dp(3) + Theme.dp(14) * Math.min(1f, shown));
-                // ışık: eğilmeye göre kayan parlama
                 android.graphics.drawable.Drawable fgd = v.getForeground();
-                if (fgd != null) fgd.setAlpha(Math.max(0, Math.min(255, (int) (210 * Math.min(1f, shown)))));
+                if (fgd != null) fgd.setAlpha(Math.max(0, Math.min(255, (int) (210 * Math.min(1f, tilt)))));
             }
             start();
         }
@@ -69,7 +102,7 @@ final class BassPulse {
         v.addOnLayoutChangeListener((x, l, t, r, b, ol, ot, or, ob) -> { x.setPivotX((r - l) / 2f); x.setPivotY((b - t) / 2f); });
         v.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override public void onViewAttachedToWindow(View x) { start(); }
-            @Override public void onViewDetachedFromWindow(View x) { int i = views.indexOf(x); if (i >= 0) { views.remove(i); amts.remove(i); x.setScaleX(1f); x.setScaleY(1f); x.setRotationX(0f); x.setRotationY(0f); x.setTranslationZ(0f); x.setElevation(0f); if (x.getForeground() != null) x.getForeground().setAlpha(0); } }
+            @Override public void onViewDetachedFromWindow(View x) { int i = views.indexOf(x); if (i >= 0) { views.remove(i); amts.remove(i); x.setScaleX(1f); x.setScaleY(1f); x.setRotationX(0f); x.setRotationY(0f); x.setTranslationZ(0f); x.setTranslationX(0f); x.setTranslationY(0f); x.setRotation(0f); x.setElevation(0f); if (x.getForeground() != null) x.getForeground().setAlpha(0); } }
         });
         v.post(BassPulse::start);
     }

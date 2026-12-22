@@ -294,6 +294,7 @@ public final class PlaylistView extends FrameLayout {
             open = nn; render();
             Utils.toast(a, "Kopya oluşturuldu");
         });
+        s.item(IconView.SHARE, "M3U olarak dışa aktar (Music/Listeler)", () -> M3u.export(a, name));
         s.item(IconView.PLAY, "Çalan kuyruğu bu listeye ekle", () -> {
             List<String> q = new ArrayList<>();
             for (File f : Player.get(a).queue()) q.add(f.getAbsolutePath());

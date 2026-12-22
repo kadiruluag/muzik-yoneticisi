@@ -6,7 +6,10 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Tam ekran çalardaki favori kalbi, küçük çalardaki gibi sıçrıyor ve etrafında küçük kalpler uçuyor.\n"
+            "Albüm kapağı için yeni bas motoru: şarkı önceden çözümlendiği için vuruşlar önden bulunuyor, her şarkıda aynı hassasiyetle çalışıyor. Bas yükseldikçe kapak sürekli titriyor, vuruşta sert sarsılıp her seferinde başka yöne eğiliyor. Hassasiyet: Çalma seçenekleri.\n"
+          + "Yeni: Çalma seçenekleri (yan menü ya da dosya bilgisi): uyku zamanlayıcısı (sona doğru yavaş kısılır), şarkı başına çalma hızı, boşluksuz geçiş, şarkı sözü (.lrc senkron ya da .txt).\n"
+          + "Yeni: Son çalınanlar ve En çok çalınanlar otomatik listeleri; çalma listesini M3U olarak dışa ve içe aktarma; üst çubukta tıklanabilir yol göstergesi, 48 dp butonlar; çökme kaydı.\n"
+          + "Tam ekran çalardaki favori kalbi, küçük çalardaki gibi sıçrıyor ve etrafında küçük kalpler uçuyor.\n"
           + "Yan menünün tepesi canlandı: sağ üstteki resim düğmesiyle kendi fotoğrafını koyabilirsin (yavaşça yaklaşıp kayar), fotoğraf yoksa renkler akıp değişir. Saate göre selam verir, el sallar, yazılar soldan süzülerek gelir.\n"
           + "Şarkı dünyasına çalar kontrolleri eklendi: ilerleme çubuğu, önceki, oynat/duraklat, sonraki, karıştır ve tekrar. Adı boş görünen şablon satırı düzeltildi.\n"
           + "Geri tuşu artık çaları küçültmüyor: önce klasörlerde geri gider, çalar açık kalır. Kütüphane, radyo ve Şarkı dünyası açılınca da çalar küçülmez.\n"

@@ -954,7 +954,8 @@ public final class PlayerUi implements Player.Listener {
         if (bpm > 0) sb.append("\nBPM: ").append(bpm);
         sb.append("\nDeğiştirilme: ").append(new java.text.SimpleDateFormat("d MMM yyyy HH:mm", new java.util.Locale("tr")).format(new java.util.Date(f.lastModified())));
         sb.append("\nKonum: ").append(f.getParent() == null ? "" : f.getParent());
-        Sheet.info(act, "Dosya bilgisi", sb.toString());
+        new Sheet(act).title("Dosya bilgisi").message(sb.toString())
+                .item(IconView.GEAR, "Çalma seçenekleri (uyku, hız, söz)", () -> PlayOptions.show(act)).show();
     }
 
     /** Seek çubuğu: varsayılan ince iz, vurgu renginde dolgu. */
@@ -990,26 +991,6 @@ public final class PlayerUi implements Player.Listener {
     private void coverMenu() {
         if (!pl.hasTrack()) return;
         host.openSongWorld();
-    }
-
-    private void coverMenuOld() {
-        if (!pl.hasTrack()) return;
-        Sheet sh = new Sheet(act).title("Seçenekler");
-        sh.item(IconView.SEARCH, "YouTube’da ara", this::searchYoutube);
-        sh.item(IconView.GEAR, "Ayarlar", () -> host.openSettings());
-        sh.item(IconView.VOLUME, "Görselleştirici şablonu: " + (Templates.selected(act).isEmpty() ? "Kapalı" : Templates.selected(act)), () -> {
-            final java.util.List<String> all = Templates.list(act);
-            final java.util.List<String> labels = new java.util.ArrayList<>();
-            labels.add("Kapalı");
-            labels.addAll(all);
-            Sheet.choose(act, "Görselleştirici şablonu", labels, i -> { Templates.select(i == 0 ? "" : all.get(i - 1)); applyTemplate(); });
-        });
-        sh.item(IconView.WAND, "Tam ekran çalar teması", () -> Sheet.choose(act, "Tam ekran çalar teması",
-                java.util.Arrays.asList("Klasik", "Yüzen kart", "Neon çerçeve", "Gün batımı", "Cam"), i -> {
-                    Prefs.put("ptheme", String.valueOf(i));
-                    applyPlayerTheme();
-                }));
-        sh.show();
     }
 
     /** Dinamik ada gibi: kart yukarı doğru büzülüp üstteki çalar şeridine dönüşür. */

@@ -65,6 +65,14 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
 
     @Override
     protected void onCreate(Bundle b) {
+        final Thread.UncaughtExceptionHandler prevH = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
+            try (java.io.PrintWriter w = new java.io.PrintWriter(new java.io.FileWriter(new File(getFilesDir(), "crash.log"), true))) {
+                w.println("=== " + new java.util.Date() + " ===");
+                e.printStackTrace(w);
+            } catch (Throwable ignored) { }
+            if (prevH != null) prevH.uncaughtException(t, e);
+        });
         super.onCreate(b);
         Prefs.init(this);
         Templates.seedBuiltin(this);
@@ -245,8 +253,11 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         title = Theme.text(this, "Müzik Yöneticisi", 18, Theme.TEXT, true);
         title.setSingleLine(true);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        subtitle = Theme.text(this, "", 11, Theme.TEXT3, false);
+        subtitle = Theme.text(this, "", 12, Theme.TEXT3, false);
         subtitle.setSingleLine(true);
+        subtitle.setEllipsize(android.text.TextUtils.TruncateAt.START);
+        subtitle.setMovementMethod(android.text.method.LinkMovementMethod.getInstance());
+        subtitle.setHighlightColor(0);
         tc.addView(title);
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-2, -2);
         sp.topMargin = Theme.dp(2);
@@ -255,9 +266,9 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         tp.leftMargin = Theme.dp(4);
         LongPress.on(tc, 450, () -> { active().open(Storage.primary()); Utils.toast(this, "Kök klasör (0)"); });
         topBar.addView(tc, tp);
-        topBar.addView(iconButton(IconView.SEARCH, this::toggleSearch), new LinearLayout.LayoutParams(Theme.dp(44), Theme.dp(44)));
-        topBar.addView(iconButton(IconView.SORT, this::sortMenu), new LinearLayout.LayoutParams(Theme.dp(44), Theme.dp(44)));
-        topBar.addView(iconButton(IconView.MORE, this::moreMenu), new LinearLayout.LayoutParams(Theme.dp(44), Theme.dp(44)));
+        topBar.addView(iconButton(IconView.SEARCH, this::toggleSearch), new LinearLayout.LayoutParams(Theme.dp(48), Theme.dp(48)));
+        topBar.addView(iconButton(IconView.SORT, this::sortMenu), new LinearLayout.LayoutParams(Theme.dp(48), Theme.dp(48)));
+        topBar.addView(iconButton(IconView.MORE, this::moreMenu), new LinearLayout.LayoutParams(Theme.dp(48), Theme.dp(48)));
         column.addView(topBar, new LinearLayout.LayoutParams(-1, -2));
     }
 
@@ -381,7 +392,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         paste.addView(new IconView(this, IconView.PASTE, Color.WHITE), new FrameLayout.LayoutParams(Theme.dp(24), Theme.dp(24), Gravity.CENTER));
         paste.setOnClickListener(v -> paste());
         hint(paste, "Buraya yapıştır");
-        pasteBar.addView(cancel, new LinearLayout.LayoutParams(Theme.dp(44), Theme.dp(44)));
+        pasteBar.addView(cancel, new LinearLayout.LayoutParams(Theme.dp(48), Theme.dp(48)));
         LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(Theme.dp(52), Theme.dp(44));
         plp.leftMargin = Theme.dp(6);
         pasteBar.addView(paste, plp);
@@ -442,6 +453,8 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         addSelAction(IconView.ARCHIVE, "ZIP olarak sıkıştır", "ZIP", () -> zip(sel));
         if (single && sel.get(0).getName().toLowerCase(Locale.ROOT).endsWith(".zip"))
             addSelAction(IconView.ARCHIVE, "ZIP’i buraya çıkar", "Çıkar", () -> unzip(sel.get(0)));
+        if (single && M3u.isM3u(sel.get(0)))
+            addSelAction(IconView.LIST, "Çalma listesi olarak içe aktar", "Listeye", () -> { M3u.importFile(this, sel.get(0)); p.clearSelection(); });
         if (single && sel.get(0).isDirectory()) addSelAction(IconView.BOOKMARK, "Yer imine ekle", "Yer imi", () -> {
             List<String> l = Prefs.bookmarks();
             if (!l.contains(sel.get(0).getAbsolutePath())) l.add(sel.get(0).getAbsolutePath());
@@ -691,6 +704,10 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         }
         drawerItem(IconView.BIN_CLEAR, "Çöp kutusunu boşalt", this::emptyTrash, null);
         drawerItem(IconView.COPY, "Kopya müzikleri bul", () -> findDuplicates(), null);
+        drawerItem2(IconView.CLOCK, "Son çalınanlar", "Otomatik liste", () -> smartList("Son çalınanlar (otomatik)", Stats.recentFiles(100)), null);
+        drawerItem2(IconView.HEART, "En çok çalınanlar", "Otomatik liste (en az 2 kez)", () -> smartList("En çok çalınanlar (otomatik)", Stats.mostPlayed(100)), null);
+        if (new File(getFilesDir(), "crash.log").exists()) drawerItem(IconView.INFO, "Çökme kaydı", this::showCrashLog, null);
+        drawerItem(IconView.CLOCK, "Çalma seçenekleri", () -> PlayOptions.show(this), null);
         drawerItem(IconView.GEAR, "Ayarlar", this::openSettings, null);
         View pad = new View(this);
         drawerPanel.addView(pad, new LinearLayout.LayoutParams(-1, Theme.dp(24)));
@@ -758,6 +775,28 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     }
 
     private PlaylistView playlistView;
+
+    private void smartList(String name, List<File> files) {
+        if (files.isEmpty()) { Utils.toast(this, "Henüz yeterli çalma kaydı yok"); return; }
+        Playlists.delete(name);
+        Playlists.create(name);
+        List<String> ps = new ArrayList<>();
+        for (File f : files) ps.add(f.getAbsolutePath());
+        Playlists.add(name, ps);
+        openPlaylists(name);
+    }
+
+    private void showCrashLog() {
+        File f = new File(getFilesDir(), "crash.log");
+        String t = "";
+        try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader(f))) {
+            StringBuilder sb = new StringBuilder(); String l; int n = 0;
+            while ((l = r.readLine()) != null && n++ < 60) sb.append(l).append('\n');
+            t = sb.toString();
+        } catch (Exception ignored) { }
+        new Sheet(this).title("Çökme kaydı").message(t.isEmpty() ? "Boş" : t)
+                .item(IconView.TRASH, "Kaydı sil", () -> { f.delete(); Utils.toast(this, "Silindi"); }).show();
+    }
 
     private void openPlaylists(String name) {
         if (playlistView != null) return;
@@ -1057,6 +1096,11 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         if (kind == Utils.K_AUDIO) {
             int idx = same.indexOf(f);
             Player.get(this).play(same, Math.max(0, idx));
+        } else if (M3u.isM3u(f)) {
+            Sheet s = new Sheet(this).title(f.getName());
+            s.item(IconView.LIST, "Çalma listesi olarak içe aktar", () -> M3u.importFile(this, f));
+            s.item(IconView.FILE, "Başka uygulamayla aç", () -> openExternal(f));
+            s.show();
         } else if (f.getName().toLowerCase(Locale.ROOT).endsWith(".zip")) {
             Sheet s = new Sheet(this).title(f.getName());
             s.item(IconView.ARCHIVE, "Buraya çıkar (klasör açarak)", () -> unzip(f));
@@ -1120,6 +1164,31 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
 
     // ------------------------------------------------------------ çubukları güncelle
 
+    /** Yol göstergesi: her parçaya dokununca o klasör açılır. */
+    private CharSequence crumbs(File dir) {
+        File root = Storage.primary();
+        String rp = root == null ? "" : root.getAbsolutePath();
+        java.util.ArrayList<File> chain = new java.util.ArrayList<>();
+        for (File f = dir; f != null; f = f.getParentFile()) {
+            chain.add(0, f);
+            if (f.getAbsolutePath().equals(rp)) break;
+        }
+        boolean underRoot = !chain.isEmpty() && chain.get(0).getAbsolutePath().equals(rp);
+        android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder();
+        for (int i = 0; i < chain.size(); i++) {
+            final File f = chain.get(i);
+            String name = i == 0 ? (underRoot ? "Depolama" : (f.getParentFile() == null ? "Kök" : f.getName())) : f.getName();
+            if (i > 0) sb.append("  ›  ");
+            int st = sb.length();
+            sb.append(name);
+            sb.setSpan(new android.text.style.ClickableSpan() {
+                @Override public void onClick(View w) { active().open(f); }
+                @Override public void updateDrawState(android.text.TextPaint tp) { tp.setUnderlineText(false); tp.setColor(Theme.TEXT2); }
+            }, st, sb.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        return sb;
+    }
+
     private void updateBars() {
         if (!uiBuilt) return;
         PaneView p = active();
@@ -1134,7 +1203,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         } else {
             File d = p.dir();
             title.setText(p.isSearch() ? "Arama sonuçları" : (d == null ? "" : (d.getParentFile() == null ? "Kök" : d.getName())));
-            subtitle.setText(d == null ? "" : d.getAbsolutePath());
+            subtitle.setText(d == null ? "" : crumbs(d));
             navIcon.set(IconView.MENU);
             selBar.setVisibility(View.GONE);
         }
