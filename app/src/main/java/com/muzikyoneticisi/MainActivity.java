@@ -637,6 +637,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         drawerHeader("Canlı Radyo");
         drawerItem2(IconView.VOLUME, "Canlı Radyo", RadioPlayer.active() ? RadioPlayer.name() + " çalıyor" : "İnternet radyo kanalları", this::openRadio, null);
         drawerHeader("Müzik");
+        drawerItem2(IconView.DOWNLOAD, "Özgür Müzik", "Ücretsiz ve yasal müzik indir (FLAC / MP3)", this::openFree, null);
         drawerItem2(IconView.LIST, "Müzik kütüphanesi", "Şarkılar, albümler, sanatçılar, listeler", this::openLibrary, null);
 
         List<Storage.Place> places = Storage.places();
@@ -733,6 +734,26 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             if (after != null) after.run();
         });
         drawerPanel.addView(row, new LinearLayout.LayoutParams(-1, Theme.dp(52)));
+    }
+
+    private FreeMusicView freeView;
+
+    private void openFree() {
+        if (freeView != null) return;
+        closeDrawer();
+        freeView = new FreeMusicView(this, new FreeMusicView.Host() {
+            @Override public void close() { closeFree(); }
+            @Override public void openFolder(File dir) { closeFree(); active().open(dir); }
+        });
+        rootFrame.addView(freeView, new FrameLayout.LayoutParams(-1, -1));
+        Anim.enter(freeView, Anim.RIGHT, Theme.dp(120));
+    }
+
+    private void closeFree() {
+        if (freeView == null) return;
+        final FreeMusicView fv = freeView;
+        freeView = null;
+        Anim.exit(fv, Anim.RIGHT, Theme.dp(120), () -> rootFrame.removeView(fv));
     }
 
     private RadioView radioView;
@@ -1666,6 +1687,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         if (SongWorld.current != null) { SongWorld.current.back(); return; }
         if (playlistView != null) { playlistView.back(); return; }
         if (libraryView != null) { libraryView.back(); return; }
+        if (freeView != null) { freeView.back(); return; }
         if (radioView != null) { radioView.back(); return; }
         if (playlistView != null) { playlistView.back(); return; }
         if (!uiBuilt) { super.onBackPressed(); return; }

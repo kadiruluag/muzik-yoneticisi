@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "“Çalışmayanları tara ve sil” düzeltildi: liste dosyalı yayınları çözer, yavaş yayınlara ikinci şans verir, yanlışlıkla silmez; boş listede ve favorilerde ne olduğunu söyler.\n"
+            "Yeni: Özgür Müzik (çekmecede). Internet Archive’daki Creative Commons ve kamu malı müzikleri ara; FLAC varsa FLAC, yoksa en yüksek kaliteli MP3 iner (Müzik/Özgür Müzik). Telefonda denemedim.\n"
+          + "“Çalışmayanları tara ve sil” düzeltildi: liste dosyalı yayınları çözer, yavaş yayınlara ikinci şans verir, yanlışlıkla silmez; boş listede ve favorilerde ne olduğunu söyler.\n"
           + "“• Single •” gibi etiketlerdeki bozuk karakterler çalar, liste ve kütüphanede her okuma yolunda düzeltilir.\n"
           + "Şablon değişince adı albüm resminin üstünde alttan yukarı süzülüp kaybolur.\n"
           + "Favoriye alma animasyonu (sıçrayan ve uçuşan kalpler) artık her yerde: çalar, tam ekran çalar, radyo listesi ve radyo çubuğu; menüden favoriye alınca ekranın ortasında kalp belirir.\n"
