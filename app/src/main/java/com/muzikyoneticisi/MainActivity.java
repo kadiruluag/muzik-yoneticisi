@@ -660,6 +660,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     private void closeDrawer() {
         if (!drawerOpen) return;
         drawerOpen = false;
+        if (drawerEdit) { drawerEdit = false; rebuildDrawer(); }
         Anim.exit(drawerPanel, Anim.LEFT, Theme.dp(300), null);
         drawerHost.animate().alpha(0f).setDuration(Anim.style() == 0 ? 0 : Anim.dur(170)).withEndAction(() -> drawerHost.setVisibility(View.GONE)).start();
     }
@@ -690,6 +691,68 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             if (fn >= 0) musicCount = fn;
             runOnUiThread(() -> { if (fn >= 0) tv.setText(musicCountText(fn)); else tv.setVisibility(View.GONE); });
         }).start();
+    }
+
+    private boolean drawerEdit;
+
+    /** Düzenleme modu: satırlar sallanır, solda tutamaç (sürükle), sağda kırmızı eksi (sil). */
+    private void editifyRows(final List<View> rows, final List<String> keys, final java.util.function.Consumer<List<String>> save,
+                             final java.util.function.Consumer<String> remove, final List<Runnable> menus) {
+        if (rows.isEmpty()) return;
+        final List<View> handles = new ArrayList<>();
+        for (int i = 0; i < rows.size(); i++) {
+            final int idx = i;
+            final LinearLayout row = (LinearLayout) rows.get(i);
+            FrameLayout grip = new FrameLayout(this);
+            grip.addView(new IconView(this, IconView.MENU, Theme.TEXT3), new FrameLayout.LayoutParams(Theme.dp(22), Theme.dp(22), Gravity.CENTER));
+            row.addView(grip, 0, new LinearLayout.LayoutParams(Theme.dp(34), -1));
+            row.setPadding(Theme.dp(6), 0, Theme.dp(10), 0);
+            handles.add(grip);
+            TextView minus = Theme.text(this, "−", 18, Color.WHITE, true);
+            minus.setGravity(Gravity.CENTER);
+            minus.setIncludeFontPadding(false);
+            android.graphics.drawable.GradientDrawable mg = new android.graphics.drawable.GradientDrawable();
+            mg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            mg.setColor(0xFFFF1A1A);
+            minus.setBackground(mg);
+            LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(Theme.dp(22), Theme.dp(22));
+            mp.leftMargin = Theme.dp(8);
+            row.addView(minus, mp);
+            minus.setOnClickListener(v -> { remove.accept(keys.get(idx)); rebuildDrawer(); });
+            row.setOnLongClickListener(null);
+            row.setLongClickable(false);
+            if (menus != null) row.setOnClickListener(v -> menus.get(idx).run()); else row.setOnClickListener(null);
+            android.animation.ObjectAnimator j = android.animation.ObjectAnimator.ofFloat(row, View.ROTATION, -0.9f, 0.9f);
+            j.setDuration(95 + (idx % 3) * 17);
+            j.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+            j.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+            row.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override public void onViewAttachedToWindow(View x) { if (!j.isStarted()) j.start(); }
+                @Override public void onViewDetachedFromWindow(View x) { j.cancel(); x.setRotation(0f); }
+            });
+            if (row.isAttachedToWindow()) j.start();
+        }
+        DragReorder.attach(rows, handles, 0, (from, to) -> {
+            List<String> k = new ArrayList<>(keys);
+            String it = k.remove(from);
+            k.add(to, it);
+            save.accept(k);
+            drawerPanel.post(this::rebuildDrawer);
+        });
+    }
+
+    private void editEnter(View v) {
+        v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+        drawerEdit = true;
+        rebuildDrawer();
+    }
+
+    private void editDoneRow() {
+        TextView done = Theme.text(this, "Bitti", 14, Theme.ACCENT, true);
+        done.setGravity(Gravity.END);
+        done.setPadding(Theme.dp(22), Theme.dp(2), Theme.dp(22), Theme.dp(2));
+        done.setOnClickListener(v -> { drawerEdit = false; rebuildDrawer(); });
+        drawerPanel.addView(done, new LinearLayout.LayoutParams(-1, Theme.dp(34)));
     }
 
     private void rebuildDrawer() {
@@ -761,9 +824,12 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         drawerHeader("Müzik");
         drawerItem2(IconView.LIST, "Müzik kütüphanesi", "Şarkılar, albümler, sanatçılar, listeler", this::openLibrary, null);
 
-        List<Storage.Place> places = Storage.places();
-        if (!places.isEmpty()) {
+        List<Storage.Place> places = new ArrayList<>(Storage.places());
+        final List<String> hidden = new ArrayList<>(java.util.Arrays.asList(Prefs.get("places_hidden", "").split("\n")));
+        for (java.util.Iterator<Storage.Place> it = places.iterator(); it.hasNext();) if (hidden.contains(it.next().label)) it.remove();
+        if (!places.isEmpty() || drawerEdit) {
             drawerHeader("Hızlı erişim");
+            if (drawerEdit) editDoneRow();
             final List<Storage.Place> ordered = new ArrayList<>(places);
             final List<String> pOrd = new ArrayList<>(java.util.Arrays.asList(Prefs.get("places_order", "").split("\n")));
             java.util.Collections.sort(ordered, (x, y) -> {
@@ -777,7 +843,18 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
                 prow.add(drawerPanel.getChildAt(drawerPanel.getChildCount() - 1));
                 pkeys.add(p.label);
             }
-            attachReorder(prow, pkeys, order -> Prefs.put("places_order", String.join("\n", order)), null);
+            if (drawerEdit) {
+                editifyRows(prow, pkeys, order -> Prefs.put("places_order", String.join("\n", order)), key -> {
+                    List<String> hl = new ArrayList<>(java.util.Arrays.asList(Prefs.get("places_hidden", "").split("\n")));
+                    hl.remove("");
+                    hl.add(key);
+                    Prefs.put("places_hidden", String.join("\n", hl));
+                }, null);
+                if (!Prefs.get("places_hidden", "").isEmpty())
+                    drawerItem(IconView.REFRESH, "Gizlenen hızlı erişimleri geri getir", () -> { Prefs.put("places_hidden", ""); rebuildDrawer(); }, null);
+            } else {
+                for (View rw : prow) rw.setOnLongClickListener(v -> { editEnter(v); return true; });
+            }
         }
         List<String> bm = Prefs.bookmarks();
         drawerHeader("Yer imleri");
@@ -799,7 +876,18 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             bkeys.add(p);
             bmenus.add(() -> bookmarkMenu(p));
         }
-        attachReorder(brow, bkeys, order -> Prefs.saveBookmarks(order), bmenus);
+        if (drawerEdit) {
+            editifyRows(brow, bkeys, order -> Prefs.saveBookmarks(order), key -> {
+                List<String> bl = Prefs.bookmarks();
+                bl.remove(key);
+                Prefs.saveBookmarks(bl);
+            }, bmenus);
+        } else {
+            for (int bi = 0; bi < brow.size(); bi++) {
+                final int bj = bi;
+                brow.get(bi).setOnLongClickListener(v -> { editEnter(v); return true; });
+            }
+        }
         drawerHeader("Çalma listeleri");
         drawerItem2(IconView.STAR, "Favoriler", Playlists.count(Playlists.FAV) + " parça", () -> openPlaylists(Playlists.FAV), null);
         drawerItem2(IconView.LIST, "Çalma listelerim", (Playlists.names().size() - 1) + " liste", () -> openPlaylists(null), null);
@@ -1883,6 +1971,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         if (playlistView != null) { playlistView.back(); return; }
         if (!uiBuilt) { super.onBackPressed(); return; }
         if (playerUi.isPopupShown()) { playerUi.hidePopup(); return; }
+        if (drawerOpen && drawerEdit) { drawerEdit = false; rebuildDrawer(); return; }
         if (drawerOpen) { closeDrawer(); return; }
         if (active().inSelection()) { active().clearSelection(); return; }
         if (searchShown) { toggleSearch(); return; }
