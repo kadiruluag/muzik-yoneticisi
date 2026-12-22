@@ -81,16 +81,20 @@ public final class PlayerUi implements Player.Listener {
 
     /** Favoriye alınınca kalp büyüyüp sıçrar, etrafında küçük kalpler uçar. */
     private void popHeart() {
-        if (favIcon == null) return;
         File cf = pl.current();
-        boolean fv = cf != null && Playlists.isFav(cf.getAbsolutePath());
-        favIcon.animate().cancel();
-        favIcon.setScaleX(fv ? 0.4f : 1f); favIcon.setScaleY(fv ? 0.4f : 1f);
-        favIcon.animate().scaleX(1f).scaleY(1f).setDuration(Anim.dur(fv ? 520 : 180)).setInterpolator(new android.view.animation.OvershootInterpolator(fv ? 4f : 1f)).start();
-        if (!fv || !(favIcon.getParent() instanceof FrameLayout)) return;
-        FrameLayout holder = (FrameLayout) favIcon.getParent();
-        holder.setClipChildren(false);
-        if (holder.getParent() instanceof android.view.ViewGroup) ((android.view.ViewGroup) holder.getParent()).setClipChildren(false);
+        popHeartOn(favIcon, cf != null && Playlists.isFav(cf.getAbsolutePath()));
+    }
+
+    /** Verilen kalp simgesi için aynı animasyon: sıçrama ve uçuşan küçük kalpler. */
+    private void popHeartOn(final IconView icon, boolean fv) {
+        if (icon == null) return;
+        icon.animate().cancel();
+        icon.setScaleX(fv ? 0.4f : 1f); icon.setScaleY(fv ? 0.4f : 1f);
+        icon.animate().scaleX(1f).scaleY(1f).setDuration(Anim.dur(fv ? 520 : 180)).setInterpolator(new android.view.animation.OvershootInterpolator(fv ? 4f : 1f)).start();
+        if (!fv || !(icon.getParent() instanceof FrameLayout)) return;
+        final FrameLayout holder = (FrameLayout) icon.getParent();
+        android.view.ViewParent vp = holder;
+        for (int up = 0; up < 3 && vp instanceof android.view.ViewGroup; up++) { ((android.view.ViewGroup) vp).setClipChildren(false); vp = vp.getParent(); }
         for (int i = 0; i < 7; i++) {
             final IconView h = new IconView(act, IconView.HEART_FILL, i % 2 == 0 ? 0xFFFF1133 : 0xFFFF6B8B);
             int sz = Theme.dp(8 + (i % 3) * 3);
@@ -772,7 +776,7 @@ public final class PlayerUi implements Player.Listener {
         final IconView heart = new IconView(act, IconView.HEART, Theme.TEXT2);
         final IconView shuf = new IconView(act, IconView.SHUFFLE, Theme.TEXT2);
         final IconView rep = new IconView(act, IconView.REPEAT, Theme.TEXT2);
-        acts.addView(actCell(heart, () -> { File cf = pl.current(); if (cf != null) { boolean nf = PlaylistView.toggleFavQuiet(act, cf); updateFav(); HeartFx.pop(heart, nf); } }), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
+        acts.addView(actCell(heart, () -> { File cf = pl.current(); if (cf != null) { boolean nf = PlaylistView.toggleFavQuiet(act, cf); updateFav(); popHeartOn(heart, nf); } }), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
         acts.addView(actCell(new IconView(act, IconView.INFO, Theme.TEXT2), () -> showFileInfo()), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
         acts.addView(actCell(new IconView(act, IconView.LIST, Theme.TEXT2), () -> { d.dismiss(); host.openLibrary(); }), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
         acts.addView(actCell(new IconView(act, IconView.YOUTUBE, Theme.TEXT2), this::searchYoutube), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));

@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Yan menünün tepesi canlandı: sağ üstteki resim düğmesiyle kendi fotoğrafını koyabilirsin (yavaşça yaklaşıp kayar), fotoğraf yoksa renkler akıp değişir. Saate göre selam verir, el sallar, yazılar soldan süzülerek gelir.\n"
+            "Tam ekran çalardaki favori kalbi, küçük çalardaki gibi sıçrıyor ve etrafında küçük kalpler uçuyor.\n"
+          + "Yan menünün tepesi canlandı: sağ üstteki resim düğmesiyle kendi fotoğrafını koyabilirsin (yavaşça yaklaşıp kayar), fotoğraf yoksa renkler akıp değişir. Saate göre selam verir, el sallar, yazılar soldan süzülerek gelir.\n"
           + "Şarkı dünyasına çalar kontrolleri eklendi: ilerleme çubuğu, önceki, oynat/duraklat, sonraki, karıştır ve tekrar. Adı boş görünen şablon satırı düzeltildi.\n"
           + "Geri tuşu artık çaları küçültmüyor: önce klasörlerde geri gider, çalar açık kalır. Kütüphane, radyo ve Şarkı dünyası açılınca da çalar küçülmez.\n"
           + "Albüm resmi yoksa kapak alanını yukarı kaydırınca internetten albüm resimleri bulunur (iTunes, Deezer); sen birini seçip Kaydet dersen dosyaya gömülür. Arama kutusundan aramayı değiştirebilirsin.\n"
