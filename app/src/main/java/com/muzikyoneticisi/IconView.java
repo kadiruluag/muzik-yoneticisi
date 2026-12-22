@@ -232,7 +232,6 @@ public class IconView extends View {
                 c.drawPath(path, p);
                 break;
             }
-            case HEART:
             case TAG_EDIT:
                 c.drawCircle(5.2f, 17f, 2.6f, p);
                 line(c, p, 7.8f, 17f, 7.8f, 4f);
@@ -248,6 +247,7 @@ public class IconView extends View {
                 c.drawPath(path, p);
                 break;
             }
+            case HEART:
             case HEART_FILL:
                 path.reset();
                 path.moveTo(12, 21);
