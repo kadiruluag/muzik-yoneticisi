@@ -274,10 +274,12 @@ public final class RadioView extends FrameLayout implements RadioPlayer.Listener
     /** Listedeki kanalları sırayla dener; açılmayanları listeden siler ve bir daha göstermez. */
     private void scan() {
         if (scanning) { scanning = false; return; }
-        if (cur.isEmpty()) return;
+        if (cur.isEmpty()) { Utils.toast(a, "Taranacak kanal yok"); return; }
+        if (country == 2) { Utils.toast(a, "Favoriler taranmaz; bir ülke ya da liste seç"); return; }
         if (!RadioDead.online(a)) { Utils.toast(a, "İnternet bağlantısı yok"); return; }
         scanning = true;
         scanBtn.setText("Taramayı durdur");
+        status.setText("Taranıyor 0/" + cur.size());
         final List<St> todo = new ArrayList<>(cur);
         final int total = todo.size();
         final java.util.concurrent.atomic.AtomicInteger next = new java.util.concurrent.atomic.AtomicInteger(0);

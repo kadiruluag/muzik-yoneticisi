@@ -283,7 +283,7 @@ public final class RadioPlayer {
     }
 
     /** icy:// düzeltir; .pls / .m3u / .asx liste dosyalarından ilk yayın adresini çıkarır. */
-    private static String resolve(String u) {
+    static String resolve(String u) {
         try {
             if (u.startsWith("icy://")) u = "http://" + u.substring(6);
             String lower = u.toLowerCase(java.util.Locale.ROOT);
