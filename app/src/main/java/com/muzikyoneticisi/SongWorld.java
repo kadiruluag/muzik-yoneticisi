@@ -120,7 +120,8 @@ public final class SongWorld extends FrameLayout {
         }
         hero.setOnClickListener(v -> ui.showPhoto());
         body.addView(hero, new LinearLayout.LayoutParams(-1, hh));
-        TextView hint = Theme.text(a, tn.isEmpty() ? "Dokun: albüm resmini tam ekran aç" : "Dokun: şablonu tam ekran aç", 11, cT3, false);
+        TextView hint = Theme.text(a, tn.isEmpty() ? "Dokun: albüm resmini tam ekran aç" : "", 11, cT3, false);
+        if (!tn.isEmpty()) hint.setVisibility(View.GONE);
         hint.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(-1, -2);
         hl.topMargin = Theme.dp(6);

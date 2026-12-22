@@ -863,7 +863,8 @@ public final class PlayerUi implements Player.Listener {
     /** Tek dokunuş: albüm fotoğrafı büyük; büyük ekranda dokununca görselleştirici değişir. */
     public void showPhoto() {
         final String tn = Templates.selected(act);
-        if (curCover == null && tn.isEmpty()) { Utils.toast(act, "Bu şarkıda albüm resmi yok"); return; }
+        if (!tn.isEmpty()) return;   // şablon açıkken siyah tam ekran gösterme
+        if (curCover == null) { Utils.toast(act, "Bu şarkıda albüm resmi yok"); return; }
         android.app.Dialog d = new android.app.Dialog(act, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
         FrameLayout root = new FrameLayout(act);
         root.setBackgroundColor(Color.BLACK);
