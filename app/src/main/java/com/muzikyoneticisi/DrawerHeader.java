@@ -97,7 +97,7 @@ final class DrawerHeader extends FrameLayout {
             clip.addRoundRect(new RectF(0, 0, w, h), new float[]{0, 0, 0, 0, r, r, r, r}, Path.Direction.CW);
             c.save();
             c.clipPath(clip);
-            float sh = 42f * (float) Math.sin(t * 0.35f);
+            float sh = 0f;   // renk akışı kapalı: sabit renk
             if (photo != null) {
                 // Ken Burns: fotoğraf yavaşça yaklaşıp kayar
                 float sc = Math.max(w / (float) photo.getWidth(), h / (float) photo.getHeight()) * (1.12f + 0.05f * (float) Math.sin(t * 0.2f));
@@ -111,15 +111,17 @@ final class DrawerHeader extends FrameLayout {
             // renk değiştiren akan degrade (fotoğraf varsa saydam bir ton katmanı)
             int a1 = hue(h1, sh, 1f), a2 = hue(h2, -sh * 0.8f, 1f), a3 = hue(h1, sh + 70f, 0.95f);
             float span = w * 1.6f;
-            float off = (t * w * 0.12f) % (span * 2f);
+            float off = 0f;
             LinearGradient lg = new LinearGradient(0, 0, span, span * 0.35f, new int[]{a1, a2, a3}, null, Shader.TileMode.MIRROR);
             m.reset();
             m.setTranslate(-off, 0);
             lg.setLocalMatrix(m);
-            p.setShader(lg);
-            p.setAlpha(photo != null ? 105 : 255);
-            c.drawRect(0, 0, w, h, p);
-            p.setShader(null);
+            if (photo == null) {
+                p.setShader(lg);
+                p.setAlpha(255);
+                c.drawRect(0, 0, w, h, p);
+                p.setShader(null);
+            }
             // aşağıdan yukarı koyu perde: yazılar okunsun
             if (photo != null) {
                 p.setShader(new LinearGradient(0, h * 0.25f, 0, h, 0x00000000, 0xB0000000, Shader.TileMode.CLAMP));
