@@ -198,13 +198,12 @@ public class PaneView extends LinearLayout {
     public void open(File d, boolean push) {
         if (d == null) return;
         if (dir != null) saveScroll();
-        final File oldDir = dir;
         if (push && dir != null && !dir.equals(d) && !searchMode) backStack.add(dir);
         if (backStack.size() > 60) backStack.remove(0);
         dir = d;
         searchMode = false;
         gen.incrementAndGet();
-        if (!keepsTree(oldDir, d)) { expanded.clear(); kidLoading.clear(); }
+        expanded.clear();
         selected.clear();
         filter = "";
         load();
@@ -283,34 +282,6 @@ public class PaneView extends LinearLayout {
         return out;
     }
 
-    private final Set<String> kidLoading = new java.util.HashSet<>();
-
-    /** Hiyerarşi: eski klasörün bir alt klasörüne ya da bir üstüne geçerken açık dallar korunur. */
-    private static boolean keepsTree(File from, File to) {
-        if (from == null || to == null) return false;
-        String a = from.getAbsolutePath(), b = to.getAbsolutePath();
-        return b.startsWith(a + "/") || a.startsWith(b + "/");
-    }
-
-    /** Dalı aç/kapat; içerik arka planda yüklenir (yüklenirken dönen simge görünür). */
-    private void toggleBranch(Entry e) {
-        final String key = e.f.getAbsolutePath();
-        if (expanded.remove(key)) { applyView(false); return; }
-        expanded.add(key);
-        if (!kidCache.containsKey(key) && kidLoading.add(key)) {
-            final File f = e.f;
-            new Thread(() -> {
-                final List<Entry> k = listEntries(f);
-                main.post(() -> {
-                    kidCache.put(key, k == null ? new ArrayList<Entry>() : k);
-                    kidLoading.remove(key);
-                    applyView(false);
-                });
-            }).start();
-        }
-        applyView(false);
-    }
-
     private boolean tree() { return Prefs.flag("xplore", false) && !searchMode; }
 
     private void addTree(Entry e, int depth) {
@@ -320,18 +291,9 @@ public class PaneView extends LinearLayout {
         String key = e.f.getAbsolutePath();
         List<Entry> k = kidCache.get(key);
         if (k == null) {
-            if (kidLoading.add(key)) {
-                final File f = e.f;
-                new Thread(() -> {
-                    final List<Entry> kk = listEntries(f);
-                    main.post(() -> {
-                        kidCache.put(key, kk == null ? new ArrayList<Entry>() : kk);
-                        kidLoading.remove(key);
-                        applyView(false);
-                    });
-                }).start();
-            }
-            return;
+            k = listEntries(e.f);
+            if (k == null) k = new ArrayList<>();
+            kidCache.put(key, k);
         }
         List<Entry> copy = new ArrayList<>(k);
         sortList(copy);
@@ -552,7 +514,9 @@ public class PaneView extends LinearLayout {
             return;
         }
         if (e.dir && tree()) {
-            toggleBranch(e);
+            String key = e.f.getAbsolutePath();
+            if (!expanded.remove(key)) expanded.add(key);
+            applyView(false);
             return;
         }
         if (e.dir) {
@@ -612,7 +576,6 @@ public class PaneView extends LinearLayout {
 
     private final class Row extends LinearLayout {
         final FrameLayout tile;
-        final TextView chev;
         final ImageView img;
         final IconView icon;
         final MarqueeText title;
@@ -642,10 +605,6 @@ public class PaneView extends LinearLayout {
             setOrientation(HORIZONTAL);
             setGravity(Gravity.CENTER_VERTICAL);
             setPadding(Theme.dp(12), Math.round(Theme.dp(7) * Theme.densityScale), Theme.dp(12), Math.round(Theme.dp(7) * Theme.densityScale));
-            chev = Theme.text(c, "", 15, Theme.TEXT2, true);
-            chev.setGravity(Gravity.CENTER);
-            addView(chev, new LayoutParams(Theme.dp(30), Theme.dp(44)));
-            chev.setVisibility(GONE);
             tile = new FrameLayout(c);
             img = new ImageView(c);
             img.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -779,18 +738,7 @@ public class PaneView extends LinearLayout {
                 r.tile.setClickable(false);
                 r.tile.setLongClickable(false);
             }
-            if (tr && e.dir) {
-                r.chev.setVisibility(VISIBLE);
-                boolean ld = kidLoading.contains(path);
-                r.chev.setText(ld ? "⟳" : expanded.contains(path) ? "▾" : "▸");
-                r.chev.setTextColor(expanded.contains(path) ? Theme.ACCENT : Theme.TEXT2);
-                r.chev.setOnClickListener(v -> toggleBranch(e));
-            } else {
-                r.chev.setOnClickListener(null);
-                r.chev.setClickable(false);
-                r.chev.setVisibility(tr ? INVISIBLE : GONE);
-            }
-            r.title.setText(e.name);
+            r.title.setText((tr && e.dir ? (expanded.contains(path) ? "▾  " : "▸  ") : "") + e.name);
             r.title.setTextColor(playing ? Theme.ACCENT2 : Theme.TEXT);
             r.title.setActive(playing || sel);
             r.sub2.setVisibility(GONE);

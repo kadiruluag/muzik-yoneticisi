@@ -6,8 +6,7 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Hiyerarşik gezinme geliştirildi: klasörlerin solunda ayrı ok düğmesi (▸/▾) dalı açıp kapatır, içerik arka planda yüklenirken dönen simge görünür, alt klasöre girip geri çıkınca açık dallar korunur.\n"
-          + "Paylaşırken dosyanın tam adı görünüyor ve alıcıya aynı adla gidiyor (önceden “f” görünüyordu).\n"
+            "Paylaşırken dosyanın tam adı görünüyor ve alıcıya aynı adla gidiyor (önceden “f” görünüyordu).\n"
           + "Albüm kapağı titreşimi tamamen kapatılabiliyor (Ayarlar > Görselleştirici ve Çalma seçenekleri). Kapalıyken kapak hareketsiz durur.\n"
           + "X-plore düzeninin görünümü de X-plore gibi: açık turkuaz panel zemini (koyu temada koyu petrol), etkin bölmede turuncu çerçeve, sarı klasör simgeleri, ağaç bağlantı çizgileri, mavi yol (breadcrumb) etiketleri, satır sonunda seçme onay işareti, turkuaz araç çubuğu.\n"
           + "Pop-up oynatıcının arka planı artık tamamen opak: fotoğraf arka planı açıkken arkadaki dosya adları görünmüyor.\n"
