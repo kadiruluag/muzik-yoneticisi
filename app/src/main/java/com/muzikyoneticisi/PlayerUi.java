@@ -39,6 +39,15 @@ public final class PlayerUi implements Player.Listener {
     private final Handler h = new Handler(Looper.getMainLooper());
 
     public final LinearLayout compact;
+    public Runnable onCompactVis;
+
+    /** Üst çubuğa gömülürken: karıştır, tekrarla ve kapat düğmeleri gizlenir; başlığa yer açılır. */
+    public void slim() {
+        if (cShufHolder != null) cShufHolder.setVisibility(View.GONE);
+        if (cRepHolder != null) cRepHolder.setVisibility(View.GONE);
+        View row = compact.getChildAt(0);
+        if (row instanceof LinearLayout) { LinearLayout r = (LinearLayout) row; View last = r.getChildAt(r.getChildCount() - 1); if (last != null) last.setVisibility(View.GONE); }
+    }
     public final FrameLayout popup;
 
     // şerit
@@ -1226,6 +1235,7 @@ public final class PlayerUi implements Player.Listener {
         updateFav();
         // pop-up açıkken şerit yerini korur (INVISIBLE) ki arkadaki liste aşağı/yukarı kaymasın
         compact.setVisibility(!has ? View.GONE : (!popupShown ? View.VISIBLE : (mode == 0 ? View.INVISIBLE : View.GONE)));
+        if (onCompactVis != null) onCompactVis.run();
         if (!has) {
             if (popupShown) { popupShown = false; popup.setVisibility(View.GONE); }
             loadedPath = "";

@@ -43,6 +43,11 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     private FrameLayout rootFrame;
     private LinearLayout column;
     private Pager pager;
+    private boolean xp;                 // X-plore düzeni: iki bölme alt alta, sağ araç çubuğu, üst çubukta mini oynatıcı
+    private int xpActive;
+    private final FrameLayout[] xpHolders = new FrameLayout[2];
+    private FrameLayout xpMini;
+    private LinearLayout topTc;
     private PaneView[] panes = new PaneView[2];
     private TextView[] tabs = new TextView[2];
     private TextView title, subtitle;
@@ -164,7 +169,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         BassFx.stop();
         if (uiBuilt) {
             for (int i = 0; i < 2; i++) if (panes[i].dir() != null) Prefs.put("pane" + i, panes[i].dir().getAbsolutePath());
-            Prefs.puti("page", pager.page());
+            Prefs.puti("page", xp ? xpActive : pager.page());
         }
     }
 
@@ -184,20 +189,55 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         column.setOrientation(LinearLayout.VERTICAL);
         rootFrame.addView(column, new FrameLayout.LayoutParams(-1, -1));
 
+        xp = Prefs.flag("xplore", false);
         buildTopBar();
         buildSearchBar();
-        buildTabs();
+        if (!xp) buildTabs();
 
         playerUi = new PlayerUi(this, this);
-        column.addView(playerUi.compact, new LinearLayout.LayoutParams(-1, -2));
-
-        pager = new Pager(this);
-        for (int i = 0; i < 2; i++) {
-            panes[i] = new PaneView(this, this);
-            pager.addView(panes[i], new FrameLayout.LayoutParams(-1, -1));
+        if (xp) {
+            playerUi.slim();
+            playerUi.compact.setBackgroundColor(0);
+            xpMini = new FrameLayout(this);
+            xpMini.addView(playerUi.compact, new FrameLayout.LayoutParams(-1, -2));
+            topBar.addView(xpMini, 1, new LinearLayout.LayoutParams(0, -2, 1f));
+            playerUi.onCompactVis = this::xpSync;
+        } else {
+            column.addView(playerUi.compact, new LinearLayout.LayoutParams(-1, -2));
         }
-        pager.setListener(p -> { updateTabs(); updateBars(); });
-        column.addView(pager, new LinearLayout.LayoutParams(-1, 0, 1f));
+
+        if (xp) {
+            LinearLayout body = new LinearLayout(this);
+            LinearLayout left = new LinearLayout(this);
+            left.setOrientation(LinearLayout.VERTICAL);
+            for (int i = 0; i < 2; i++) {
+                final int idx = i;
+                panes[i] = new PaneView(this, this);
+                xpHolders[i] = new FrameLayout(this) {
+                    @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) {
+                        if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN && xpActive != idx) { xpActive = idx; xpMark(); updateBars(); }
+                        return super.dispatchTouchEvent(e);
+                    }
+                };
+                xpHolders[i].addView(panes[i], new FrameLayout.LayoutParams(-1, -1));
+                LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, 0, 1f);
+                if (i == 1) hp.topMargin = Theme.dp(3);
+                left.addView(xpHolders[i], hp);
+            }
+            body.addView(left, new LinearLayout.LayoutParams(0, -1, 1f));
+            body.addView(buildXpTools(), new LinearLayout.LayoutParams(Theme.dp(60), -1));
+            column.addView(body, new LinearLayout.LayoutParams(-1, 0, 1f));
+            xpActive = Math.max(0, Math.min(1, Prefs.geti("page", 0)));
+            xpMark();
+        } else {
+            pager = new Pager(this);
+            for (int i = 0; i < 2; i++) {
+                panes[i] = new PaneView(this, this);
+                pager.addView(panes[i], new FrameLayout.LayoutParams(-1, -1));
+            }
+            pager.setListener(p -> { updateTabs(); updateBars(); });
+            column.addView(pager, new LinearLayout.LayoutParams(-1, 0, 1f));
+        }
 
         buildPasteBar();
         buildSelectionBar();
@@ -210,7 +250,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         File d1 = pick(Prefs.get("pane1", ""), dl.isDirectory() ? dl : Storage.primary());
         panes[0].open(d0, false);
         panes[1].open(d1, false);
-        pager.setPage(Prefs.geti("page", 0), false);
+        if (!xp) pager.setPage(Prefs.geti("page", 0), false);
         askNotifPermission();   // izinler yalnızca girişte istenir
         if (reopenSettings) { reopenSettings = false; openSettings(); settingsView.restoreScroll(settingsScroll); }
         updateTabs();
@@ -225,8 +265,74 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         return def;
     }
 
-    private PaneView active() { return panes[pager.page()]; }
-    private PaneView other() { return panes[1 - pager.page()]; }
+    private int curPage() { return xp ? xpActive : pager.page(); }
+    private PaneView active() { return panes[curPage()]; }
+    private PaneView other() { return panes[1 - curPage()]; }
+
+    private void setPage(int i) {
+        if (xp) { xpActive = i; xpMark(); updateBars(); } else pager.setPage(i, true);
+    }
+
+    private void xpMark() {
+        for (int i = 0; i < 2; i++) {
+            if (xpHolders[i] == null) continue;
+            if (i == xpActive) {
+                android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+                g.setColor(Color.TRANSPARENT);
+                g.setStroke(Math.max(2, Theme.dp(2)), Theme.ACCENT);
+                xpHolders[i].setForeground(g);
+            } else xpHolders[i].setForeground(null);
+        }
+    }
+
+    /** Üst çubuk: mini oynatıcı görünürse başlık gizlenir; seçim modunda ya da çalan yokken başlık görünür. */
+    private void xpSync() {
+        if (!xp || xpMini == null || topTc == null || panes[curPage()] == null) return;
+        boolean mini = playerUi.compact.getVisibility() == View.VISIBLE && !active().inSelection();
+        int mv = mini ? View.VISIBLE : View.GONE, tv = mini ? View.GONE : View.VISIBLE;
+        if (xpMini.getVisibility() != mv) xpMini.setVisibility(mv);
+        if (topTc.getVisibility() != tv) topTc.setVisibility(tv);
+    }
+
+    private View xpTool(int icon, String label, int color, Runnable r) {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setGravity(Gravity.CENTER_HORIZONTAL);
+        c.setPadding(0, Theme.dp(7), 0, Theme.dp(5));
+        c.setBackground(Theme.ripple(Theme.rounded(Color.TRANSPARENT, 10), 10));
+        c.addView(new IconView(this, icon, color), new LinearLayout.LayoutParams(Theme.dp(24), Theme.dp(24)));
+        TextView t = Theme.text(this, label, 10, Theme.TEXT2, false);
+        t.setSingleLine(true);
+        t.setGravity(Gravity.CENTER);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
+        tl.topMargin = Theme.dp(2);
+        c.addView(t, tl);
+        c.setOnClickListener(v -> r.run());
+        return c;
+    }
+
+    private View buildXpTools() {
+        ScrollView sv = new ScrollView(this);
+        sv.setVerticalScrollBarEnabled(false);
+        sv.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        sv.setBackgroundColor(Theme.SURFACE);
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(Theme.dp(2), Theme.dp(4), Theme.dp(2), Theme.dp(8));
+        col.addView(xpTool(IconView.REFRESH, "Yenile", 0xFF60A5FA, () -> { Thumbs.get().clear(); for (PaneView x : panes) x.reload(); }));
+        col.addView(xpTool(IconView.UP, "Üst klasör", 0xFF4ADE80, () -> { if (!active().goUp()) Utils.toast(this, "Üstte klasör yok"); }));
+        col.addView(xpTool(IconView.SWAP, "Panel değiş", 0xFFA78BFA, () -> setPage(1 - curPage())));
+        col.addView(xpTool(IconView.FOLDER_PLUS, "Yeni", 0xFF62D2CF, this::newFolder));
+        col.addView(xpTool(IconView.SEARCH, "Ara", Theme.TEXT, this::toggleSearch));
+        col.addView(xpTool(IconView.SORT, "Sırala", Theme.TEXT, this::sortMenu));
+        col.addView(xpTool(IconView.NOTE, "Kütüphane", 0xFF22D3EE, () -> openLibrary()));
+        col.addView(xpTool(IconView.HEART, "Listeler", 0xFFFF2D95, () -> openPlaylists(null)));
+        col.addView(xpTool(IconView.CLOCK, "Çalma ayar", 0xFFFBBF24, () -> PlayOptions.show(this)));
+        col.addView(xpTool(IconView.GEAR, "Ayarlar", 0xFF94A3B8, this::openSettings));
+        sv.addView(col, new ViewGroup.LayoutParams(-1, -2));
+        return sv;
+    }
 
     private View iconButton(int icon, Runnable r) {
         FrameLayout f = new FrameLayout(this);
@@ -249,6 +355,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         });
         topBar.addView(nav, new LinearLayout.LayoutParams(Theme.dp(48), Theme.dp(48)));
         LinearLayout tc = new LinearLayout(this);
+        topTc = tc;
         tc.setOrientation(LinearLayout.VERTICAL);
         title = Theme.text(this, "Müzik Yöneticisi", 18, Theme.TEXT, true);
         title.setSingleLine(true);
@@ -266,8 +373,10 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         tp.leftMargin = Theme.dp(4);
         LongPress.on(tc, 450, () -> { active().open(Storage.primary()); Utils.toast(this, "Kök klasör (0)"); });
         topBar.addView(tc, tp);
-        topBar.addView(iconButton(IconView.SEARCH, this::toggleSearch), new LinearLayout.LayoutParams(Theme.dp(48), Theme.dp(48)));
-        topBar.addView(iconButton(IconView.SORT, this::sortMenu), new LinearLayout.LayoutParams(Theme.dp(48), Theme.dp(48)));
+        if (!xp) {
+            topBar.addView(iconButton(IconView.SEARCH, this::toggleSearch), new LinearLayout.LayoutParams(Theme.dp(48), Theme.dp(48)));
+            topBar.addView(iconButton(IconView.SORT, this::sortMenu), new LinearLayout.LayoutParams(Theme.dp(48), Theme.dp(48)));
+        }
         topBar.addView(iconButton(IconView.MORE, this::moreMenu), new LinearLayout.LayoutParams(Theme.dp(48), Theme.dp(48)));
         column.addView(topBar, new LinearLayout.LayoutParams(-1, -2));
     }
@@ -1060,7 +1169,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             int i = l.indexOf(p);
             if (i > 0) { l.remove(i); l.add(i - 1, p); Prefs.saveBookmarks(l); rebuildDrawer(); }
         });
-        s.item(IconView.FOLDER, "Diğer panelde aç", () -> { closeDrawer(); other().open(new File(p)); pager.setPage(1 - pager.page(), true); });
+        s.item(IconView.FOLDER, "Diğer panelde aç", () -> { closeDrawer(); other().open(new File(p)); setPage(1 - curPage()); });
         s.item(IconView.TRASH, "Yer imini sil", () -> {
             List<String> l = Prefs.bookmarks();
             l.remove(p);
@@ -1202,6 +1311,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             navIcon.set(IconView.MENU);
             selBar.setVisibility(View.GONE);
         }
+        xpSync();
         if (!clip.isEmpty()) {
             pasteBar.setVisibility(View.VISIBLE);
             pasteText.setText(clip.size() + " öğe " + (clipCut ? "taşınacak" : "kopyalanacak"));

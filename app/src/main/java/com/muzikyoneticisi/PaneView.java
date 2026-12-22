@@ -47,6 +47,7 @@ public class PaneView extends LinearLayout {
         public long size, mtime;
         public String name;
         public int kind;
+        public int depth;
     }
 
     public static final int SORT_NAME = 0, SORT_DATE = 1, SORT_SIZE = 2, SORT_TYPE = 3;
@@ -65,6 +66,8 @@ public class PaneView extends LinearLayout {
     private final List<Entry> all = new ArrayList<>();
     private final List<Entry> shown = new ArrayList<>();
     private final Set<String> selected = new LinkedHashSet<>();
+    private final Set<String> expanded = new java.util.HashSet<>();
+    private final Map<String, List<Entry>> kidCache = new HashMap<>();
     private final Map<String, int[]> scrollMem = new HashMap<>();
     private String filter = "";
     private boolean searchMode;
@@ -200,6 +203,7 @@ public class PaneView extends LinearLayout {
         dir = d;
         searchMode = false;
         gen.incrementAndGet();
+        expanded.clear();
         selected.clear();
         filter = "";
         load();
@@ -243,23 +247,15 @@ public class PaneView extends LinearLayout {
     }
 
     private void load() {
+        kidCache.clear();
         final int my = gen.incrementAndGet();
         final File d = dir;
         loading = true;
         updateEmpty();
         new Thread(() -> {
-            File[] l = d.listFiles();
-            List<Entry> out = new ArrayList<>();
-            boolean bad = l == null;
-            if (l != null) {
-                boolean hidden = Prefs.flag("hidden", false);
-                boolean musicOnly = Prefs.flag("music_only", true) && !FileOps.inTrash(d);
-                for (File f : l) {
-                    if (!hidden && f.getName().startsWith(".")) continue;
-                    if (musicOnly && !f.isDirectory() && Utils.kindOf(f) != Utils.K_AUDIO) continue;
-                    out.add(makeEntry(f));
-                }
-            }
+            List<Entry> got = listEntries(d);
+            final boolean bad = got == null;
+            final List<Entry> out = got == null ? new ArrayList<Entry>() : got;
             main.post(() -> {
                 if (my != gen.get()) return;
                 all.clear();
@@ -269,6 +265,39 @@ public class PaneView extends LinearLayout {
                 applyView(true);
             });
         }, "klasor-oku").start();
+    }
+
+    /** Klasör içeriği (gizli/müzik süzgeçleriyle). Okunamazsa null. */
+    private static List<Entry> listEntries(File d) {
+        File[] l = d.listFiles();
+        if (l == null) return null;
+        List<Entry> out = new ArrayList<>();
+        boolean hidden = Prefs.flag("hidden", false);
+        boolean musicOnly = Prefs.flag("music_only", true) && !FileOps.inTrash(d);
+        for (File f : l) {
+            if (!hidden && f.getName().startsWith(".")) continue;
+            if (musicOnly && !f.isDirectory() && Utils.kindOf(f) != Utils.K_AUDIO) continue;
+            out.add(makeEntry(f));
+        }
+        return out;
+    }
+
+    private boolean tree() { return Prefs.flag("xplore", false) && !searchMode; }
+
+    private void addTree(Entry e, int depth) {
+        e.depth = depth;
+        shown.add(e);
+        if (!e.dir || depth >= 8 || !expanded.contains(e.f.getAbsolutePath())) return;
+        String key = e.f.getAbsolutePath();
+        List<Entry> k = kidCache.get(key);
+        if (k == null) {
+            k = listEntries(e.f);
+            if (k == null) k = new ArrayList<>();
+            kidCache.put(key, k);
+        }
+        List<Entry> copy = new ArrayList<>(k);
+        sortList(copy);
+        for (Entry c : copy) addTree(c, depth + 1);
     }
 
     private static Entry makeEntry(File f) {
@@ -367,11 +396,22 @@ public class PaneView extends LinearLayout {
 
     private void applyView(boolean restoreScroll) {
         shown.clear();
-        for (Entry e : all) {
-            if (!filter.isEmpty() && !e.name.toLowerCase(Locale.ROOT).contains(filter)) continue;
-            shown.add(e);
+        if (tree()) {
+            List<Entry> top = new ArrayList<>();
+            for (Entry e : all) {
+                if (!filter.isEmpty() && !e.name.toLowerCase(Locale.ROOT).contains(filter)) continue;
+                top.add(e);
+            }
+            sortList(top);
+            for (Entry e : top) addTree(e, 0);
+        } else {
+            for (Entry e : all) {
+                if (!filter.isEmpty() && !e.name.toLowerCase(Locale.ROOT).contains(filter)) continue;
+                e.depth = 0;
+                shown.add(e);
+            }
+            sortShown();
         }
-        sortShown();
         // seçimden kaybolanları ele
         Set<String> valid = new LinkedHashSet<>();
         for (Entry e : shown) valid.add(e.f.getAbsolutePath());
@@ -389,10 +429,12 @@ public class PaneView extends LinearLayout {
         host.onSelectionChanged(this);
     }
 
-    private void sortShown() {
+    private void sortShown() { sortList(shown); }
+
+    private void sortList(List<Entry> target) {
         final int mode = Prefs.geti("sort", SORT_NAME);
         final boolean asc = Prefs.flag("asc", true);
-        Collections.sort(shown, new Comparator<Entry>() {
+        Collections.sort(target, new Comparator<Entry>() {
             @Override public int compare(Entry a, Entry b) {
                 if (a.dir != b.dir) return a.dir ? -1 : 1;
                 int c;
@@ -467,6 +509,12 @@ public class PaneView extends LinearLayout {
         Entry e = shown.get(pos);
         if (!selected.isEmpty()) {
             toggle(e);
+            return;
+        }
+        if (e.dir && tree()) {
+            String key = e.f.getAbsolutePath();
+            if (!expanded.remove(key)) expanded.add(key);
+            applyView(false);
             return;
         }
         if (e.dir) {
@@ -645,7 +693,20 @@ public class PaneView extends LinearLayout {
             r.setBackground(flash ? Theme.ripple(Theme.rounded((Theme.ACCENT & 0x00FFFFFF) | 0x66000000, 0), 0) : sel ? Theme.ripple(Theme.rounded(0x338B6CFF, 0), 0)
                     : (playing ? Theme.ripple(Theme.rounded(0x1A22D3EE, 0), 0) : Theme.ripple(Theme.rounded(Color.TRANSPARENT, 0), 0)));
             r.setPressed(false);
-            r.title.setText(e.name);
+            final boolean tr = tree();
+            r.setPadding(Theme.dp(12) + (tr ? e.depth * Theme.dp(18) : 0), r.getPaddingTop(), r.getPaddingRight(), r.getPaddingBottom());
+            r.setPressed(false);
+            if (tr && e.dir) {
+                final int fp = pos;
+                r.tile.setOnClickListener(v -> { if (selected.isEmpty()) open(e.f); else onClickItem(fp); });
+                r.tile.setOnLongClickListener(v -> { onLongItem(fp); return true; });
+            } else {
+                r.tile.setOnClickListener(null);
+                r.tile.setOnLongClickListener(null);
+                r.tile.setClickable(false);
+                r.tile.setLongClickable(false);
+            }
+            r.title.setText((tr && e.dir ? (expanded.contains(path) ? "▾  " : "▸  ") : "") + e.name);
             r.title.setTextColor(playing ? Theme.ACCENT2 : Theme.TEXT);
             r.title.setActive(playing || sel);
             r.sub2.setVisibility(GONE);
