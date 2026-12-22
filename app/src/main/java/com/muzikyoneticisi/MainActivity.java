@@ -809,9 +809,30 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         drawerItem(IconView.TRASH, "Çöp kutusu", () -> active().open(FileOps.trashDir()), null);
         {
             View trow = drawerPanel.getChildAt(drawerPanel.getChildCount() - 1);
-            if (trow instanceof LinearLayout) ((LinearLayout) trow).addView(new TrashTicker(this, FileOps.trashDir()), new LinearLayout.LayoutParams(Theme.dp(110), -1));
+            if (trow instanceof LinearLayout) {
+                LinearLayout tr = (LinearLayout) trow;
+                tr.addView(new TrashTicker(this, FileOps.trashDir()), new LinearLayout.LayoutParams(Theme.dp(110), -1));
+                // satırın sonunda kırmızı, hafifçe aşağı yukarı sallanan boşaltma düğmesi; basılı tutunca boşaltır
+                final FrameLayout bin = new FrameLayout(this);
+                bin.setBackground(Theme.rippleCircle(0));
+                bin.addView(new IconView(this, IconView.BIN_CLEAR, 0xFFFF1A1A), new FrameLayout.LayoutParams(Theme.dp(22), Theme.dp(22), Gravity.CENTER));
+                bin.setContentDescription("Çöp kutusunu boşalt (basılı tut)");
+                bin.setOnClickListener(v -> Utils.toast(this, "Boşaltmak için basılı tut"));
+                bin.setOnLongClickListener(v -> {
+                    v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                    emptyTrash();
+                    return true;
+                });
+                final android.animation.ObjectAnimator wob = android.animation.ObjectAnimator.ofFloat(bin, View.TRANSLATION_Y, 0f, -Theme.dp(3), Theme.dp(3), 0f);
+                wob.setDuration(900);
+                wob.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+                bin.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                    @Override public void onViewAttachedToWindow(View x) { if (!wob.isStarted()) wob.start(); }
+                    @Override public void onViewDetachedFromWindow(View x) { wob.cancel(); }
+                });
+                tr.addView(bin, new LinearLayout.LayoutParams(Theme.dp(40), Theme.dp(40)));
+            }
         }
-        drawerItem(IconView.BIN_CLEAR, "Çöp kutusunu boşalt", this::emptyTrash, null);
         drawerItem(IconView.COPY, "Kopya müzikleri bul", () -> findDuplicates(), null);
         if (new File(getFilesDir(), "crash.log").exists()) drawerItem(IconView.INFO, "Çökme kaydı", this::showCrashLog, null);
         drawerItem(IconView.CLOCK, "Çalma seçenekleri", () -> PlayOptions.show(this), null);
@@ -1363,6 +1384,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             Player.get(this).play(q, 0);
         });
         s.item(IconView.INFO, "Klasör özellikleri", () -> { if (p.dir() != null) showProperties(Collections.singletonList(p.dir())); });
+        s.item(IconView.GEAR, "Ayarlar", this::openSettings);
         s.show();
     }
 

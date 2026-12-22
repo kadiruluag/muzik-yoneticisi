@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Oynatıcı: geri tuşu pop-up oynatıcıyı arka plana alır, ekolayzır kaydırılınca tuşlar üst üste binmez, vurgu rengi kıpkırmızı, tuşların altında açıklama yazıları, başta Listeler düğmesi (Ayarlar’dan kapatılabilir), ⋮ düğmesi Çalma seçenekleri ve ayarlara götürür, “Akıt Gelsin” düğmesi kaldırıldı.\n"
+            "Dosya yöneticisi ⋮ menüsünde Ayarlar var. Menüde “Çöp kutusunu boşalt” satırı kalktı; Çöp kutusu satırının sonundaki kırmızı sallanan simgeye basılı tutunca çöp boşalır.\n"
+          + "Oynatıcı: geri tuşu pop-up oynatıcıyı arka plana alır, ekolayzır kaydırılınca tuşlar üst üste binmez, vurgu rengi kıpkırmızı, tuşların altında açıklama yazıları, başta Listeler düğmesi (Ayarlar’dan kapatılabilir), ⋮ düğmesi Çalma seçenekleri ve ayarlara götürür, “Akıt Gelsin” düğmesi kaldırıldı.\n"
           + "Paylaşırken dosyanın tam adı görünüyor ve alıcıya aynı adla gidiyor (önceden “f” görünüyordu).\n"
           + "Albüm kapağı titreşimi tamamen kapatılabiliyor (Ayarlar > Görselleştirici ve Çalma seçenekleri). Kapalıyken kapak hareketsiz durur.\n"
           + "X-plore düzeninin görünümü de X-plore gibi: açık turkuaz panel zemini (koyu temada koyu petrol), etkin bölmede turuncu çerçeve, sarı klasör simgeleri, ağaç bağlantı çizgileri, mavi yol (breadcrumb) etiketleri, satır sonunda seçme onay işareti, turkuaz araç çubuğu.\n"
