@@ -178,6 +178,7 @@ public class Sheet extends Dialog {
             case IconView.SHARE: return 0xFF38BDF8;
             case IconView.STAR: case IconView.HEART: return 0xFFFBBF24;
             case IconView.TAG: return 0xFFF472B6;
+            case IconView.TAG_EDIT: return 0xFFF472B6;
             case IconView.SEARCH: return 0xFF2DD4BF;
             case IconView.GEAR: return 0xFF94A3B8;
             case IconView.SCISSORS: return 0xFFF472B6;

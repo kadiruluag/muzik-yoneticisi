@@ -360,7 +360,7 @@ public final class PlayerUi implements Player.Listener {
         repeatBadge.setVisibility(View.GONE);
         repeatChip.addView(repeatBadge, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
         FrameLayout eqChip = iconChip(IconView.EQ, "Ekolayzır", () -> toggleEq());
-        FrameLayout tags = iconChip(IconView.TAG, "Etiketi düzenle", () -> { File f = pl.current(); if (f != null) { hidePopup(); host.editTags(f); } });
+        FrameLayout tags = iconChip(IconView.TAG_EDIT, "Etiketi düzenle", () -> { File f = pl.current(); if (f != null) { hidePopup(); host.editTags(f); } });
         FrameLayout where = iconChip(IconView.FOLDER, "Klasörü aç", () -> { File f = pl.current(); if (f != null) { hidePopup(); host.locate(f); } });
         pQueue = Theme.text(a, "", 12, Theme.TEXT3, false);
         pQueue.setGravity(Gravity.END);
