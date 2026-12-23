@@ -125,6 +125,15 @@ public final class Thumbs {
 
     private static Meta readAudio(File f) {
         Meta m = new Meta();
+        if (Aiff.is(f)) {
+            try {
+                Aiff.Info in = Aiff.read(f);
+                m.title = nz(in.tag.title); m.artist = nz(in.tag.artist); m.album = nz(in.tag.album);
+                m.duration = in.durationMs; m.bitrate = in.bitrateKbps;
+                if (in.tag.cover != null) { m.hasCover = true; m.cover = decode(in.tag.cover, 160); }
+            } catch (Throwable ignored) { }
+            return m;
+        }
         MediaMetadataRetriever r = new MediaMetadataRetriever();
         try {
             r.setDataSource(f.getAbsolutePath());

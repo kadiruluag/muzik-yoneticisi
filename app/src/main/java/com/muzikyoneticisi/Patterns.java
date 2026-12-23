@@ -21,6 +21,7 @@ public final class Patterns {
 
     /** MP3 için ID3, diğerleri için sistem okuyucusundan etiket. */
     public static Id3.Tag tagOf(File f) {
+        if (Aiff.is(f)) { try { return Aiff.read(f).tag; } catch (Exception ignored) { } }
         if (Utils.isTaggable(f)) {
             try { return Id3.readAny(f); } catch (Exception ignored) { }
         }

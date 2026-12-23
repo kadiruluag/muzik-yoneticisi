@@ -94,12 +94,14 @@ public final class Id3 {
 
     /** MP3 veya FLAC'i uzantıya göre okur. */
     public static Tag readAny(File f) throws IOException {
+        if (Aiff.is(f)) return Aiff.read(f).tag;
         return Utils.isFlac(f) ? Flac.read(f) : read(f);
     }
 
     /** MP3 veya FLAC'e uzantıya göre yazar. */
     public static void writeAny(File f, Tag t, boolean keepDate) throws IOException {
-        if (Utils.isFlac(f)) Flac.write(f, t, keepDate); else write(f, t, keepDate);
+        if (Aiff.is(f)) Aiff.write(f, t, keepDate);
+        else if (Utils.isFlac(f)) Flac.write(f, t, keepDate); else write(f, t, keepDate);
     }
 
     public static Tag read(File f) throws IOException {
@@ -159,6 +161,18 @@ public final class Id3 {
             if ((d[i] & 0xFF) == 0xFF && i + 1 < d.length && d[i + 1] == 0) i++;
         }
         return o.toByteArray();
+    }
+
+    /** Bir ID3v2 bloğundan (10 baytlık başlık dahil) etiket okur; AIFF gibi kaplayıcı biçimler için. */
+    static Tag fromId3Bytes(byte[] b) {
+        if (b == null || b.length < 10 || b[0] != 'I' || b[1] != 'D' || b[2] != '3') return null;
+        int major = b[3] & 0xFF, flags = b[5] & 0xFF, size = syncsafe(b, 6);
+        if (size < 0 || 10 + size > b.length) size = b.length - 10;
+        byte[] data = java.util.Arrays.copyOfRange(b, 10, 10 + size);
+        Tag t = new Tag();
+        try { parse(t, major, flags, data); } catch (RuntimeException ignored) { }
+        t.version = major;
+        return t;
     }
 
     private static void parse(Tag t, int major, int flags, byte[] data) {
@@ -559,6 +573,16 @@ public final class Id3 {
             frame(o, f.id, f.data);
         }
         return o.toByteArray();
+    }
+
+    /** Başlığıyla birlikte tam ID3v2.3 bloğu (AIFF "ID3 " parçası için). */
+    static byte[] buildBlock(Tag t) {
+        byte[] fr = buildFrames(t);
+        byte[] h = header(fr.length);
+        byte[] o = new byte[h.length + fr.length];
+        System.arraycopy(h, 0, o, 0, h.length);
+        System.arraycopy(fr, 0, o, h.length, fr.length);
+        return o;
     }
 
     private static byte[] header(int bodySize) {
