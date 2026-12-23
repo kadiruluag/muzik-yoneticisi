@@ -31,6 +31,7 @@ public final class PlayerUi implements Player.Listener {
         void openLibrary();
         default void openLibrary(int tab) { openLibrary(); }
         default void openLibrarySearch() { openLibrary(0); }
+        default void filesChanged() { }
     }
 
     private final Activity act;

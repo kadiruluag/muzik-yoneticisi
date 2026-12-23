@@ -24,6 +24,21 @@ public final class PlayOptions {
             if (AudioCut.supports(cur)) s.item(IconView.SCISSORS, "Kırparak paylaş (MP3 / WAV / M4A)", () ->
                     act.startActivity(new android.content.Intent(act, CutActivity.class).putExtra("path", cur.getAbsolutePath())));
         }
+        if (cur != null && cur.isFile()) s.item(IconView.TRASH, "Şarkıyı sil (çöp kutusuna at)", () ->
+                Sheet.confirm(act, "Bu şarkı silinsin mi?", cur.getName() + "\n\nÇöp kutusuna atılır; oradan geri alabilirsin.", "Sil", true, () -> {
+                    // önce başka şarkıya geç / dur, sonra dosyayı taşı
+                    if (pl.queueSize() > 1) pl.next(false); else pl.stop();
+                    final java.io.File bin = FileOps.trashDir();
+                    FileOps.run(act, "Çöp kutusuna atılıyor", prog -> {
+                        prog.total(1);
+                        FileOps.move(cur, bin, prog);
+                        Thumbs.get().invalidate(cur);
+                        prog.add(1);
+                    }, () -> {
+                        Utils.toast(act, "Şarkı çöp kutusuna atıldı");
+                        if (act instanceof PlayerUi.Host) ((PlayerUi.Host) act).filesChanged();
+                    });
+                }));
         long left = pl.sleepLeftMs();
         String sleepInfo = pl.sleepAtEnd() ? "Bu şarkı bitince durur" : left > 0 ? (left / 60000 + 1) + " dk sonra durur" : "Kapalı";
         final Runnable back = () -> act.getWindow().getDecorView().post(() -> show(act));

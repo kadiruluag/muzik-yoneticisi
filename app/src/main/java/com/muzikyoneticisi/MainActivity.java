@@ -1530,6 +1530,8 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
 
     // ------------------------------------------------------------ dosya işlemleri
 
+    @Override public void filesChanged() { reloadAll(); rebuildDrawer(); }
+
     private void reloadAll() {
         for (PaneView p : panes) p.reload();
     }

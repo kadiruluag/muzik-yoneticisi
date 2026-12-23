@@ -167,6 +167,7 @@ public final class Player {
     public int index() { return index; }
     public boolean isPlaying() { try { return mp != null && mp.isPlaying(); } catch (Exception e) { return false; } }
     public boolean isPrepared() { return prepared; }
+    public int queueSize() { return queue.size(); }
     public int repeat() { return repeat; }
     public boolean shuffle() { return shuffle; }
     public String error() { return error; }
