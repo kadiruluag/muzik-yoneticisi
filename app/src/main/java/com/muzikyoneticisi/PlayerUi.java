@@ -249,6 +249,9 @@ public final class PlayerUi implements Player.Listener {
         int at = row.indexOfChild(col) + 1;
         row.addView(cShufHolder, at, new LinearLayout.LayoutParams(Theme.dp(34), Theme.dp(40)));
         row.addView(cRepHolder, at + 1, new LinearLayout.LayoutParams(Theme.dp(34), Theme.dp(40)));
+        // mini oynatıcıda yer açmak için gizli; karıştır/tekrarla tam ekran oynatıcıdan ve ⋮ menüsünden
+        cShufHolder.setVisibility(View.GONE);
+        cRepHolder.setVisibility(View.GONE);
         Swipe sc = (Swipe) compact;
         sc.excl = new View[]{srow};
         sc.exclV = new View[]{col};   // başlığı aşağı sürükleme dosyayı taşır; yatay kaydırma yine çalışır

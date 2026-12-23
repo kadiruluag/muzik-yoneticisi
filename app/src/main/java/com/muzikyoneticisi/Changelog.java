@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Mini oynatıcıda şarkı adını aşağı sürükleyip listeye bırakınca dosya açık klasöre taşınır (aşağı çekilme animasyonuyla). Şarkı adına uzun basınca dosya klasörde gösterilir. Albüm resmine dokununca ya da aşağı kaydırınca açılır oynatıcı açılır; sağa-sola kaydırma yine açılır oynatıcıyı açar.\n"
+            "Mini oynatıcıdan karıştır ve tekrarla simgeleri kaldırıldı; şarkı adı artık daha uzun görünüyor.\n"
+          + "Mini oynatıcıda şarkı adını aşağı sürükleyip listeye bırakınca dosya açık klasöre taşınır (aşağı çekilme animasyonuyla). Şarkı adına uzun basınca dosya klasörde gösterilir. Albüm resmine dokununca ya da aşağı kaydırınca açılır oynatıcı açılır; sağa-sola kaydırma yine açılır oynatıcıyı açar.\n"
           + "Seçim çubuğunda “İptal et” sola, “Seçenekler” sağa alındı.\n"
           + "Geri tuşu iki klasör arasında gidip geliyordu; artık her basışta bir üst klasöre çıkıyor, en üstte uygulamadan çıkıyor (aramadayken aramadan çıkar).\n"
           + "A/B panel şeridi sadeleşti: ince taban çizgisi üzerinde akan renkli gösterge; panel geçişi hafif eğilip küçülen yumuşak derinlik efektine döndü.\n"
