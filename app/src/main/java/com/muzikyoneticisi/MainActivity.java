@@ -409,6 +409,19 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
                 if (!active().isSearch()) active().setFilter(e.toString());
             }
         });
+        final long[] lastTap = {0};
+        searchInput.setOnTouchListener((v, ev) -> {
+            if (ev.getActionMasked() == android.view.MotionEvent.ACTION_UP) {
+                long now = android.os.SystemClock.uptimeMillis();
+                if (now - lastTap[0] < 350 && searchInput.getText().length() > 0) {
+                    lastTap[0] = 0;
+                    searchInput.setText("");   // iki kez hızlı dokununca yazıyı temizle
+                    return true;
+                }
+                lastTap[0] = now;
+            }
+            return false;
+        });
         searchInput.setOnEditorActionListener((v, id, ev) -> { deepSearch(); return true; });
         box.addView(searchInput, new LinearLayout.LayoutParams(0, Theme.dp(46), 1f));
         TextView deep = Theme.text(this, "Alt klasörler", 12, Color.WHITE, true);
