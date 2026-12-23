@@ -23,14 +23,44 @@ public final class DropMenu {
         col.setPadding(0, Theme.dp(6), 0, Theme.dp(6));
     }
 
-    public DropMenu item(String label, Runnable r) {
-        TextView t = Theme.text(ctx, label, 16, Theme.TEXT, false);
+    public DropMenu header(String s) {
+        TextView t = Theme.text(ctx, s, 14, Theme.TEXT3, false);
         t.setSingleLine(true);
-        t.setGravity(Gravity.CENTER_VERTICAL);
-        t.setPadding(Theme.dp(22), 0, Theme.dp(22), 0);
-        t.setBackground(Theme.rippleRound(Color.TRANSPARENT, 0));
-        t.setOnClickListener(v -> { dismiss(); if (r != null) v.post(r); });
-        col.addView(t, new LinearLayout.LayoutParams(-1, Theme.dp(50)));
+        t.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+        t.setPadding(Theme.dp(22), Theme.dp(10), Theme.dp(22), Theme.dp(6));
+        col.addView(t, new LinearLayout.LayoutParams(-1, -2));
+        return this;
+    }
+
+    public DropMenu divider() {
+        View v = new View(ctx);
+        v.setBackgroundColor(Theme.SURFACE3);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Theme.dp(1));
+        lp.setMargins(Theme.dp(22), Theme.dp(6), Theme.dp(22), Theme.dp(6));
+        col.addView(v, lp);
+        return this;
+    }
+
+    public DropMenu item(int icon, String label, Runnable r) { return row(icon, label, Theme.TEXT, r); }
+
+    public DropMenu danger(int icon, String label, Runnable r) { return row(icon, label, 0xFFD32F2F, r); }
+
+    private DropMenu row(int icon, String label, int color, Runnable r) {
+        LinearLayout row = new LinearLayout(ctx);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(Theme.dp(22), 0, Theme.dp(22), 0);
+        row.setBackground(Theme.rippleRound(Color.TRANSPARENT, 0));
+        android.widget.ImageView iv = new android.widget.ImageView(ctx);
+        iv.setImageDrawable(new IconDrawable(icon, color));
+        row.addView(iv, new LinearLayout.LayoutParams(Theme.dp(24), Theme.dp(24)));
+        TextView t = Theme.text(ctx, label, 16, color, false);
+        t.setSingleLine(true);
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1f);
+        tp.leftMargin = Theme.dp(16);
+        row.addView(t, tp);
+        row.setOnClickListener(v -> { dismiss(); if (r != null) v.post(r); });
+        col.addView(row, new LinearLayout.LayoutParams(-1, Theme.dp(52)));
         return this;
     }
 

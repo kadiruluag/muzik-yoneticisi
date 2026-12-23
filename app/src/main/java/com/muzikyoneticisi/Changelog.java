@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Arama kutusuna iki kez hızlı dokununca yazılı kelime temizleniyor.\n"
+            "⋮ menüsü: sade çizgi simgeler, üstte gri klasör adı, ayırıcı çizgi.\n"
+          + "Arama kutusuna iki kez hızlı dokununca yazılı kelime temizleniyor.\n"
           + "Dosya yöneticisinin sağ üstteki ⋮ menüsü sade açılır menü oldu: simgesiz, yalnızca yazılı satırlar, düğmenin altından açılır.\n"
           + "Klasör seçicide uzun yol yazısı artık kayan yazı: yolun tamamı baştan sona akıyor.\n"
           + "Boşaltılan/silinen klasörde eski dosya sayısı ve boyutu görünmeye devam ediyordu; sayılar artık klasör değişince ve yenilenince yeniden hesaplanıyor.\n"
