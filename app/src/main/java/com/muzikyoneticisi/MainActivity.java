@@ -2038,7 +2038,8 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         if (drawerOpen) { closeDrawer(); return; }
         if (active().inSelection()) { active().clearSelection(); return; }
         if (searchShown) { toggleSearch(); return; }
-        if (active().canGoBack() && active().goBack()) return;
+        // geri = bir üst klasör (geçmiş listesi iki klasör arasında gidip gelmeye yol açıyordu)
+        if (active().isSearch() && active().goBack()) return;
         if (active().goUp()) return;
         super.onBackPressed();
     }

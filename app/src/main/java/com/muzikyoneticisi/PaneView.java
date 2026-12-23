@@ -277,7 +277,7 @@ public class PaneView extends LinearLayout {
         for (Storage.Root r : host.roots()) if (r.dir.equals(dir)) return false;
         File parent = dir.getParentFile();
         if (!parent.canRead()) return false;
-        open(parent);
+        open(parent, false);
         return true;
     }
 
