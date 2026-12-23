@@ -157,7 +157,7 @@ public class PaneView extends LinearLayout {
                         boolean go = pull[2] >= trigger && ev.getActionMasked() == android.view.MotionEvent.ACTION_UP;
                         pull[2] = 0;
                         list.animate().translationY(0).setDuration(180).withEndAction(() -> pullHint.setVisibility(GONE)).start();
-                        if (go) { Utils.toast(getContext(), "Klasör yenilendi"); load(); }
+                        if (go) { Utils.toast(getContext(), "Klasör yenilendi"); reload(); }
                     }
                     break;
                 default: break;
@@ -269,7 +269,8 @@ public class PaneView extends LinearLayout {
         return true;
     }
 
-    public void reload() { load(); }
+    /** Aynı klasörü yeniler; kaydırma yerini korur (silme, taşıma, yeniden adlandırma sonrası). */
+    public void reload() { saveScroll(); load(); }
 
     public void setFilter(String f) {
         filter = f == null ? "" : f.trim().toLowerCase(Locale.ROOT);

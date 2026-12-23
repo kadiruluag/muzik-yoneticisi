@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Bir şarkıya dokununca ya da şarkı değişince dosya listesi artık kendiliğinden kaymıyor (yukarı/aşağı zıplama bitti). Yalnızca şarkı adına dokununca listede bulunup kaydırılıyor.\n"
+            "Dosya silince, taşıyınca, adını değiştirince ya da aşağı çekip yenileyince liste artık en başa atmıyor; kaldığın yerde duruyor.\n"
+          + "Bir şarkıya dokununca ya da şarkı değişince dosya listesi artık kendiliğinden kaymıyor (yukarı/aşağı zıplama bitti). Yalnızca şarkı adına dokununca listede bulunup kaydırılıyor.\n"
           + "AIF / AIFF dosyaları artık tam okunuyor: gömülü etiket, kapak, süre ve bit hızı listede görünür; Etiket düzenleyicide düzenlenip kaydedilebilir.\n"
           + "Şarkılar çalmıyor, hepsi “Çalınamadı (-38)” veriyordu: hazırlanmadan süre/konum okumak çaların hata vermesine yol açıyordu. Eski güvenli okuma geri getirildi.\n"
           + "Müzik çalmama sorununa karşı: dosya yolu açılamazsa dosya tanıtıcısıyla yeniden deniyor, hâlâ olmazsa hata kodunu ekranda gösteriyor; ses odağı verilmese de çalmaya başlıyor.\n"
