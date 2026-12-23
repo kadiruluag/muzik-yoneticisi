@@ -379,7 +379,8 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             topBar.addView(iconButton(IconView.SEARCH, this::toggleSearch), new LinearLayout.LayoutParams(Theme.dp(48), Theme.dp(48)));
             topBar.addView(iconButton(IconView.SORT, this::sortMenu), new LinearLayout.LayoutParams(Theme.dp(48), Theme.dp(48)));
         }
-        topBar.addView(iconButton(IconView.MORE, this::moreMenu), new LinearLayout.LayoutParams(Theme.dp(48), Theme.dp(48)));
+        moreBtn = iconButton(IconView.MORE, this::moreMenu);
+        topBar.addView(moreBtn, new LinearLayout.LayoutParams(Theme.dp(48), Theme.dp(48)));
         column.addView(topBar, new LinearLayout.LayoutParams(-1, -2));
     }
 
@@ -1470,30 +1471,32 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         s.show();
     }
 
+    private View moreBtn;
+
     private void moreMenu() {
         final PaneView p = active();
-        Sheet s = new Sheet(this).title(p.dir() == null ? "Menü" : p.dir().getName());
-        s.item(IconView.FOLDER_PLUS, "Yeni klasör", this::newFolder);
-        s.item(IconView.REFRESH, "Yenile", () -> { Thumbs.get().clear(); for (PaneView x : panes) x.reload(); });
-        s.item(IconView.BOOKMARK, "Bu klasörü yer imine ekle", () -> {
+        DropMenu s = new DropMenu(this);
+        s.item("Yeni klasör", this::newFolder);
+        s.item("Yenile", () -> { Thumbs.get().clear(); for (PaneView x : panes) x.reload(); });
+        s.item("Bu klasörü yer imine ekle", () -> {
             if (p.dir() == null) return;
             List<String> l = Prefs.bookmarks();
             if (!l.contains(p.dir().getAbsolutePath())) l.add(p.dir().getAbsolutePath());
             Prefs.saveBookmarks(l);
             Utils.toast(this, "Yer imine eklendi");
         });
-        s.item(IconView.SWAP, "Diğer paneli bu klasöre aç", () -> { if (p.dir() != null) other().open(p.dir()); });
-        s.item(IconView.SELECT_ALL, "Tümünü seç", p::selectAll);
-        s.item(IconView.NOTE, "Bu klasördeki müzikleri seç", () -> p.selectWhere(Utils.K_AUDIO));
-        s.item(IconView.PLAY, "Bu klasördeki müzikleri çal", () -> {
+        s.item("Diğer paneli bu klasöre aç", () -> { if (p.dir() != null) other().open(p.dir()); });
+        s.item("Tümünü seç", p::selectAll);
+        s.item("Bu klasördeki müzikleri seç", () -> p.selectWhere(Utils.K_AUDIO));
+        s.item("Bu klasördeki müzikleri çal", () -> {
             List<File> q = new ArrayList<>();
             for (File f : p.shownFiles()) if (Utils.kindOf(f) == Utils.K_AUDIO) q.add(f);
             if (q.isEmpty()) { Utils.toast(this, "Burada müzik yok"); return; }
             Player.get(this).play(q, 0);
         });
-        s.item(IconView.INFO, "Klasör özellikleri", () -> { if (p.dir() != null) showProperties(Collections.singletonList(p.dir())); });
-        s.item(IconView.GEAR, "Ayarlar", this::openSettings);
-        s.show();
+        s.item("Klasör özellikleri", () -> { if (p.dir() != null) showProperties(Collections.singletonList(p.dir())); });
+        s.item("Ayarlar", this::openSettings);
+        s.show(moreBtn);
     }
 
     private void selectionMenu() {
