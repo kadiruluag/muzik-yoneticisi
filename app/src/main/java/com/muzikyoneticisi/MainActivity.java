@@ -1553,7 +1553,10 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     private void pickAndTransfer(List<File> items, boolean cut) {
         final List<File> list = new ArrayList<>(items);
         File start = other().dir() != null ? other().dir() : active().dir();
-        FolderPicker.show(this, cut ? "Hangi klasöre taşınsın?" : "Hangi klasöre kopyalansın?",
+        String subject;
+        if (list.size() == 1) subject = (list.get(0).isDirectory() ? "📁 " : "🎵 ") + list.get(0).getName();
+        else subject = list.size() + " öğe: " + list.get(0).getName() + " ve diğerleri";
+        FolderPicker.show(this, cut ? "Hangi klasöre taşınsın?" : "Hangi klasöre kopyalansın?", subject,
                 cut ? "Buraya taşı" : "Buraya kopyala", start, dst -> {
                     active().clearSelection();
                     transfer(list, dst, cut);

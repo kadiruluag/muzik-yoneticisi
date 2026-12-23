@@ -28,10 +28,15 @@ public final class FolderPicker {
     private final Consumer<File> onPick;
 
     public static void show(Activity a, String title, String action, File start, Consumer<File> onPick) {
-        new FolderPicker(a, title, action, start, onPick);
+        new FolderPicker(a, title, null, action, start, onPick);
     }
 
-    private FolderPicker(Activity a, String title, String action, File start, Consumer<File> onPick) {
+    /** subject: taşınan/kopyalanan öğenin adı (ya da “3 öğe”); başlığın altında net görünür. */
+    public static void show(Activity a, String title, String subject, String action, File start, Consumer<File> onPick) {
+        new FolderPicker(a, title, subject, action, start, onPick);
+    }
+
+    private FolderPicker(Activity a, String title, String subject, String action, File start, Consumer<File> onPick) {
         this.a = a;
         this.onPick = onPick;
         d = new Dialog(a);
@@ -41,6 +46,16 @@ public final class FolderPicker {
         root.setBackground(Theme.rounded(Theme.SURFACE, 22));
         root.setPadding(Theme.dp(16), Theme.dp(16), Theme.dp(16), Theme.dp(14));
         root.addView(Theme.text(a, title, 18, Theme.TEXT, true));
+        if (subject != null) {
+            TextView sj = Theme.text(a, subject, 14, Theme.ACCENT, true);
+            sj.setMaxLines(3);
+            sj.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+            sj.setPadding(Theme.dp(12), Theme.dp(8), Theme.dp(12), Theme.dp(8));
+            sj.setBackground(Theme.rounded(Theme.SURFACE3, 12));
+            LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, -2);
+            sp.topMargin = Theme.dp(8);
+            root.addView(sj, sp);
+        }
         // depolama kısayolları
         HorizontalScrollView hs = new HorizontalScrollView(a);
         hs.setHorizontalScrollBarEnabled(false);
