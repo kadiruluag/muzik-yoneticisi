@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Geri tuşu iki klasör arasında gidip geliyordu; artık her basışta bir üst klasöre çıkıyor, en üstte uygulamadan çıkıyor (aramadayken aramadan çıkar).\n"
+            "Seçim çubuğunda “İptal et” sola, “Seçenekler” sağa alındı.\n"
+          + "Geri tuşu iki klasör arasında gidip geliyordu; artık her basışta bir üst klasöre çıkıyor, en üstte uygulamadan çıkıyor (aramadayken aramadan çıkar).\n"
           + "A/B panel şeridi sadeleşti: ince taban çizgisi üzerinde akan renkli gösterge; panel geçişi hafif eğilip küçülen yumuşak derinlik efektine döndü.\n"
           + "A/B panel şeridi yenilendi: parmağı izleyen, kayarken sıvı gibi uzayıp kısalan ışıklı kapsül, A/B rozetleri. Şeride dokun ya da sağa-sola sürükle, listeyi sağa-sola kaydırmak da daha kolay; değiştir düğmesi dönüyor.\n"
           + "Çoklu seçim çubuğu yenilendi: “N öğe seçildi ⏱ toplam süre” satırı ve üç düğme (Seçenekler, Gelişmiş seçim, İptal et). Gelişmiş seçim: hepsini seç, seçimleri kaldır, ilk ve son seçilenin arasını seç, seçimi tersine çevir.\n"

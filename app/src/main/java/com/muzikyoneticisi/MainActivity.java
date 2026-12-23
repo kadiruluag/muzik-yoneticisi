@@ -649,9 +649,9 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         addSelAction(IconView.MOVE, "Klasöre taşı", "Taşı", () -> pickAndTransfer(sel, true));
         hintLabels = false;
         final int cnt = sel.size();
-        selButton(IconView.MENU, "Seçenekler", false, v -> selectionOptionsSheet(cnt), false);
-        selButton(IconView.SELECT_ALL, "Gelişmiş seçim", false, v -> advancedSelectionMenu(v), true);
         selButton(IconView.CLOSE, "İptal et", false, v -> p.clearSelection(), false);
+        selButton(IconView.SELECT_ALL, "Gelişmiş seçim", false, v -> advancedSelectionMenu(v), true);
+        selButton(IconView.MENU, "Seçenekler", false, v -> selectionOptionsSheet(cnt), false);
     }
 
     /** Yalnızca simge; uzun basınca işlevin adı görünür. */
