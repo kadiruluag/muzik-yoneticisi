@@ -32,6 +32,8 @@ public final class PlayerUi implements Player.Listener {
         default void openLibrary(int tab) { openLibrary(); }
         default void openLibrarySearch() { openLibrary(0); }
         default void filesChanged() { }
+        /** Açık klasör (arama değilse); çalan şarkıyı sürükleyip bırakmak için. */
+        default File currentDir() { return null; }
     }
 
     private final Activity act;
@@ -172,7 +174,6 @@ public final class PlayerUi implements Player.Listener {
         cTitle.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
         cTitle.setTextColor(Theme.TEXT);
         cTitle.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        cTitle.setOnClickListener(v -> { File cf = pl.current(); if (cf != null) host.reveal(cf, true); });
         cSub = new MarqueeText(a);
         cSub.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
         cSub.setTextColor(Theme.TEXT2);
@@ -183,6 +184,7 @@ public final class PlayerUi implements Player.Listener {
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, -2, 1f);
         cp.leftMargin = Theme.dp(10);
         row.addView(col, cp);
+        attachTitleDrag(col);
         row.addView(btn(IconView.PREV, 40, 20, () -> pl.prev()), new LinearLayout.LayoutParams(Theme.dp(40), Theme.dp(40)));
         FrameLayout playHolder = new FrameLayout(a);
         playHolder.setBackground(Theme.rippleCircle(RED));
@@ -249,6 +251,7 @@ public final class PlayerUi implements Player.Listener {
         row.addView(cRepHolder, at + 1, new LinearLayout.LayoutParams(Theme.dp(34), Theme.dp(40)));
         Swipe sc = (Swipe) compact;
         sc.excl = new View[]{srow};
+        sc.exclV = new View[]{col};   // başlığı aşağı sürükleme dosyayı taşır; yatay kaydırma yine çalışır
         sc.cbDown = dy -> {
             compact.animate().translationY(0).setDuration(120).start();
             if (dy > Theme.dp(40)) { mode = 0; Utils.toast(act, "Tam ekran oynatıcı"); showPopup(); }
@@ -446,6 +449,8 @@ public final class PlayerUi implements Player.Listener {
     /** Yatay sürüklemeyi yakalayan kart. */
     private static final class Swipe extends LinearLayout {
         View[] excl = new View[0];
+        View[] exclV = new View[0];
+        private boolean blockedV;
         SwipeCb cb, cbUp, cbDown;
         Runnable touch;
         private float x0, y0;
@@ -457,9 +462,11 @@ public final class PlayerUi implements Player.Listener {
             slop = android.view.ViewConfiguration.get(c).getScaledTouchSlop();
         }
 
-        private boolean inExcl(MotionEvent e) {
+        private boolean inExcl(MotionEvent e) { return inExcl(e, excl); }
+
+        private boolean inExcl(MotionEvent e, View[] arr) {
             int[] loc = new int[2];
-            for (View v : excl) {
+            for (View v : arr) {
                 if (v == null || v.getVisibility() != View.VISIBLE) continue;
                 v.getLocationOnScreen(loc);
                 if (e.getRawX() >= loc[0] && e.getRawX() <= loc[0] + v.getWidth()
@@ -478,7 +485,7 @@ public final class PlayerUi implements Player.Listener {
         public boolean onInterceptTouchEvent(MotionEvent e) {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
-                    x0 = e.getRawX(); y0 = e.getRawY(); drag = false; dragV = false; blocked = inExcl(e);
+                    x0 = e.getRawX(); y0 = e.getRawY(); drag = false; dragV = false; blocked = inExcl(e); blockedV = inExcl(e, exclV);
                     break;
                 case MotionEvent.ACTION_MOVE:
                     if (!blocked && !drag && !dragV) {
@@ -487,11 +494,11 @@ public final class PlayerUi implements Player.Listener {
                             drag = true;
                             return true;
                         }
-                        if (cbUp != null && dy < -slop * 2 && -dy > Math.abs(dx) * 1.4f) {
+                        if (!blockedV && cbUp != null && dy < -slop * 2 && -dy > Math.abs(dx) * 1.4f) {
                             dragV = true;
                             return true;
                         }
-                        if (cbDown != null && dy > slop * 2 && dy > Math.abs(dx) * 1.4f) {
+                        if (!blockedV && cbDown != null && dy > slop * 2 && dy > Math.abs(dx) * 1.4f) {
                             dragV = true;
                             return true;
                         }
@@ -919,6 +926,145 @@ public final class PlayerUi implements Player.Listener {
         Templates.select(n);
         tv.setTemplate(n);
         tv.flashName(n);
+    }
+
+    // ---------------------------------------------------------- başlığı sürükleyip klasöre bırak
+
+    private TextView ghost;
+    private boolean ghostOver;
+    private final int[] contentLoc = new int[2];
+
+    private boolean overList(float rawY) {
+        int[] l = new int[2];
+        compact.getLocationOnScreen(l);
+        return rawY > l[1] + compact.getHeight() + Theme.dp(8);
+    }
+
+    /** Başlık/sanatçı alanı: uzun bas = klasörde göster; aşağı sürükleyip listeye bırak = dosyayı o klasöre taşı. */
+    private void attachTitleDrag(final View col) {
+        final int slop = android.view.ViewConfiguration.get(act).getScaledTouchSlop();
+        final float[] d = new float[2];
+        final boolean[] st = new boolean[2];   // 0: sürükleniyor, 1: uzun basış çalıştı
+        final Runnable lp = () -> {
+            st[1] = true;
+            col.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+            File cf = pl.current();
+            if (cf != null) host.reveal(cf, true);
+        };
+        col.setOnTouchListener((v, e) -> {
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    d[0] = e.getRawX(); d[1] = e.getRawY(); st[0] = false; st[1] = false;
+                    h.postDelayed(lp, 450);
+                    return true;
+                case MotionEvent.ACTION_MOVE: {
+                    float dx = e.getRawX() - d[0], dy = e.getRawY() - d[1];
+                    if (!st[0] && !st[1]) {
+                        if (dy > slop * 2 && dy > Math.abs(dx) * 1.2f && pl.current() != null) {
+                            st[0] = true;
+                            h.removeCallbacks(lp);
+                            v.getParent().requestDisallowInterceptTouchEvent(true);
+                            startGhost();
+                        } else if (Math.abs(dx) > slop * 2 || Math.abs(dy) > slop * 2) {
+                            h.removeCallbacks(lp);
+                        }
+                    }
+                    if (st[0]) moveGhost(e.getRawX(), e.getRawY());
+                    return true;
+                }
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    h.removeCallbacks(lp);
+                    if (st[0]) { st[0] = false; endGhost(e.getActionMasked() == MotionEvent.ACTION_UP, e.getRawY()); }
+                    return true;
+                default: return true;
+            }
+        });
+    }
+
+    private void startGhost() {
+        File cf = pl.current();
+        if (cf == null) return;
+        android.view.ViewGroup content = act.findViewById(android.R.id.content);
+        if (ghost != null && ghost.getParent() != null) ((android.view.ViewGroup) ghost.getParent()).removeView(ghost);
+        ghost = Theme.text(act, "♪  " + cf.getName(), 13, Color.WHITE, true);
+        ghost.setSingleLine(true);
+        ghost.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+        ghost.setMaxWidth(Theme.dp(300));
+        ghost.setPadding(Theme.dp(14), Theme.dp(9), Theme.dp(14), Theme.dp(9));
+        ghost.setBackground(Theme.rounded(Theme.ACCENT, 20));
+        ghost.setElevation(Theme.dp(16));
+        ghostOver = false;
+        content.addView(ghost, new FrameLayout.LayoutParams(-2, -2));
+        content.getLocationOnScreen(contentLoc);
+        ghost.setAlpha(0.95f);
+        ghost.setScaleX(1.04f); ghost.setScaleY(1.04f);
+        ghost.setVisibility(View.INVISIBLE);   // ilk konumlandırmadan sonra görünür
+    }
+
+    private void moveGhost(float rx, float ry) {
+        if (ghost == null) return;
+        if (ghost.getWidth() == 0) ghost.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+        int gw = ghost.getWidth() > 0 ? ghost.getWidth() : ghost.getMeasuredWidth();
+        int gh = ghost.getHeight() > 0 ? ghost.getHeight() : ghost.getMeasuredHeight();
+        ghost.setX(Math.max(Theme.dp(6), rx - contentLoc[0] - gw / 2f));
+        ghost.setY(ry - contentLoc[1] - gh - Theme.dp(26));
+        ghost.setVisibility(View.VISIBLE);
+        boolean over = overList(ry);
+        if (over != ghostOver) {
+            ghostOver = over;
+            File dir = host.currentDir();
+            File cf = pl.current();
+            if (over && dir != null && cf != null) {
+                ghost.setText("⬇  “" + dir.getName() + "” klasörüne taşı");
+                ghost.setBackground(Theme.rounded(0xFF16A34A, 20));
+            } else {
+                ghost.setText("♪  " + (cf == null ? "" : cf.getName()));
+                ghost.setBackground(Theme.rounded(Theme.ACCENT, 20));
+            }
+            ghost.animate().scaleX(over ? 1.12f : 1.04f).scaleY(over ? 1.12f : 1.04f).setDuration(120).start();
+        }
+    }
+
+    private void endGhost(boolean up, float ry) {
+        final TextView g = ghost;
+        ghost = null;
+        if (g == null) return;
+        final File cf = pl.current();
+        final File dir = host.currentDir();
+        final boolean drop = up && cf != null && overList(ry);
+        final Runnable remove = () -> { if (g.getParent() != null) ((android.view.ViewGroup) g.getParent()).removeView(g); };
+        if (drop && dir == null) {
+            Utils.toast(act, "Önce bir klasör aç (aramadayken taşınmaz)");
+            g.animate().alpha(0f).translationYBy(-Theme.dp(30)).setDuration(180).withEndAction(remove).start();
+        } else if (drop) {
+            // aşağı çekilip listeye “emilme” animasyonu
+            g.animate().translationYBy(Theme.dp(90)).scaleX(0.25f).scaleY(0.25f).alpha(0f)
+                    .setDuration(280).setInterpolator(new android.view.animation.AccelerateInterpolator(1.2f))
+                    .withEndAction(() -> { remove.run(); dropFile(cf, dir); }).start();
+        } else {
+            g.animate().translationYBy(-Theme.dp(40)).alpha(0f).setDuration(180).withEndAction(remove).start();
+        }
+    }
+
+    private void dropFile(final File cf, final File dir) {
+        if (cf == null || dir == null || !cf.isFile()) return;
+        if (dir.equals(cf.getParentFile())) { Utils.toast(act, "Dosya zaten bu klasörde"); return; }
+        final File[] res = new File[1];
+        FileOps.run(act, "Dosya taşınıyor", prog -> {
+            prog.total(1);
+            res[0] = FileOps.move(cf, dir, prog);
+            Thumbs.get().invalidate(cf);
+            prog.add(1);
+        }, () -> {
+            if (res[0] != null) {
+                java.util.List<File> q = pl.queue();
+                for (int i = 0; i < q.size(); i++) if (q.get(i).equals(cf)) q.set(i, res[0]);
+                Utils.toast(act, "Taşındı: " + res[0].getName() + " → " + dir.getName());
+                host.filesChanged();
+                host.reveal(res[0], false);
+            }
+        });
     }
 
     private View actCell(IconView ic, Runnable r) {
