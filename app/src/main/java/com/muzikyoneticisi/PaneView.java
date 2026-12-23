@@ -270,7 +270,7 @@ public class PaneView extends LinearLayout {
     }
 
     /** Aynı klasörü yeniler; kaydırma yerini korur (silme, taşıma, yeniden adlandırma sonrası). */
-    public void reload() { saveScroll(); load(); }
+    public void reload() { FolderStats.invalidate(); saveScroll(); load(); }
 
     public void setFilter(String f) {
         filter = f == null ? "" : f.trim().toLowerCase(Locale.ROOT);

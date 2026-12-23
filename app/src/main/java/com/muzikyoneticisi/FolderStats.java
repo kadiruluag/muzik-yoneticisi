@@ -19,12 +19,14 @@ public final class FolderStats {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final int LIMIT = 30000;
 
-    public static Stat cached(File d) { return CACHE.get(d.getAbsolutePath()); }
+    public static Stat cached(File d) { return CACHE.get(key(d)); }
+
+    private static String key(File d) { return d.getAbsolutePath() + "|" + d.lastModified(); }
 
     public static void invalidate() { CACHE.clear(); }
 
     public static void get(File d, Cb cb) {
-        final String k = d.getAbsolutePath();
+        final String k = key(d);
         Stat c = CACHE.get(k);
         if (c != null) { cb.done(c); return; }
         EX.execute(() -> {
