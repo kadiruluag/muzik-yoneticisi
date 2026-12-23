@@ -127,7 +127,43 @@ public class PaneView extends LinearLayout {
         list.setPadding(0, 0, 0, Theme.dp(8));
         list.setAdapter(adapter);
         list.setOnItemClickListener((p, v, pos, id) -> onClickItem(pos));
-        list.setOnTouchListener((v, ev) -> { if (ev.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) { lastX = ev.getRawX(); lastY = ev.getRawY(); } return false; });
+        final TextView pullHint = Theme.text(c, "↓ Aşağı çek, yenilensin", 13, Theme.TEXT2, true);
+        pullHint.setGravity(Gravity.CENTER);
+        pullHint.setVisibility(GONE);
+        body.addView(pullHint, new FrameLayout.LayoutParams(-1, Theme.dp(48), Gravity.TOP));
+        final float[] pull = new float[3]; // [başlangıç y, listenin tepesinde mi, çekme miktarı]
+        final int maxPull = Theme.dp(90), trigger = Theme.dp(64);
+        list.setOnTouchListener((v, ev) -> {
+            switch (ev.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN:
+                    lastX = ev.getRawX(); lastY = ev.getRawY();
+                    pull[0] = ev.getRawY(); pull[2] = 0;
+                    pull[1] = (list.getChildCount() == 0 || (list.getFirstVisiblePosition() == 0 && list.getChildAt(0).getTop() >= 0)) ? 1 : 0;
+                    break;
+                case android.view.MotionEvent.ACTION_MOVE:
+                    if (pull[1] == 1) {
+                        float dy = ev.getRawY() - pull[0];
+                        if (dy > Theme.dp(10)) {
+                            pull[2] = Math.min(maxPull, (dy - Theme.dp(10)) / 2.2f);
+                            list.setTranslationY(pull[2]);
+                            pullHint.setVisibility(VISIBLE);
+                            pullHint.setText(pull[2] >= trigger ? "↑ Bırak, yenilensin" : "↓ Aşağı çek, yenilensin");
+                        } else if (pull[2] > 0) { pull[2] = 0; list.setTranslationY(0); pullHint.setVisibility(GONE); }
+                    }
+                    break;
+                case android.view.MotionEvent.ACTION_UP:
+                case android.view.MotionEvent.ACTION_CANCEL:
+                    if (pull[2] > 0) {
+                        boolean go = pull[2] >= trigger && ev.getActionMasked() == android.view.MotionEvent.ACTION_UP;
+                        pull[2] = 0;
+                        list.animate().translationY(0).setDuration(180).withEndAction(() -> pullHint.setVisibility(GONE)).start();
+                        if (go) { Utils.toast(getContext(), "Klasör yenilendi"); load(); }
+                    }
+                    break;
+                default: break;
+            }
+            return false;
+        });
         list.setOnItemLongClickListener((p, v, pos, id) -> { onLongItem(pos); return true; });
         body.addView(list, new FrameLayout.LayoutParams(-1, -1));
         empty = Theme.text(c, "", 14, Theme.TEXT3, false);
