@@ -699,6 +699,34 @@ public final class PlayerUi implements Player.Listener {
     private String lastFlash = "";
 
     /** Albüm resmine dokununca açılan tam ekran "Şimdi çalıyor" penceresi. */
+    /** Kendi ses penceremiz: sistem sesi paneli yeni Android’lerde uygulamadan açılmıyor. */
+    private void volumeSheet(final android.media.AudioManager am) {
+        if (am == null) return;
+        final int max = Math.max(1, am.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC));
+        final TextView val = Theme.text(act, "", 14, Theme.TEXT2, false);
+        final android.widget.SeekBar sb = new android.widget.SeekBar(act);
+        sb.setMax(max);
+        sb.setProgress(am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC));
+        sb.setProgressTintList(android.content.res.ColorStateList.valueOf(RED));
+        sb.setThumbTintList(android.content.res.ColorStateList.valueOf(RED));
+        val.setText("%" + Math.round(sb.getProgress() * 100f / max));
+        sb.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(android.widget.SeekBar s, int p, boolean user) {
+                if (!user) return;
+                try { am.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, p, 0); } catch (Exception ignored) { }
+                val.setText("%" + Math.round(p * 100f / max));
+            }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar s) { }
+            @Override public void onStopTrackingTouch(android.widget.SeekBar s) { }
+        });
+        LinearLayout box = new LinearLayout(act);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(Theme.dp(4), Theme.dp(8), Theme.dp(4), Theme.dp(8));
+        box.addView(val);
+        box.addView(sb, new LinearLayout.LayoutParams(-1, Theme.dp(44)));
+        new Sheet(act).title("Ses").add(box).show();
+    }
+
     public void showNowPlaying() {
         if (!pl.hasTrack()) { Utils.toast(act, "Çalan şarkı yok"); return; }
         final android.app.Dialog d = new android.app.Dialog(act, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
@@ -819,9 +847,7 @@ public final class PlayerUi implements Player.Listener {
         LinearLayout ctl = new LinearLayout(act);
         ctl.setGravity(Gravity.CENTER_VERTICAL);
         final android.media.AudioManager am = (android.media.AudioManager) act.getSystemService(android.content.Context.AUDIO_SERVICE);
-        ctl.addView(btn(IconView.VOLUME, 48, 24, () -> {
-            if (am != null) am.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.ADJUST_SAME, android.media.AudioManager.FLAG_SHOW_UI);
-        }), new LinearLayout.LayoutParams(0, Theme.dp(56), 1f));
+        ctl.addView(btn(IconView.VOLUME, 48, 24, () -> volumeSheet(am)), new LinearLayout.LayoutParams(0, Theme.dp(56), 1f));
         ctl.addView(btn(IconView.PREV, 56, 30, () -> pl.prev()), new LinearLayout.LayoutParams(0, Theme.dp(56), 1f));
         FrameLayout big = new FrameLayout(act);
         big.setBackground(Theme.rippleCircle(RED));
