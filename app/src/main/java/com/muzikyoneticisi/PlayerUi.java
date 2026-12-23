@@ -137,7 +137,7 @@ public final class PlayerUi implements Player.Listener {
 
     private final Runnable ticker = new Runnable() {
         @Override public void run() {
-            tick();
+            try { tick(); } catch (Throwable ignored) { }
             h.postDelayed(this, 300);
         }
     };

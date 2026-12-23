@@ -165,13 +165,13 @@ public final class Player {
         fire();
     }
     public int index() { return index; }
-    public boolean isPlaying() { try { return mp != null && prepared && mp.isPlaying(); } catch (Exception e) { return false; } }
+    public boolean isPlaying() { try { return mp != null && mp.isPlaying(); } catch (Exception e) { return false; } }
     public boolean isPrepared() { return prepared; }
     public int repeat() { return repeat; }
     public boolean shuffle() { return shuffle; }
     public String error() { return error; }
 
-    public int pos() { try { return mp != null && prepared ? mp.getCurrentPosition() : 0; } catch (Exception e) { return 0; } }
+    public int pos() { try { return mp != null ? Math.max(0, mp.getCurrentPosition()) : 0; } catch (Exception e) { return 0; } }
     private double vPos;
     private long vNs;
     private int vRaw = -1;
@@ -191,7 +191,7 @@ public final class Player {
         return (int) vPos;
     }
 
-    public int dur() { try { return mp != null && prepared ? mp.getDuration() : 0; } catch (Exception e) { return 0; } }
+    public int dur() { try { return mp != null ? Math.max(0, mp.getDuration()) : 0; } catch (Exception e) { return 0; } }
 
     public void cycleRepeat() { repeat = (repeat + 1) % 3; prepareNext(); fire(); }
     public void toggleShuffle() { shuffle = !shuffle; plan = -1; prepareNext(); fire(); }

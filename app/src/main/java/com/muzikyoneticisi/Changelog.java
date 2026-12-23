@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Dosya/klasör menüsüne “Panoya kopyala” ve “Panoya kes” eklendi. Yapıştır çubuğunda artık ne taşındığı, kaynak → hedef klasör ve “Taşıma modu (kaynak dosyaları sil)” kutusu görünüyor.\n"
+            "Çalarken süre ve konum 0:00’da takılı kalma sorununa karşı önlem: süre/konum artık doğrudan çalardan okunuyor, sayaç döngüsü hata olsa da durmuyor.\n"
+          + "Dosya/klasör menüsüne “Panoya kopyala” ve “Panoya kes” eklendi. Yapıştır çubuğunda artık ne taşındığı, kaynak → hedef klasör ve “Taşıma modu (kaynak dosyaları sil)” kutusu görünüyor.\n"
           + "Etiket düzenleyicide “İnternetten bilgileri bul”un altında büyük “Dosya adından doldur” düğmesi: “Sanatçı - Başlık” dosya adını tek dokunuşla Sanatçı ve Başlık alanlarına yazar.\n"
           + "Dosya listesinde en üstteyken aşağı çekip bırakınca klasör yenileniyor.\n"
           + "Taşı/Kopyala klasör seçicide, taşınan dosyanın (ya da klasörün) adı artık başlığın altında net görünüyor; birden fazla seçildiyse sayısı yazıyor. Uzun adlar kayan yazı olarak baştan sona akıyor.\n"
