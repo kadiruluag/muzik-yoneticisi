@@ -238,6 +238,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
                 pager.addView(panes[i], new FrameLayout.LayoutParams(-1, -1));
             }
             pager.setListener(p -> { updateTabs(); updateBars(); });
+            pager.setScrollListener(pos -> { if (paneTabs != null) paneTabs.setPos(pos); });
             column.addView(pager, new LinearLayout.LayoutParams(-1, 0, 1f));
         }
 
@@ -458,25 +459,21 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         active().searchRecursive(q);
     }
 
+    private PaneTabs paneTabs;
+    private View swapBtn;
+
     private void buildTabs() {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(Theme.dp(12), Theme.dp(2), Theme.dp(12), Theme.dp(6));
-        for (int i = 0; i < 2; i++) {
-            final int idx = i;
-            TextView t = Theme.text(this, "", 13, Theme.TEXT2, true);
-            t.setGravity(Gravity.CENTER_VERTICAL);
-            t.setSingleLine(true);
-            t.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
-            t.setPadding(Theme.dp(14), Theme.dp(9), Theme.dp(14), Theme.dp(9));
-            t.setOnClickListener(v -> pager.setPage(idx, true));
-            LongPress.on(t, 450, () -> { panes[idx].open(Storage.primary()); Utils.toast(this, "Kök klasör (0)"); });
-            tabs[i] = t;
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
-            if (i > 0) lp.leftMargin = Theme.dp(8);
-            row.addView(t, lp);
-        }
-        row.addView(iconButton(IconView.SWAP, () -> pager.setPage(1 - pager.page(), true)), lpWH(Theme.dp(44), Theme.dp(40), 4));
+        row.setPadding(Theme.dp(12), Theme.dp(2), Theme.dp(8), Theme.dp(8));
+        paneTabs = new PaneTabs(this);
+        paneTabs.setListener(new PaneTabs.Listener() {
+            @Override public void onSelect(int idx) { pager.setPage(idx, true); }
+            @Override public void onLong(int idx) { panes[idx].open(Storage.primary()); Utils.toast(MainActivity.this, "Kök klasör (0)"); }
+        });
+        row.addView(paneTabs, new LinearLayout.LayoutParams(0, -2, 1f));
+        swapBtn = iconButton(IconView.SWAP, () -> pager.setPage(1 - pager.page(), true));
+        row.addView(swapBtn, lpWH(Theme.dp(44), Theme.dp(40), 4));
         column.addView(row, new LinearLayout.LayoutParams(-1, -2));
     }
 
@@ -487,16 +484,16 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     }
 
     private void updateTabs() {
+        if (paneTabs == null) return;
+        String[] n = new String[2];
         for (int i = 0; i < 2; i++) {
-            if (panes[i] == null || tabs[i] == null) continue;
-            boolean on = pager.page() == i;
-            File d = panes[i].dir();
+            File d = panes[i] == null ? null : panes[i].dir();
             String name = d == null ? "…" : (d.getParentFile() == null ? "/" : d.getName());
             if (d != null && d.equals(Storage.primary())) name = "Dahili";
-            tabs[i].setText((i == 0 ? "A  " : "B  ") + name);
-            tabs[i].setTextColor(on ? Color.WHITE : Theme.TEXT2);
-            tabs[i].setBackground(on ? Theme.accentGradient(18) : Theme.rippleRound(Theme.SURFACE2, 18));
+            n[i] = name;
         }
+        paneTabs.setNames(n[0], n[1]);
+        if (swapBtn != null) swapBtn.animate().rotation(pager.page() * 180f).setDuration(260).start();
     }
 
     private void buildPasteBar() {

@@ -26,6 +26,9 @@ public class Pager extends FrameLayout {
         slop = ViewConfiguration.get(c).getScaledTouchSlop();
     }
 
+    public interface ScrollListener { void onScroll(float pos); }
+    private ScrollListener scrollListener;
+    public void setScrollListener(ScrollListener l) { scrollListener = l; }
     public void setListener(Listener l) { listener = l; }
     public int page() { return page; }
 
@@ -41,6 +44,7 @@ public class Pager extends FrameLayout {
             View v = getChildAt(i);
             v.setTranslationX((i - pos) * w);
         }
+        if (scrollListener != null) scrollListener.onScroll(pos);
     }
 
     public void setPage(int p, boolean animate) {
@@ -73,7 +77,7 @@ public class Pager extends FrameLayout {
                 break;
             case MotionEvent.ACTION_MOVE: {
                 float dx = e.getX() - downX, dy = e.getY() - downY;
-                if (!dragging && Math.abs(dx) > slop * 2 && Math.abs(dx) > Math.abs(dy) * 1.8f) {
+                if (!dragging && Math.abs(dx) > slop * 1.4f && Math.abs(dx) > Math.abs(dy) * 1.25f) {
                     dragging = true;
                     lastX = e.getX();
                     if (vt != null) vt.recycle();
