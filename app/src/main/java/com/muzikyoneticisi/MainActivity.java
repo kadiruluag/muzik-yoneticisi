@@ -1382,7 +1382,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             target = active();
             target.open(f.getParentFile());
         }
-        target.markReveal(f);
+        if (navigate) target.markReveal(f); else target.markHighlightOnly(f);
     }
 
     @Override

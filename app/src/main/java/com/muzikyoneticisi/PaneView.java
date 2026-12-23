@@ -411,8 +411,17 @@ public class PaneView extends LinearLayout {
     /** Yeniden adlandırılan/taşınan dosyayı listede bulur, oraya kaydırır ve birkaç saniye vurgular. */
     public void markReveal(File f) {
         revealPath = f.getAbsolutePath();
+        revealScroll = true;
         tryReveal();
     }
+
+    /** Liste kaymadan yalnızca kısa vurgu (çalan şarkı değişince kullanılır). */
+    public void markHighlightOnly(File f) {
+        revealPath = f.getAbsolutePath();
+        revealScroll = false;
+        tryReveal();
+    }
+    private boolean revealScroll = true;
 
     private void tryReveal() {
         if (revealPath == null) return;
@@ -421,7 +430,7 @@ public class PaneView extends LinearLayout {
                 highlightPath = revealPath;
                 highlightUntil = android.os.SystemClock.uptimeMillis() + 3500;
                 final int idx = i;
-                list.post(() -> list.setSelectionFromTop(idx, Theme.dp(140)));
+                if (revealScroll) list.post(() -> list.setSelectionFromTop(idx, Theme.dp(140)));
                 adapter.notifyDataSetChanged();
                 list.postDelayed(() -> adapter.notifyDataSetChanged(), 3600);
                 revealPath = null;
