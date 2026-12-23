@@ -306,7 +306,10 @@ public final class Player {
         try {
             if (mp != null && prepared) {
                 if (requestFocus()) { mp.start(); registerNoisy(true); applySpeed(); }
-            } else if (hasTrack() && mp == null) {
+            } else if (hasTrack()) {
+                // çalar yok ya da hazırlanmada takılı kalmış: şarkıyı baştan kur (kaldığı yerden)
+                int keep = mp != null ? 0 : startPos;
+                startPos = keep;
                 playIndex(index);
                 return;
             }

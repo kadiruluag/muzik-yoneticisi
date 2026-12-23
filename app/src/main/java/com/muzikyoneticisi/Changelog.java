@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Dosya menüsünde “Çöp kutusuna at” en alttan yukarıya, “Seç”in hemen altına alındı.\n"
+            "Oynat’a basınca hiçbir şey olmama (0:00’da takılı kalan şarkı) düzeltildi: çalar hazırlanmada takılıysa oynat şarkıyı baştan kuruyor.\n"
+          + "Dosya menüsünde “Çöp kutusuna at” en alttan yukarıya, “Seç”in hemen altına alındı.\n"
           + "Oynatıcıdaki ⋮ menüsüne “Şarkıyı sil (çöp kutusuna at)” eklendi: onay sorar, sıradaki şarkıya geçer, dosyayı çöp kutusuna taşır.\n"
           + "Çalarken süre ve konum 0:00’da takılı kalma sorununa karşı önlem: süre/konum artık doğrudan çalardan okunuyor, sayaç döngüsü hata olsa da durmuyor.\n"
           + "Dosya/klasör menüsüne “Panoya kopyala” ve “Panoya kes” eklendi. Yapıştır çubuğunda artık ne taşındığı, kaynak → hedef klasör ve “Taşıma modu (kaynak dosyaları sil)” kutusu görünüyor.\n"
