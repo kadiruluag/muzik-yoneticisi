@@ -1203,7 +1203,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         row.addView(tile, new LinearLayout.LayoutParams(Theme.dp(38), Theme.dp(38)));
         LinearLayout tcol = new LinearLayout(this);
         tcol.setOrientation(LinearLayout.VERTICAL);
-        TextView t = Theme.text(this, label, 15, Theme.TEXT, false);
+        TextView t = Theme.medium(Theme.text(this, label, 15, Theme.TEXT, false));
         t.setSingleLine(true);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         tcol.addView(t);

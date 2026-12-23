@@ -164,6 +164,12 @@ public final class Theme {
         return t;
     }
 
+    /** Menü yazıları için biraz kalın (medium) yazı tipi. */
+    public static TextView medium(TextView t) {
+        t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        return t;
+    }
+
     public static TextView label(Context c, String s) {
         TextView t = text(c, s, 12, TEXT2, true);
         t.setGravity(Gravity.CENTER_VERTICAL);

@@ -25,7 +25,7 @@ public final class DropMenu {
     }
 
     public DropMenu header(String s) {
-        TextView t = Theme.text(ctx, s, 14, Theme.TEXT3, false);
+        TextView t = Theme.medium(Theme.text(ctx, s, 14, Theme.TEXT3, false));
         t.setSingleLine(true);
         t.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
         t.setPadding(Theme.dp(22), Theme.dp(10), Theme.dp(22), Theme.dp(6));
@@ -55,7 +55,7 @@ public final class DropMenu {
         android.widget.ImageView iv = new android.widget.ImageView(ctx);
         iv.setImageDrawable(new IconDrawable(icon, color));
         row.addView(iv, new LinearLayout.LayoutParams(Theme.dp(24), Theme.dp(24)));
-        TextView t = Theme.text(ctx, label, 16, color, false);
+        TextView t = Theme.medium(Theme.text(ctx, label, 16, color, false));
         t.setSingleLine(true);
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1f);
         tp.leftMargin = Theme.dp(16);

@@ -215,7 +215,7 @@ public class Sheet extends Dialog {
             tile.addView(new IconView(c, icon, tc), new FrameLayout.LayoutParams(Theme.dp(20), Theme.dp(20), Gravity.CENTER));
             row.addView(tile, new LinearLayout.LayoutParams(Theme.dp(36), Theme.dp(36)));
         }
-        TextView t = Theme.text(c, label, 15, color, false);
+        TextView t = Theme.medium(Theme.text(c, label, 15, color, false));
         t.setSingleLine(true);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1f);
