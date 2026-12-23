@@ -78,7 +78,10 @@ public final class FolderPicker {
         root.addView(hs, hp);
         path = Theme.text(a, "", 12, Theme.TEXT2, false);
         path.setSingleLine(true);
-        path.setEllipsize(android.text.TextUtils.TruncateAt.START);
+        path.setHorizontallyScrolling(true);
+        path.setEllipsize(android.text.TextUtils.TruncateAt.MARQUEE);
+        path.setMarqueeRepeatLimit(-1);
+        path.setSelected(true);
         path.setPadding(Theme.dp(2), Theme.dp(8), 0, Theme.dp(6));
         root.addView(path);
         list = new LinearLayout(a);

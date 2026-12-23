@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Boşaltılan/silinen klasörde eski dosya sayısı ve boyutu görünmeye devam ediyordu; sayılar artık klasör değişince ve yenilenince yeniden hesaplanıyor.\n"
+            "Klasör seçicide uzun yol yazısı artık kayan yazı: yolun tamamı baştan sona akıyor.\n"
+          + "Boşaltılan/silinen klasörde eski dosya sayısı ve boyutu görünmeye devam ediyordu; sayılar artık klasör değişince ve yenilenince yeniden hesaplanıyor.\n"
           + "Dosya silince, taşıyınca, adını değiştirince ya da aşağı çekip yenileyince liste artık en başa atmıyor; kaldığın yerde duruyor.\n"
           + "Bir şarkıya dokununca ya da şarkı değişince dosya listesi artık kendiliğinden kaymıyor (yukarı/aşağı zıplama bitti). Yalnızca şarkı adına dokununca listede bulunup kaydırılıyor.\n"
           + "AIF / AIFF dosyaları artık tam okunuyor: gömülü etiket, kapak, süre ve bit hızı listede görünür; Etiket düzenleyicide düzenlenip kaydedilebilir.\n"
