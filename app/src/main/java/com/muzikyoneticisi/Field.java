@@ -49,6 +49,9 @@ public class Field extends LinearLayout {
                 }
             });
             ac.setThreshold(1);
+            ac.setDropDownHeight(Theme.dp(280));
+            ac.setOnClickListener(v -> { try { ((AutoCompleteTextView) v).showDropDown(); } catch (Exception ignored) { } });
+            ac.setOnFocusChangeListener((v, fo) -> { if (fo) { try { ((AutoCompleteTextView) v).showDropDown(); } catch (Exception ignored) { } } });
             ac.setDropDownBackgroundDrawable(Theme.rounded(Theme.SURFACE3, 12));
             edit = ac;
         } else {
@@ -68,8 +71,11 @@ public class Field extends LinearLayout {
             edit.setSingleLine(true);
             edit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         }
-        edit.setOnFocusChangeListener((v, f) ->
-                edit.setBackground(Theme.outline(Theme.SURFACE2, f ? Theme.ACCENT : 0x00000000, 12)));
+        final android.view.View.OnFocusChangeListener prevFocus = edit.getOnFocusChangeListener();
+        edit.setOnFocusChangeListener((v, f) -> {
+            edit.setBackground(Theme.outline(Theme.SURFACE2, f ? Theme.ACCENT : 0x00000000, 12));
+            if (prevFocus != null) prevFocus.onFocusChange(v, f);
+        });
         edit.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c2) { }
             @Override public void onTextChanged(CharSequence s, int a, int b, int c2) { }

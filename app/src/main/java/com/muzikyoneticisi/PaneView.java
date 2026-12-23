@@ -584,7 +584,13 @@ public class PaneView extends LinearLayout {
 
     private void onLongItem(int pos) {
         if (pos < 0 || pos >= shown.size()) return;
-        if (!selected.isEmpty()) { toggle(shown.get(pos)); return; }
+        // satıra uzun bas: çoklu seçim başlar / seçime ekler-çıkarır
+        toggle(shown.get(pos));
+    }
+
+    /** Albüm resmine uzun bas: sağ tık menüsü. */
+    private void onLongTile(int pos) {
+        if (pos < 0 || pos >= shown.size()) return;
         host.onItemMenu(this, shown.get(pos).f, lastX, lastY);
     }
 
@@ -774,15 +780,11 @@ public class PaneView extends LinearLayout {
                 r.chkIcon.tint(sel ? Theme.ACCENT : 0x44808080);
                 r.chk.setOnClickListener(v -> toggle(e));
             }
-            if (tr && e.dir) {
+            {
                 final int fp = pos;
-                r.tile.setOnClickListener(v -> { if (selected.isEmpty()) open(e.f); else onClickItem(fp); });
-                r.tile.setOnLongClickListener(v -> { onLongItem(fp); return true; });
-            } else {
-                r.tile.setOnClickListener(null);
-                r.tile.setOnLongClickListener(null);
-                r.tile.setClickable(false);
-                r.tile.setLongClickable(false);
+                if (tr && e.dir) r.tile.setOnClickListener(v -> { if (selected.isEmpty()) open(e.f); else onClickItem(fp); });
+                else r.tile.setOnClickListener(v -> onClickItem(fp));
+                r.tile.setOnLongClickListener(v -> { onLongTile(fp); return true; });
             }
             r.title.setText((tr && e.dir ? (expanded.contains(path) ? "▾  " : "▸  ") : "") + e.name);
             r.title.setTextColor(playing ? Theme.ACCENT2 : Theme.TEXT);

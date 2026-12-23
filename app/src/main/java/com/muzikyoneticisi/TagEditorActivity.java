@@ -39,6 +39,28 @@ public class TagEditorActivity extends Activity {
             "UK Garage", "Bass House", "Jackin House", "Latin House", "Lo-Fi", "Chill Out", "Turkish Pop", "Arabesk",
             "Slap House", "Mainstage", "Amapiano", "Dance / Electro Pop", "Indie Dance"};
 
+    /** En çok seçilen türler üstte; sayaç yoksa yaygın türler önde. */
+    private static final String[] POPULAR = {
+            "Pop", "Dance", "Electronic", "House", "Deep House", "Techno", "Trance", "Hip-Hop", "Rap", "R&B",
+            "Rock", "Folk", "Arabesk", "Turkish Pop", "Chill Out", "Lo-Fi", "Tech House", "Progressive House"};
+
+    private static String[] orderedGenres() {
+        java.util.LinkedHashSet<String> all = new java.util.LinkedHashSet<>();
+        for (String s : POPULAR) all.add(s);
+        for (String s : EXTRA_GENRES) all.add(s);
+        for (String s : Id3.GENRES_V1) all.add(s);
+        final java.util.Map<String, Integer> cnt = new java.util.HashMap<>();
+        for (String g : all) {
+            int c = Prefs.geti("genre_cnt_" + g.toLowerCase(java.util.Locale.ROOT), 0);
+            if (c > 0) cnt.put(g, c);
+        }
+        java.util.List<String> used = new java.util.ArrayList<>(cnt.keySet());
+        java.util.Collections.sort(used, (a, b) -> cnt.get(b) - cnt.get(a));
+        java.util.LinkedHashSet<String> out = new java.util.LinkedHashSet<>(used);
+        out.addAll(all);
+        return out.toArray(new String[0]);
+    }
+
     private final Handler main = new Handler(Looper.getMainLooper());
     private String[] paths;
     private int index;
@@ -125,7 +147,7 @@ public class TagEditorActivity extends Activity {
         tp.leftMargin = Theme.dp(4);
         bar.addView(tcol, tp);
         saveBtn = pill("Kaydet", true);
-        saveBtn.setOnClickListener(v -> save(null));
+        saveBtn.setOnClickListener(v -> save(this::finish));
         LongPress.on(saveBtn, 450, this::onBackPressed);   // uzun bas: çık (kaydedilmemiş değişiklik varsa sorar)
         bar.addView(saveBtn, new LinearLayout.LayoutParams(-2, -2));
         root.addView(bar, new LinearLayout.LayoutParams(-1, -2));
@@ -214,9 +236,7 @@ public class TagEditorActivity extends Activity {
         content.addView(hs, hp);
 
         // alanlar
-        String[] genres = new String[Id3.GENRES_V1.length + EXTRA_GENRES.length];
-        System.arraycopy(EXTRA_GENRES, 0, genres, 0, EXTRA_GENRES.length);
-        System.arraycopy(Id3.GENRES_V1, 0, genres, EXTRA_GENRES.length, Id3.GENRES_V1.length);
+        String[] genres = orderedGenres();
 
         fTitle = field("Başlık", false, null);
         fArtist = field("Sanatçı", false, null);
@@ -266,12 +286,10 @@ public class TagEditorActivity extends Activity {
         addRow(fDate, fTrack, fDisc);
         addField(fGenre);
         addField(fLabel);
-        addRow(fBpm, fKey);
+        addField(fBpm);
         addField(fComposer);
-        addRow(fIsrc, fCopy);
         section("Notlar");
         addField(fComment);
-        addField(fLyrics);
 
         // alt çubuk
         LinearLayout bottom = new LinearLayout(this);
@@ -679,6 +697,10 @@ public class TagEditorActivity extends Activity {
             File result = f;
             try {
                 Id3.writeAny(f, t, true);
+                if (t.genre != null && !t.genre.trim().isEmpty()) {
+                    String gk = "genre_cnt_" + t.genre.trim().toLowerCase(java.util.Locale.ROOT);
+                    Prefs.puti(gk, Prefs.geti(gk, 0) + 1);
+                }
                 if (renameOnSave) {
                     File target = Patterns.target(f, Prefs.get("name_pattern", "{artist} - {title}"), t, index);
                     if (!target.equals(f)) {
