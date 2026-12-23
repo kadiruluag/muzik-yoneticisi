@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Tam ekran oynatıcıda ses düğmesi çalışmıyordu (sistem ses paneli açılmıyordu); artık kendi ses penceresi açılıyor, kaydırıcıyla ses ayarlanıyor.\n"
+            "Tam ekran oynatıcıda (i) düğmesine uzun basınca çalan şarkının MP3 etiket düzenleyicisi açılıyor.\n"
+          + "Tam ekran oynatıcıda ses düğmesi çalışmıyordu (sistem ses paneli açılmıyordu); artık kendi ses penceresi açılıyor, kaydırıcıyla ses ayarlanıyor.\n"
           + "⋮ menüsündeki satırlar dokununca çalışmıyordu (menü kapanınca komut kuyrukta kalıyordu); düzeltildi.\n"
           + "⋮ menüsü: sade çizgi simgeler, üstte gri klasör adı, ayırıcı çizgi.\n"
           + "Arama kutusuna iki kez hızlı dokununca yazılı kelime temizleniyor.\n"

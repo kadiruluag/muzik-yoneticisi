@@ -809,7 +809,17 @@ public final class PlayerUi implements Player.Listener {
         final IconView shuf = new IconView(act, IconView.SHUFFLE, Theme.TEXT2);
         final IconView rep = new IconView(act, IconView.REPEAT, Theme.TEXT2);
         acts.addView(actCell(heart, () -> { File cf = pl.current(); if (cf != null) { boolean nf = PlaylistView.toggleFavQuiet(act, cf); updateFav(); popHeartOn(heart, nf); } }), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
-        acts.addView(actCell(new IconView(act, IconView.INFO, Theme.TEXT2), () -> showFileInfo()), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
+        View infoCell = actCell(new IconView(act, IconView.INFO, Theme.TEXT2), () -> showFileInfo());
+        infoCell.setOnLongClickListener(v -> {
+            File cf = pl.current();
+            if (cf == null) return true;
+            if (!Utils.isTaggable(cf)) { Utils.toast(act, "Etiket düzenleme yalnızca MP3, FLAC ve AIFF için"); return true; }
+            v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+            d.dismiss();
+            host.editTags(cf);
+            return true;
+        });
+        acts.addView(infoCell, new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
         acts.addView(actCell(new IconView(act, IconView.LIST, Theme.TEXT2), () -> { d.dismiss(); host.openLibrary(); }), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
         acts.addView(actCell(new IconView(act, IconView.DOTS_H, Theme.TEXT2), () -> PlayOptions.show(act)), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
         acts.addView(actCell(new IconView(act, IconView.YT_SEARCH, Theme.TEXT2), this::searchYoutube), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
