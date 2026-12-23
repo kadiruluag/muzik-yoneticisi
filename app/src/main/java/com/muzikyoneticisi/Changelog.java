@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Müzik çalmama sorununa karşı: dosya yolu açılamazsa dosya tanıtıcısıyla yeniden deniyor, hâlâ olmazsa hata kodunu ekranda gösteriyor; ses odağı verilmese de çalmaya başlıyor.\n"
+            "Şarkılar çalmıyor, hepsi “Çalınamadı (-38)” veriyordu: hazırlanmadan süre/konum okumak çaların hata vermesine yol açıyordu. Eski güvenli okuma geri getirildi.\n"
+          + "Müzik çalmama sorununa karşı: dosya yolu açılamazsa dosya tanıtıcısıyla yeniden deniyor, hâlâ olmazsa hata kodunu ekranda gösteriyor; ses odağı verilmese de çalmaya başlıyor.\n"
           + "Oynat’a basınca hiçbir şey olmama (0:00’da takılı kalan şarkı) düzeltildi: çalar hazırlanmada takılıysa oynat şarkıyı baştan kuruyor.\n"
           + "Dosya menüsünde “Çöp kutusuna at” en alttan yukarıya, “Seç”in hemen altına alındı.\n"
           + "Oynatıcıdaki ⋮ menüsüne “Şarkıyı sil (çöp kutusuna at)” eklendi: onay sorar, sıradaki şarkıya geçer, dosyayı çöp kutusuna taşır.\n"
