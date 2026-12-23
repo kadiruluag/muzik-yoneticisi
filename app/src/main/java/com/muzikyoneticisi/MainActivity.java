@@ -63,6 +63,8 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     private List<Storage.Root> roots = new ArrayList<>();
     private final List<File> clip = new ArrayList<>();
     private boolean clipCut;
+    private android.widget.CheckBox pasteMove;
+    private boolean pasteSync;
     private boolean searchShown;
     private View permView;
 
@@ -490,7 +492,16 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         pasteBar.setPadding(Theme.dp(18), Theme.dp(8), Theme.dp(10), Theme.dp(8));
         pasteBar.setVisibility(View.GONE);
         pasteText = Theme.text(this, "", 13, Theme.TEXT, true);
-        pasteBar.addView(pasteText, new LinearLayout.LayoutParams(0, -2, 1f));
+        pasteMove = new android.widget.CheckBox(this);
+        pasteMove.setText("Taşıma modu (kaynak dosyaları sil)");
+        pasteMove.setTextSize(12);
+        pasteMove.setTextColor(Theme.TEXT2);
+        pasteMove.setOnCheckedChangeListener((b, on) -> { if (pasteSync) return; clipCut = on; updateBars(); });
+        LinearLayout pasteCol = new LinearLayout(this);
+        pasteCol.setOrientation(LinearLayout.VERTICAL);
+        pasteCol.addView(pasteText, new LinearLayout.LayoutParams(-1, -2));
+        pasteCol.addView(pasteMove, new LinearLayout.LayoutParams(-1, -2));
+        pasteBar.addView(pasteCol, new LinearLayout.LayoutParams(0, -2, 1f));
         FrameLayout cancel = new FrameLayout(this);
         cancel.setBackground(Theme.rippleCircle(0));
         cancel.addView(new IconView(this, IconView.CLOSE, Theme.TEXT2), new FrameLayout.LayoutParams(Theme.dp(22), Theme.dp(22), Gravity.CENTER));
@@ -1427,7 +1438,12 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         xpSync();
         if (!clip.isEmpty()) {
             pasteBar.setVisibility(View.VISIBLE);
-            pasteText.setText(clip.size() + " öğe " + (clipCut ? "taşınacak" : "kopyalanacak"));
+            File src = clip.get(0).getParentFile();
+            File dstDir = active().dir();
+            pasteText.setText("📋 " + (clip.size() == 1 ? clip.get(0).getName() : clip.size() + " öğe")
+                    + "\n" + (src == null ? "" : src.getName()) + "  →  " + (dstDir == null ? "?" : dstDir.getName())
+                    + "  (" + (clipCut ? "taşınacak" : "kopyalanacak") + ")");
+            pasteSync = true; pasteMove.setChecked(clipCut); pasteSync = false;
         } else {
             pasteBar.setVisibility(View.GONE);
         }
@@ -1575,6 +1591,8 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         else m.item(IconView.FILE, "Aç", () -> p.openItem(f));
         m.item(IconView.CHECK, "Seç (çoklu seçim)", () -> p.selectOnly(f));
         m.divider();
+        m.item(IconView.COPY, "Panoya kopyala", () -> setClip(one, false));
+        m.item(IconView.MOVE, "Panoya kes (taşımak için)", () -> setClip(one, true));
         m.item(IconView.COPY, "Klasöre kopyala…", () -> pickAndTransfer(one, false));
         m.item(IconView.MOVE, "Klasöre taşı…", () -> pickAndTransfer(one, true));
         m.item(IconView.EDIT, "Yeniden adlandır", () -> rename(f));
@@ -1606,9 +1624,11 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         m.show(x, y);
     }
 
-    private void setClip(boolean cut) {
+    private void setClip(boolean cut) { setClip(active().selectedFiles(), cut); }
+
+    private void setClip(List<File> files, boolean cut) {
         clip.clear();
-        clip.addAll(active().selectedFiles());
+        clip.addAll(files);
         clipCut = cut;
         active().clearSelection();
         updateBars();
