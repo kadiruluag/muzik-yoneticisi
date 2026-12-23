@@ -97,20 +97,22 @@ public class PaneTabs extends View {
             name.setTextSize(Theme.dp(13.5f));
             txt[i] = TextUtils.ellipsize(names[i], name, Math.max(10, avail), TextUtils.TruncateAt.MIDDLE);
             tws[i] = name.measureText(txt[i], 0, txt[i].length());
-            final float lw = Theme.dp(18);                       // “A” / “B” harfi alanı
+            final float lw = Theme.dp(26);                       // klasör simgesi alanı
             final float group = lw + tws[i];
             tx[i] = segW * (i + 0.5f) - group / 2f;
-            letter.setTextSize(Theme.dp(12));
-            letter.setColor(lerp(Theme.TEXT3, Theme.ACCENT, t));
-            letter.setTextAlign(Paint.Align.LEFT);
-            cv.drawText(i == 0 ? "A" : "B", tx[i], hh / 2 - Theme.dp(2) - (letter.descent() + letter.ascent()) / 2, letter);
+            final int ic = lerp(Theme.TEXT3, Theme.ACCENT, t);
+            final int isz = Theme.dp(18);
+            IconDrawable fd = new IconDrawable(IconView.FOLDER, ic);
+            final int top = (int) (hh / 2 - Theme.dp(2) - isz / 2f);
+            fd.setBounds((int) tx[i], top, (int) tx[i] + isz, top + isz);
+            fd.draw(cv);
             cv.drawText(txt[i], 0, txt[i].length(), tx[i] + lw, hh / 2 - Theme.dp(2) - (name.descent() + name.ascent()) / 2, name);
         }
 
         // kayan gösterge: iki etiketin arasında yumuşakça akar
         final float p = Math.max(0f, Math.min(1f, pos));
-        final float l0 = tx[0], r0 = tx[0] + Theme.dp(18) + tws[0];
-        final float l1 = tx[1], r1 = tx[1] + Theme.dp(18) + tws[1];
+        final float l0 = tx[0], r0 = tx[0] + Theme.dp(26) + tws[0];
+        final float l1 = tx[1], r1 = tx[1] + Theme.dp(26) + tws[1];
         // ön kenar arka kenardan hızlı ilerler (sıvı izlenimi)
         final float lead = (float) (1 - Math.pow(1 - p, 2));
         final float trail = p * p;

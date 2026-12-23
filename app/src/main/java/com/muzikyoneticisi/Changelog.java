@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Menü yazıları biraz kalınlaştırıldı (açılır menüler, alt pencereler ve sol çekmece).\n"
+            "A/B panel şeridinde A ve B harfleri yerine klasör simgesi gösteriliyor.\n"
+          + "Menü yazıları biraz kalınlaştırıldı (açılır menüler, alt pencereler ve sol çekmece).\n"
           + "Seçim çubuğundaki “Seçenekler” menüsü sağdaki ⋮ menüsü gibi sade, çizgi simgeli açılır menüye çevrildi (düğmenin üstünde açılır).\n"
           + "Mini oynatıcıdan karıştır ve tekrarla simgeleri kaldırıldı; şarkı adı artık daha uzun görünüyor.\n"
           + "Mini oynatıcıda şarkı adını aşağı sürükleyip listeye bırakınca dosya açık klasöre taşınır (aşağı çekilme animasyonuyla). Şarkı adına uzun basınca dosya klasörde gösterilir. Albüm resmine dokununca ya da aşağı kaydırınca açılır oynatıcı açılır; sağa-sola kaydırma yine açılır oynatıcıyı açar.\n"
