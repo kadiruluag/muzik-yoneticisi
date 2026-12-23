@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Dosya listesinde en üstteyken aşağı çekip bırakınca klasör yenileniyor.\n"
+            "Etiket düzenleyicide “İnternetten bilgileri bul”un altında büyük “Dosya adından doldur” düğmesi: “Sanatçı - Başlık” dosya adını tek dokunuşla Sanatçı ve Başlık alanlarına yazar.\n"
+          + "Dosya listesinde en üstteyken aşağı çekip bırakınca klasör yenileniyor.\n"
           + "Taşı/Kopyala klasör seçicide, taşınan dosyanın (ya da klasörün) adı artık başlığın altında net görünüyor; birden fazla seçildiyse sayısı yazıyor. Uzun adlar kayan yazı olarak baştan sona akıyor.\n"
           + "Diller gözden geçirildi: son eklenen yaklaşık 550 arayüz metni çeviri listesine eklendi (Ayarlar, Çalma listeleri, Radyo, Kesme, Oynatıcı…); “Başlık: değer” gibi birleşik metinler parça parça çevriliyor; İngilizce paket tamamlandı; oynatıcıdaki İngilizce uyarılar Türkçeleştirildi.\n"
           + "Hızlı erişim ve Yer imleri: bir satıra basılı tutunca düzenleme modu açılır; satırlar iPhone gibi sallanır, solda tutamaçla yukarı aşağı sürüklenir, sağdaki kırmızı eksiyle silinir. “Bitti” ya da geri tuşuyla çıkılır; gizlenen hızlı erişimler geri getirilebilir.\n"

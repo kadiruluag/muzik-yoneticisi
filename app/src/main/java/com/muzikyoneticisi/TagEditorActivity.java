@@ -181,6 +181,17 @@ public class TagEditorActivity extends Activity {
         wp.topMargin = Theme.dp(16);
         content.addView(web, wp);
 
+        TextView fill = Theme.text(this, "Dosya adından doldur  (Sanatçı - Başlık)", 14, Theme.ACCENT, true);
+        fill.setGravity(Gravity.CENTER);
+        fill.setBackground(Theme.ripple(Theme.outline(Color.TRANSPARENT, Theme.ACCENT, 16), 16));
+        fill.setOnClickListener(v -> {
+            tool("fromname");
+            Utils.toast(this, "Sanatçı ve başlık dosya adından dolduruldu");
+        });
+        LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(-1, Theme.dp(48));
+        fp.topMargin = Theme.dp(10);
+        content.addView(fill, fp);
+
         // araçlar
         HorizontalScrollView hs = new HorizontalScrollView(this);
         hs.setHorizontalScrollBarEnabled(false);
