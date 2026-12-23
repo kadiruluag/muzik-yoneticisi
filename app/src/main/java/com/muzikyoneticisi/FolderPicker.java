@@ -48,8 +48,11 @@ public final class FolderPicker {
         root.addView(Theme.text(a, title, 18, Theme.TEXT, true));
         if (subject != null) {
             TextView sj = Theme.text(a, subject, 14, Theme.ACCENT, true);
-            sj.setMaxLines(3);
-            sj.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+            sj.setSingleLine(true);
+            sj.setHorizontallyScrolling(true);
+            sj.setEllipsize(android.text.TextUtils.TruncateAt.MARQUEE);
+            sj.setMarqueeRepeatLimit(-1);
+            sj.setSelected(true);
             sj.setPadding(Theme.dp(12), Theme.dp(8), Theme.dp(12), Theme.dp(8));
             sj.setBackground(Theme.rounded(Theme.SURFACE3, 12));
             LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, -2);
