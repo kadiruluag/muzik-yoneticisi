@@ -32,6 +32,8 @@ public final class Player {
     private final List<File> queue = new ArrayList<>();
     private int index = -1;
     private boolean prepared;
+    private boolean useFd, retriedFd, retryingFd;
+    private long prepStamp;
     private boolean wantPlay;
     private int repeat = 0; // 0 kapalı, 1 liste, 2 tek şarkı
     private boolean shuffle;
@@ -215,6 +217,9 @@ public final class Player {
         Stats.record(queue.get(i));
         wantPlay = true;
         prepared = false;
+        if (!retryingFd) { useFd = false; retriedFd = false; }
+        retryingFd = false;
+        prepStamp = android.os.SystemClock.uptimeMillis();
         try {
             ctx.startForegroundService(new Intent(ctx, PlayService.class));
         } catch (Throwable ignored) { }
@@ -225,12 +230,17 @@ public final class Player {
                     .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
             mp.setWakeMode(ctx, PowerManager.PARTIAL_WAKE_LOCK);
             Eq.attach(mp.getAudioSessionId());
-            mp.setDataSource(queue.get(i).getAbsolutePath());
+            if (useFd) {
+                try (java.io.FileInputStream fis = new java.io.FileInputStream(queue.get(i))) { mp.setDataSource(fis.getFD()); }
+            } else mp.setDataSource(queue.get(i).getAbsolutePath());
             mp.setOnPreparedListener(m -> {
                 prepared = true;
                 failures = 0;
                 if (startPos > 0) { try { m.seekTo(startPos); } catch (Exception ignored) { } startPos = 0; }
-                if (wantPlay && requestFocus()) { m.start(); registerNoisy(true); applySpeed(); }
+                if (wantPlay) {
+                    if (requestFocus()) { m.start(); registerNoisy(true); applySpeed(); }
+                    else { try { m.start(); registerNoisy(true); applySpeed(); } catch (Exception ignored) { } }  // odak verilmese de çal
+                }
                 applyVol();
                 fire();
                 prepareNext();
@@ -238,7 +248,15 @@ public final class Player {
             mp.setOnCompletionListener(this::onDone);
             mp.setOnErrorListener((m, what, extra) -> {
                 prepared = false;
-                error = "Çalınamadı: " + queue.get(index).getName();
+                if (!retriedFd) {   // önce dosya tanıtıcısı (FD) yöntemiyle bir kez daha dene
+                    retriedFd = true; useFd = true; retryingFd = true;
+                    final int ix = index;
+                    release();
+                    playIndex(ix);
+                    return true;
+                }
+                error = "Çalınamadı (" + what + "/" + extra + "): " + queue.get(index).getName();
+                Utils.toast(ctx, error);
                 failures++;
                 release();
                 fire();
@@ -248,6 +266,7 @@ public final class Player {
             mp.prepareAsync();
         } catch (Exception e) {
             error = "Çalınamadı: " + e.getMessage();
+            Utils.toast(ctx, error);
             release();
         }
         fire();
