@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "A/B panel şeridi yenilendi: parmağı izleyen, kayarken sıvı gibi uzayıp kısalan ışıklı kapsül, A/B rozetleri. Şeride dokun ya da sağa-sola sürükle, listeyi sağa-sola kaydırmak da daha kolay; değiştir düğmesi dönüyor.\n"
+            "A/B panel geçişi artık 3 boyutlu küp dönüşü: paneller bir küpün yüzleri gibi dönerek yer değiştiriyor (animasyon kapalıysa düz geçiş).\n"
+          + "A/B panel şeridi yenilendi: parmağı izleyen, kayarken sıvı gibi uzayıp kısalan ışıklı kapsül, A/B rozetleri. Şeride dokun ya da sağa-sola sürükle, listeyi sağa-sola kaydırmak da daha kolay; değiştir düğmesi dönüyor.\n"
           + "Çoklu seçim çubuğu yenilendi: “N öğe seçildi ⏱ toplam süre” satırı ve üç düğme (Seçenekler, Gelişmiş seçim, İptal et). Gelişmiş seçim: hepsini seç, seçimleri kaldır, ilk ve son seçilenin arasını seç, seçimi tersine çevir.\n"
           + "Etiket düzenleyici: Kaydet’e basınca kaydedip çıkar; Tür listesi kaydırılır, en çok seçilenler üstte; Anahtar, ISRC, Telif ve Söz alanları kaldırıldı (dosyadaki bilgiler silinmez). Listede satıra uzun basınca çoklu seçim başlar, albüm resmine uzun basınca sağ tık menüsü açılır.\n"
           + "Tam ekran oynatıcıda (i) düğmesine uzun basınca çalan şarkının MP3 etiket düzenleyicisi açılıyor.\n"

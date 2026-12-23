@@ -42,7 +42,21 @@ public class Pager extends FrameLayout {
         int w = getWidth();
         for (int i = 0; i < getChildCount(); i++) {
             View v = getChildAt(i);
-            v.setTranslationX((i - pos) * w);
+            float d = i - pos;
+            v.setTranslationX(d * w);
+            if (Anim.style() == 0) {
+                v.setRotationY(0f); v.setAlpha(1f); v.setScaleX(1f); v.setScaleY(1f);
+                continue;
+            }
+            // küp geçişi: paneller bir küpün iki yüzü gibi dönerek yer değiştirir
+            float ad = Math.min(1f, Math.abs(d));
+            v.setCameraDistance(getResources().getDisplayMetrics().density * 9000f);
+            v.setPivotX(d < 0 ? w : 0f);
+            v.setPivotY(getHeight() * 0.5f);
+            v.setRotationY(70f * d);
+            v.setScaleX(1f - 0.06f * ad);
+            v.setScaleY(1f - 0.06f * ad);
+            v.setAlpha(1f - 0.35f * ad);
         }
         if (scrollListener != null) scrollListener.onScroll(pos);
     }
