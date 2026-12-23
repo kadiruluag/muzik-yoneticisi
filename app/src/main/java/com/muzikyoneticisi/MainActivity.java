@@ -571,14 +571,14 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         if (adv) selAdvBtn = c;
     }
 
-    private void selectionOptionsSheet(final int count) {
-        Sheet s = new Sheet(this).title("Seçili " + count + " öğe için seçenekler");
+    private void selectionOptionsSheet(final int count, View anchor) {
+        DropMenu dm = new DropMenu(this).header("Seçili " + count + " öğe için seçenekler");
         for (Object[] a : selActs) {
             final Runnable r = (Runnable) a[2];
-            if ((Integer) a[0] == IconView.TRASH) s.item((Integer) a[0], (String) a[1], Theme.DANGER, r);
-            else s.item((Integer) a[0], (String) a[1], r);
+            if ((Integer) a[0] == IconView.TRASH) dm.danger((Integer) a[0], (String) a[1], r);
+            else dm.item((Integer) a[0], (String) a[1], r);
         }
-        s.show();
+        dm.show(anchor);
     }
 
     private void advancedSelectionMenu(View anchor) {
@@ -651,7 +651,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         final int cnt = sel.size();
         selButton(IconView.CLOSE, "İptal et", false, v -> p.clearSelection(), false);
         selButton(IconView.SELECT_ALL, "Gelişmiş seçim", false, v -> advancedSelectionMenu(v), true);
-        selButton(IconView.MENU, "Seçenekler", false, v -> selectionOptionsSheet(cnt), false);
+        selButton(IconView.MENU, "Seçenekler", false, v -> selectionOptionsSheet(cnt, v), false);
     }
 
     /** Yalnızca simge; uzun basınca işlevin adı görünür. */

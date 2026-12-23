@@ -81,6 +81,13 @@ public final class DropMenu {
         pw.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         pw.setOutsideTouchable(true);
         pw.setElevation(Theme.dp(10));
-        pw.showAsDropDown(anchor, 0, -Theme.dp(8), Gravity.END);
+        int[] loc = new int[2];
+        anchor.getLocationOnScreen(loc);
+        if (loc[1] > sh / 2) {
+            // düğme ekranın altındaysa menü düğmenin üstüne açılır
+            pw.showAsDropDown(anchor, 0, -(anchor.getHeight() + h + Theme.dp(8)), Gravity.END);
+        } else {
+            pw.showAsDropDown(anchor, 0, -Theme.dp(8), Gravity.END);
+        }
     }
 }
