@@ -66,7 +66,7 @@ public class PaneTabs extends View {
     public void setPos(float p) { pos = p; invalidate(); }
 
     @Override protected void onMeasure(int wm, int hm) {
-        setMeasuredDimension(MeasureSpec.getSize(wm), Theme.dp(46));
+        setMeasuredDimension(MeasureSpec.getSize(wm), Theme.dp(42));
     }
 
     private static int lerp(int a, int b, float t) {
@@ -80,59 +80,46 @@ public class PaneTabs extends View {
 
     @Override protected void onDraw(Canvas cv) {
         final float w = getWidth(), hh = getHeight();
-        final float pad = Theme.dp(4);
-        final float segW = (w - 2 * pad) / 2f;
-        final float thumbH = hh - 2 * pad;
+        final float segW = w / 2f;
+        final float baseY = hh - Theme.dp(3);
 
-        // zemin
-        track.setColor(Theme.SURFACE2);
-        r.set(0, 0, w, hh);
-        cv.drawRoundRect(r, hh / 2, hh / 2, track);
-        rim.setColor(lerp(0x00000000, Theme.TEXT3, 0.35f));
-        r.set(rim.getStrokeWidth() / 2, rim.getStrokeWidth() / 2, w - rim.getStrokeWidth() / 2, hh - rim.getStrokeWidth() / 2);
-        cv.drawRoundRect(r, hh / 2, hh / 2, rim);
+        // ince taban çizgisi
+        track.setColor(lerp(0x00000000, Theme.TEXT3, 0.28f));
+        r.set(0, baseY - Theme.dp(0.5f), w, baseY + Theme.dp(0.5f));
+        cv.drawRect(r, track);
 
-        // kapsül: kayarken uzar (sıvı etkisi)
-        final float p = Math.max(0f, Math.min(1f, pos));
-        final float stretch = 1f + 0.26f * (float) Math.sin(Math.PI * p);
-        final float tw = segW * stretch;
-        final float center = pad + segW * (0.5f + pos);
-        float left = center - tw / 2f, right = center + tw / 2f;
-        left = Math.max(pad * 0.5f, left);
-        right = Math.min(w - pad * 0.5f, right);
-        for (int k = 3; k >= 1; k--) {
-            glow.setColor(lerp(0x00000000, Theme.ACCENT, 0.10f * (4 - k) / 3f));
-            r.set(left - Theme.dp(2.5f) * k, pad - Theme.dp(2.5f) * k, right + Theme.dp(2.5f) * k, pad + thumbH + Theme.dp(2.5f) * k);
-            cv.drawRoundRect(r, thumbH, thumbH, glow);
-        }
-        thumb.setShader(new LinearGradient(left, 0, right, 0, Theme.ACCENT, Theme.ACCENT2, Shader.TileMode.CLAMP));
-        r.set(left, pad, right, pad + thumbH);
-        cv.drawRoundRect(r, thumbH / 2, thumbH / 2, thumb);
-        // üst parlama
-        thumb.setShader(null);
-        thumb.setColor(0x26FFFFFF);
-        r.set(left + thumbH / 3, pad + Theme.dp(2), right - thumbH / 3, pad + thumbH * 0.46f);
-        cv.drawRoundRect(r, thumbH, thumbH, thumb);
-
-        // etiketler
-        final float bd = Theme.dp(22);
-        final float gap = Theme.dp(8);
+        final float avail = segW - Theme.dp(34);
+        final float[] tx = new float[2], tws = new float[2];
+        final CharSequence[] txt = new CharSequence[2];
         for (int i = 0; i < 2; i++) {
             final float t = 1f - Math.min(1f, Math.abs(pos - i));
-            final float cx = pad + segW * (i + 0.5f);
-            final float avail = segW - bd - gap - Theme.dp(16);
-            name.setColor(lerp(Theme.TEXT2, 0xFFFFFFFF, t));
-            CharSequence txt = TextUtils.ellipsize(names[i], name, Math.max(10, avail), TextUtils.TruncateAt.MIDDLE);
-            float tw2 = name.measureText(txt, 0, txt.length());
-            float group = bd + gap + tw2;
-            float x0 = cx - group / 2f;
-            // rozet
-            badge.setColor(lerp(lerp(0x00000000, Theme.TEXT3, 0.30f), 0x55FFFFFF, t));
-            cv.drawCircle(x0 + bd / 2, hh / 2, bd / 2, badge);
-            letter.setColor(lerp(Theme.TEXT2, 0xFFFFFFFF, t));
-            cv.drawText(i == 0 ? "A" : "B", x0 + bd / 2, hh / 2 - (letter.descent() + letter.ascent()) / 2, letter);
-            cv.drawText(txt, 0, txt.length(), x0 + bd + gap, hh / 2 - (name.descent() + name.ascent()) / 2, name);
+            name.setColor(lerp(Theme.TEXT3, Theme.TEXT, t));
+            name.setTextSize(Theme.dp(13.5f));
+            txt[i] = TextUtils.ellipsize(names[i], name, Math.max(10, avail), TextUtils.TruncateAt.MIDDLE);
+            tws[i] = name.measureText(txt[i], 0, txt[i].length());
+            final float lw = Theme.dp(18);                       // “A” / “B” harfi alanı
+            final float group = lw + tws[i];
+            tx[i] = segW * (i + 0.5f) - group / 2f;
+            letter.setTextSize(Theme.dp(12));
+            letter.setColor(lerp(Theme.TEXT3, Theme.ACCENT, t));
+            letter.setTextAlign(Paint.Align.LEFT);
+            cv.drawText(i == 0 ? "A" : "B", tx[i], hh / 2 - Theme.dp(2) - (letter.descent() + letter.ascent()) / 2, letter);
+            cv.drawText(txt[i], 0, txt[i].length(), tx[i] + lw, hh / 2 - Theme.dp(2) - (name.descent() + name.ascent()) / 2, name);
         }
+
+        // kayan gösterge: iki etiketin arasında yumuşakça akar
+        final float p = Math.max(0f, Math.min(1f, pos));
+        final float l0 = tx[0], r0 = tx[0] + Theme.dp(18) + tws[0];
+        final float l1 = tx[1], r1 = tx[1] + Theme.dp(18) + tws[1];
+        // ön kenar arka kenardan hızlı ilerler (sıvı izlenimi)
+        final float lead = (float) (1 - Math.pow(1 - p, 2));
+        final float trail = p * p;
+        final float left = l0 + (l1 - l0) * trail;
+        final float right = r0 + (r1 - r0) * lead;
+        thumb.setShader(new LinearGradient(left, 0, Math.max(left + 1, right), 0, Theme.ACCENT, Theme.ACCENT2, Shader.TileMode.CLAMP));
+        r.set(left, baseY - Theme.dp(1.5f), right, baseY + Theme.dp(1.5f));
+        cv.drawRoundRect(r, Theme.dp(2), Theme.dp(2), thumb);
+        thumb.setShader(null);
     }
 
     @Override public boolean onTouchEvent(MotionEvent e) {

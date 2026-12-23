@@ -48,15 +48,15 @@ public class Pager extends FrameLayout {
                 v.setRotationY(0f); v.setAlpha(1f); v.setScaleX(1f); v.setScaleY(1f);
                 continue;
             }
-            // küp geçişi: paneller bir küpün iki yüzü gibi dönerek yer değiştirir
+            // yumuşak derinlik geçişi: paneller hafifçe eğilip küçülerek kayar
             float ad = Math.min(1f, Math.abs(d));
             v.setCameraDistance(getResources().getDisplayMetrics().density * 9000f);
-            v.setPivotX(d < 0 ? w : 0f);
+            v.setPivotX(d < 0 ? w * 0.9f : w * 0.1f);
             v.setPivotY(getHeight() * 0.5f);
-            v.setRotationY(70f * d);
-            v.setScaleX(1f - 0.06f * ad);
-            v.setScaleY(1f - 0.06f * ad);
-            v.setAlpha(1f - 0.35f * ad);
+            v.setRotationY(16f * d);
+            v.setScaleX(1f - 0.05f * ad);
+            v.setScaleY(1f - 0.05f * ad);
+            v.setAlpha(1f - 0.45f * ad);
         }
         if (scrollListener != null) scrollListener.onScroll(pos);
     }
