@@ -534,26 +534,77 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     }
 
     private LinearLayout selRow;
+    private TextView selInfo;
+    private View selAdvBtn;
+    /** Seçenekler penceresindeki satırlar: simge, ad, eylem. */
+    private final List<Object[]> selActs = new ArrayList<>();
 
     private void buildSelectionBar() {
         selBar = new LinearLayout(this);
-        selBar.setBackgroundColor(Theme.SURFACE);
+        selBar.setOrientation(LinearLayout.VERTICAL);
+        selBar.setBackground(Theme.rounded(Theme.SURFACE, 14));
         selBar.setVisibility(View.GONE);
-        HorizontalScrollView hs = new HorizontalScrollView(this);
-        hs.setHorizontalScrollBarEnabled(false);
-        hs.setFillViewport(true);
+        selInfo = Theme.text(this, "", 13, Theme.TEXT2, true);
+        selInfo.setPadding(Theme.dp(16), Theme.dp(10), Theme.dp(16), Theme.dp(2));
+        selBar.addView(selInfo, new LinearLayout.LayoutParams(-1, -2));
         selRow = new LinearLayout(this);
         selRow.setGravity(Gravity.CENTER_VERTICAL);
-        selRow.setPadding(Theme.dp(4), Theme.dp(4), Theme.dp(4), Theme.dp(4));
-        hs.addView(selRow, new FrameLayout.LayoutParams(-1, -2));
-        selBar.addView(hs, new LinearLayout.LayoutParams(-1, -2));
-        column.addView(selBar, new LinearLayout.LayoutParams(-1, -2));
+        selRow.setPadding(Theme.dp(4), Theme.dp(2), Theme.dp(4), Theme.dp(6));
+        selBar.addView(selRow, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, -2);
+        bp.setMargins(Theme.dp(8), Theme.dp(4), Theme.dp(8), Theme.dp(4));
+        column.addView(selBar, bp);
+    }
+
+    private void selButton(int icon, String label, boolean danger, View.OnClickListener l, boolean adv) {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setGravity(Gravity.CENTER_HORIZONTAL);
+        c.setPadding(0, Theme.dp(6), 0, Theme.dp(6));
+        c.setBackground(Theme.ripple(Theme.rounded(Color.TRANSPARENT, 14), 14));
+        c.addView(new IconView(this, icon, danger ? Theme.DANGER : Theme.TEXT), new LinearLayout.LayoutParams(Theme.dp(24), Theme.dp(24)));
+        TextView t = Theme.text(this, label, 11, danger ? Theme.DANGER : Theme.TEXT2, true);
+        t.setSingleLine(true);
+        t.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-2, -2);
+        tp.topMargin = Theme.dp(3);
+        c.addView(t, tp);
+        c.setOnClickListener(l);
+        selRow.addView(c, new LinearLayout.LayoutParams(0, -2, 1f));
+        if (adv) selAdvBtn = c;
+    }
+
+    private void selectionOptionsSheet(final int count) {
+        Sheet s = new Sheet(this).title("Seçili " + count + " öğe için seçenekler");
+        for (Object[] a : selActs) {
+            final Runnable r = (Runnable) a[2];
+            if ((Integer) a[0] == IconView.TRASH) s.item((Integer) a[0], (String) a[1], Theme.DANGER, r);
+            else s.item((Integer) a[0], (String) a[1], r);
+        }
+        s.show();
+    }
+
+    private void advancedSelectionMenu(View anchor) {
+        final PaneView p = active();
+        new DropMenu(this)
+                .item(IconView.SELECT_ALL, "Bu listedeki hepsini seç", p::selectAll)
+                .item(IconView.CLOSE, "Listedeki tüm seçimleri kaldır", p::clearSelection)
+                .item(IconView.MOVE, "İlk ve son seçilen öğelerin arasını seç", p::selectRange)
+                .item(IconView.SWAP, "Seçimi tersine çevir", p::invertSelection)
+                .show(anchor);
     }
 
     private void rebuildSelectionBar() {
         selRow.removeAllViews();
+        selActs.clear();
         final PaneView p = active();
         final List<File> sel = p.selectedFiles();
+        long totalMs = 0;
+        for (File sf : sel) {
+            Thumbs.Meta tm = sf.isFile() ? Thumbs.get().cachedMeta(sf) : null;
+            if (tm != null && tm.duration > 0) totalMs += tm.duration;
+        }
+        selInfo.setText(sel.size() + " öğe seçildi" + (totalMs > 0 ? "   ⏱ " + Utils.dur(totalMs) : ""));
         boolean anyMp3 = false, anyAudio = false, single = sel.size() == 1;
         for (File f : sel) {
             if (Utils.isTaggable(f)) anyMp3 = true;
@@ -600,48 +651,17 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         addSelAction(IconView.INFO, "Özellikler", "Bilgi", () -> showProperties(sel));
         addSelAction(IconView.MOVE, "Klasöre taşı", "Taşı", () -> pickAndTransfer(sel, true));
         hintLabels = false;
+        final int cnt = sel.size();
+        selButton(IconView.MENU, "Seçenekler", false, v -> selectionOptionsSheet(cnt), false);
+        selButton(IconView.SELECT_ALL, "Gelişmiş seçim", false, v -> advancedSelectionMenu(v), true);
+        selButton(IconView.CLOSE, "İptal et", false, v -> p.clearSelection(), false);
     }
 
     /** Yalnızca simge; uzun basınca işlevin adı görünür. */
     private boolean hintLabels;
 
     private void addSelAction(int icon, String label, String shortLabel, Runnable r) {
-        LinearLayout c = new LinearLayout(this);
-        c.setOrientation(LinearLayout.VERTICAL);
-        c.setGravity(Gravity.CENTER_HORIZONTAL);
-        c.setPadding(0, Theme.dp(9), 0, Theme.dp(9));
-        c.setBackground(Theme.ripple(Theme.rounded(Color.TRANSPARENT, 14), 14));
-        boolean danger = icon == IconView.TRASH;
-        c.addView(new IconView(this, icon, danger ? Theme.DANGER : Theme.TEXT), new LinearLayout.LayoutParams(Theme.dp(24), Theme.dp(24)));
-        if (hintLabels) {
-            // çubuk açılırken 1 sn boyunca işlev adları görünür, sonra yumuşakça kaybolur
-            TextView t = Theme.text(this, shortLabel, 10, danger ? Theme.DANGER : Theme.TEXT2, true);
-            t.setSingleLine(true);
-            t.setGravity(Gravity.CENTER);
-            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-2, -2);
-            tp.topMargin = Theme.dp(3);
-            c.addView(t, tp);
-            final int full = Theme.dp(16);
-            t.postDelayed(() -> {
-                android.animation.ValueAnimator va = android.animation.ValueAnimator.ofFloat(1f, 0f);
-                va.setDuration(220);
-                va.addUpdateListener(an -> {
-                    float f = (float) an.getAnimatedValue();
-                    t.setAlpha(f);
-                    LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) t.getLayoutParams();
-                    lp.height = (int) (full * f);
-                    lp.topMargin = (int) (Theme.dp(3) * f);
-                    t.setLayoutParams(lp);
-                    c.setPadding(0, Theme.dp(9), 0, (int) (Theme.dp(9) * f + Theme.dp(9) * (1 - f)));
-                });
-                va.start();
-            }, 3000);
-        }
-        c.setOnClickListener(v -> r.run());
-        hint(c, label);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
-        c.setMinimumWidth(Theme.dp(50));
-        selRow.addView(c, lp);
+        selActs.add(new Object[]{icon, label, r});
     }
 
     /** Uzun basınca işlev adını gösterir. */

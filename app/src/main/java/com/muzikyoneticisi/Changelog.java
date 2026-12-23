@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Etiket düzenleyici: Kaydet’e basınca kaydedip çıkar; Tür listesi kaydırılır, en çok seçilenler üstte; Anahtar, ISRC, Telif ve Söz alanları kaldırıldı (dosyadaki bilgiler silinmez). Listede satıra uzun basınca çoklu seçim başlar, albüm resmine uzun basınca sağ tık menüsü açılır.\n"
+            "Çoklu seçim çubuğu yenilendi: “N öğe seçildi ⏱ toplam süre” satırı ve üç düğme (Seçenekler, Gelişmiş seçim, İptal et). Gelişmiş seçim: hepsini seç, seçimleri kaldır, ilk ve son seçilenin arasını seç, seçimi tersine çevir.\n"
+          + "Etiket düzenleyici: Kaydet’e basınca kaydedip çıkar; Tür listesi kaydırılır, en çok seçilenler üstte; Anahtar, ISRC, Telif ve Söz alanları kaldırıldı (dosyadaki bilgiler silinmez). Listede satıra uzun basınca çoklu seçim başlar, albüm resmine uzun basınca sağ tık menüsü açılır.\n"
           + "Tam ekran oynatıcıda (i) düğmesine uzun basınca çalan şarkının MP3 etiket düzenleyicisi açılıyor.\n"
           + "Tam ekran oynatıcıda ses düğmesi çalışmıyordu (sistem ses paneli açılmıyordu); artık kendi ses penceresi açılıyor, kaydırıcıyla ses ayarlanıyor.\n"
           + "⋮ menüsündeki satırlar dokununca çalışmıyordu (menü kapanınca komut kuyrukta kalıyordu); düzeltildi.\n"

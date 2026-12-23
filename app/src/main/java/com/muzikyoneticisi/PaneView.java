@@ -219,6 +219,18 @@ public class PaneView extends LinearLayout {
         host.onSelectionChanged(this);
     }
 
+    /** İlk ve son seçilen öğelerin arasındakileri de seçer. */
+    public void selectRange() {
+        int lo = -1, hi = -1;
+        for (int i = 0; i < shown.size(); i++) {
+            if (selected.contains(shown.get(i).f.getAbsolutePath())) { if (lo < 0) lo = i; hi = i; }
+        }
+        if (lo < 0) { Utils.toast(getContext(), "Önce en az iki öğe seç"); return; }
+        for (int i = lo; i <= hi; i++) selected.add(shown.get(i).f.getAbsolutePath());
+        adapter.notifyDataSetChanged();
+        host.onSelectionChanged(this);
+    }
+
     public void selectWhere(int kind) {
         for (Entry e : shown) if (e.kind == kind) selected.add(e.f.getAbsolutePath());
         adapter.notifyDataSetChanged();
