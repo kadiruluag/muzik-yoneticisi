@@ -1592,6 +1592,8 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         else if (audio) m.item(IconView.PLAY, "Çal", () -> p.openItem(f));
         else m.item(IconView.FILE, "Aç", () -> p.openItem(f));
         m.item(IconView.CHECK, "Seç (çoklu seçim)", () -> p.selectOnly(f));
+        if (inTrash) m.danger(IconView.TRASH, "Kalıcı olarak sil", () -> { p.selectOnly(f); deleteSelected(); });
+        else m.danger(IconView.TRASH, "Çöp kutusuna at", () -> { p.selectOnly(f); trashSelected(); });
         m.divider();
         m.item(IconView.COPY, "Panoya kopyala", () -> setClip(one, false));
         m.item(IconView.MOVE, "Panoya kes (taşımak için)", () -> setClip(one, true));
@@ -1620,9 +1622,6 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         if (Utils.isTaggable(f)) m.item(IconView.TAG_EDIT, "Etiketi düzenle", () -> openTagEditor(new ArrayList<>(one), 0));
         if (!dir) m.item(IconView.SHARE, "Paylaş", () -> { p.selectOnly(f); shareSelected(); });
         m.item(IconView.INFO, "Bilgi", () -> showProperties(one));
-        m.divider();
-        if (inTrash) m.danger(IconView.TRASH, "Kalıcı olarak sil", () -> { p.selectOnly(f); deleteSelected(); });
-        else m.danger(IconView.TRASH, "Çöp kutusuna at", () -> { p.selectOnly(f); trashSelected(); });
         m.show(x, y);
     }
 
