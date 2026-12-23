@@ -15,6 +15,7 @@ public final class DropMenu {
     private final Context ctx;
     private final LinearLayout col;
     private PopupWindow pw;
+    private static final android.os.Handler MAIN = new android.os.Handler(android.os.Looper.getMainLooper());
 
     public DropMenu(Context c) {
         ctx = c;
@@ -59,7 +60,7 @@ public final class DropMenu {
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1f);
         tp.leftMargin = Theme.dp(16);
         row.addView(t, tp);
-        row.setOnClickListener(v -> { dismiss(); if (r != null) v.post(r); });
+        row.setOnClickListener(v -> { dismiss(); if (r != null) MAIN.post(r); });
         col.addView(row, new LinearLayout.LayoutParams(-1, Theme.dp(52)));
         return this;
     }
