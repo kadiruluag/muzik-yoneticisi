@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Çalma seçenekleri menüsüne “Etiketleri düzenle” eklendi; çalan şarkının etiket düzenleyicisi doğrudan açılır.\n"
+            "Panel şeridindeki klasör simgeleri büyütüldü.\n"
+          + "Çalma seçenekleri menüsüne “Etiketleri düzenle” eklendi; çalan şarkının etiket düzenleyicisi doğrudan açılır.\n"
           + "Etiket düzenleyicide kapak resmine dokununca resim tam ekran açılır (iki parmakla yakınlaştır, çift dokun büyüt, tek dokun kapat). Kapağı değiştirmek için “Kapağı değiştir” düğmesi duruyor.\n"
           + "A/B panel şeridinde A ve B harfleri yerine klasör simgesi gösteriliyor.\n"
           + "Menü yazıları biraz kalınlaştırıldı (açılır menüler, alt pencereler ve sol çekmece).\n"

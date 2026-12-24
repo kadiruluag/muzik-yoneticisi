@@ -66,7 +66,7 @@ public class PaneTabs extends View {
     public void setPos(float p) { pos = p; invalidate(); }
 
     @Override protected void onMeasure(int wm, int hm) {
-        setMeasuredDimension(MeasureSpec.getSize(wm), Theme.dp(42));
+        setMeasuredDimension(MeasureSpec.getSize(wm), Theme.dp(46));
     }
 
     private static int lerp(int a, int b, float t) {
@@ -88,7 +88,7 @@ public class PaneTabs extends View {
         r.set(0, baseY - Theme.dp(0.5f), w, baseY + Theme.dp(0.5f));
         cv.drawRect(r, track);
 
-        final float avail = segW - Theme.dp(34);
+        final float avail = segW - Theme.dp(52);
         final float[] tx = new float[2], tws = new float[2];
         final CharSequence[] txt = new CharSequence[2];
         for (int i = 0; i < 2; i++) {
@@ -97,11 +97,11 @@ public class PaneTabs extends View {
             name.setTextSize(Theme.dp(13.5f));
             txt[i] = TextUtils.ellipsize(names[i], name, Math.max(10, avail), TextUtils.TruncateAt.MIDDLE);
             tws[i] = name.measureText(txt[i], 0, txt[i].length());
-            final float lw = Theme.dp(26);                       // klasör simgesi alanı
+            final float lw = Theme.dp(38);                       // klasör simgesi alanı
             final float group = lw + tws[i];
             tx[i] = segW * (i + 0.5f) - group / 2f;
             final int ic = lerp(Theme.TEXT3, Theme.ACCENT, t);
-            final int isz = Theme.dp(18);
+            final int isz = Theme.dp(30);
             IconDrawable fd = new IconDrawable(IconView.FOLDER, ic);
             final int top = (int) (hh / 2 - Theme.dp(2) - isz / 2f);
             fd.setBounds((int) tx[i], top, (int) tx[i] + isz, top + isz);
@@ -111,8 +111,8 @@ public class PaneTabs extends View {
 
         // kayan gösterge: iki etiketin arasında yumuşakça akar
         final float p = Math.max(0f, Math.min(1f, pos));
-        final float l0 = tx[0], r0 = tx[0] + Theme.dp(26) + tws[0];
-        final float l1 = tx[1], r1 = tx[1] + Theme.dp(26) + tws[1];
+        final float l0 = tx[0], r0 = tx[0] + Theme.dp(38) + tws[0];
+        final float l1 = tx[1], r1 = tx[1] + Theme.dp(38) + tws[1];
         // ön kenar arka kenardan hızlı ilerler (sıvı izlenimi)
         final float lead = (float) (1 - Math.pow(1 - p, 2));
         final float trail = p * p;
