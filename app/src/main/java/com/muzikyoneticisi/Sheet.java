@@ -159,7 +159,7 @@ public class Sheet extends Dialog {
 
     private LinearLayout itemsCard;
 
-    private static int tileColor(int icon, int color) {
+    static int tileColor(int icon, int color) {
         if (color != Theme.TEXT) return color;
         switch (icon) {
             case IconView.FOLDER_PLUS: return 0xFF62D2CF;

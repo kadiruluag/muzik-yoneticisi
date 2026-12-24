@@ -53,15 +53,15 @@ public final class DropMenu {
         row.setPadding(Theme.dp(22), 0, Theme.dp(22), 0);
         row.setBackground(Theme.rippleRound(Color.TRANSPARENT, 0));
         android.widget.ImageView iv = new android.widget.ImageView(ctx);
-        iv.setImageDrawable(new IconDrawable(icon, color));
-        row.addView(iv, new LinearLayout.LayoutParams(Theme.dp(24), Theme.dp(24)));
+        iv.setImageDrawable(new IconDrawable(icon, Sheet.tileColor(icon, color)));
+        row.addView(iv, new LinearLayout.LayoutParams(Theme.dp(30), Theme.dp(30)));
         TextView t = Theme.medium(Theme.text(ctx, label, 16, color, false));
         t.setSingleLine(true);
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1f);
-        tp.leftMargin = Theme.dp(16);
+        tp.leftMargin = Theme.dp(18);
         row.addView(t, tp);
         row.setOnClickListener(v -> { dismiss(); if (r != null) MAIN.post(r); });
-        col.addView(row, new LinearLayout.LayoutParams(-1, Theme.dp(52)));
+        col.addView(row, new LinearLayout.LayoutParams(-1, Theme.dp(56)));
         return this;
     }
 

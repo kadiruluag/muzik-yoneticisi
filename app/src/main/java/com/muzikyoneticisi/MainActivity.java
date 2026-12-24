@@ -936,12 +936,11 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         drawerHeader("Araçlar");
         File[] binItems = FileOps.trashDir().listFiles();
         int binCount = binItems == null ? 0 : binItems.length;
-        drawerItem(IconView.TRASH, "Çöp kutusu", () -> active().open(FileOps.trashDir()), null);
+        drawerItem2(IconView.TRASH, "Çöp kutusu", binCount == 0 ? "Boş" : binCount + " öğe", () -> active().open(FileOps.trashDir()), null);
         {
             View trow = drawerPanel.getChildAt(drawerPanel.getChildCount() - 1);
             if (trow instanceof LinearLayout) {
                 LinearLayout tr = (LinearLayout) trow;
-                tr.addView(new TrashTicker(this, FileOps.trashDir()), new LinearLayout.LayoutParams(Theme.dp(110), -1));
                 // satırın sonunda kırmızı, hafifçe aşağı yukarı sallanan boşaltma düğmesi; basılı tutunca boşaltır
                 final FrameLayout bin = new FrameLayout(this);
                 bin.setBackground(Theme.rippleCircle(0));
@@ -1744,10 +1743,52 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
                 prog.add(1);
             }
         }, () -> {
-            Utils.toast(this, "Çöp kutusu boşaltıldı");
+            final java.util.List<String> names = new java.util.ArrayList<>();
+            for (File f : items) names.add(f.getName());
+            playTrashEmptied(names);
             reloadAll();
             rebuildDrawer();
         });
+    }
+
+    /** Silinen dosya adları alttan yukarı süzülür, sonra “Çöp boşaltıldı” yazıp kaybolur. */
+    private void playTrashEmptied(java.util.List<String> names) {
+        final android.view.ViewGroup content = findViewById(android.R.id.content);
+        if (content == null) { Utils.toast(this, "Çöp boşaltıldı"); return; }
+        final int H = content.getHeight(), W = content.getWidth();
+        final int n = Math.min(names.size(), 8);
+        final long step = 170, dur = 1300;
+        for (int i = 0; i < n; i++) {
+            final TextView c = Theme.text(this, "🗑  " + names.get(i), 13, Color.WHITE, true);
+            c.setSingleLine(true);
+            c.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+            c.setMaxWidth(Math.max(Theme.dp(160), W - Theme.dp(80)));
+            c.setPadding(Theme.dp(14), Theme.dp(8), Theme.dp(14), Theme.dp(8));
+            c.setBackground(Theme.rounded(0xE61F2937, 18));
+            c.setElevation(Theme.dp(40));
+            c.setAlpha(0f);
+            content.addView(c, new android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_HORIZONTAL | Gravity.TOP));
+            c.setTranslationY(H - Theme.dp(90));
+            c.setTranslationX(((i % 3) - 1) * Theme.dp(26));
+            c.animate().setStartDelay(i * step).setDuration(dur)
+                    .translationY(H * 0.42f).setInterpolator(new android.view.animation.DecelerateInterpolator(1.3f))
+                    .withStartAction(() -> c.setAlpha(1f))
+                    .withEndAction(() -> content.removeView(c)).start();
+            android.animation.ObjectAnimator fade = android.animation.ObjectAnimator.ofFloat(c, View.ALPHA, 1f, 0f);
+            fade.setStartDelay(i * step + dur - 400);
+            fade.setDuration(400);
+            fade.start();
+        }
+        final TextView done = Theme.text(this, "🗑  Çöp boşaltıldı", 17, Color.WHITE, true);
+        done.setPadding(Theme.dp(22), Theme.dp(13), Theme.dp(22), Theme.dp(13));
+        done.setBackground(Theme.rounded(0xF016A34A, 26));
+        done.setElevation(Theme.dp(42));
+        done.setAlpha(0f);
+        done.setScaleX(0.8f); done.setScaleY(0.8f);
+        content.addView(done, new android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+        done.animate().setStartDelay(n * step + dur - 500).setDuration(260).alpha(1f).scaleX(1f).scaleY(1f)
+                .withEndAction(() -> done.animate().setStartDelay(900).setDuration(350).alpha(0f).translationYBy(-Theme.dp(24))
+                        .withEndAction(() -> content.removeView(done)).start()).start();
     }
 
     private void deleteSelected() {
