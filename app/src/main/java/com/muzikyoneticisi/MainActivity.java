@@ -1578,6 +1578,12 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
 
     @Override public void filesChanged() { reloadAll(); rebuildDrawer(); }
 
+    @Override public File dirAt(float rx, float ry) {
+        if (!uiBuilt || panes[0] == null || panes[1] == null) return null;
+        PaneView p = active();
+        return p.isSearch() ? null : p.dirAtScreen(rx, ry);
+    }
+
     @Override public File currentDir() {
         if (!uiBuilt || panes[0] == null || panes[1] == null) return null;
         PaneView p = active();

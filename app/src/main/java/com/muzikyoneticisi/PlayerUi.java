@@ -34,6 +34,7 @@ public final class PlayerUi implements Player.Listener {
         default void filesChanged() { }
         /** Açık klasör (arama değilse); çalan şarkıyı sürükleyip bırakmak için. */
         default File currentDir() { return null; }
+        default File dirAt(float rx, float ry) { return null; }
     }
 
     private final Activity act;
@@ -935,6 +936,8 @@ public final class PlayerUi implements Player.Listener {
 
     private TextView ghost;
     private boolean ghostOver;
+    private File ghostTarget;   // üzerinde durulan alt klasör (yoksa null)
+    private File dropTarget;    // son hesaplanan bırakma klasörü
     private final int[] contentLoc = new int[2];
 
     private boolean overList(float rawY) {
@@ -1014,18 +1017,21 @@ public final class PlayerUi implements Player.Listener {
         ghost.setY(ry - contentLoc[1] - gh - Theme.dp(26));
         ghost.setVisibility(View.VISIBLE);
         boolean over = overList(ry);
-        if (over != ghostOver) {
+        File sub = over ? host.dirAt(rx, ry) : null;
+        if (over != ghostOver || (sub == null ? ghostTarget != null : !sub.equals(ghostTarget))) {
+            boolean wasOver = ghostOver;
             ghostOver = over;
-            File dir = host.currentDir();
+            ghostTarget = sub;
+            File dir = sub != null ? sub : host.currentDir();
             File cf = pl.current();
             if (over && dir != null && cf != null) {
                 ghost.setText("⬇  “" + dir.getName() + "” klasörüne taşı");
-                ghost.setBackground(Theme.rounded(0xFF16A34A, 20));
+                ghost.setBackground(Theme.rounded(sub != null ? 0xFF0EA5E9 : 0xFF16A34A, 20));
             } else {
                 ghost.setText("♪  " + (cf == null ? "" : cf.getName()));
                 ghost.setBackground(Theme.rounded(Theme.ACCENT, 20));
             }
-            ghost.animate().scaleX(over ? 1.12f : 1.04f).scaleY(over ? 1.12f : 1.04f).setDuration(120).start();
+            if (over != wasOver) ghost.animate().scaleX(over ? 1.12f : 1.04f).scaleY(over ? 1.12f : 1.04f).setDuration(120).start();
         }
     }
 
@@ -1034,7 +1040,8 @@ public final class PlayerUi implements Player.Listener {
         ghost = null;
         if (g == null) return;
         final File cf = pl.current();
-        final File dir = host.currentDir();
+        final File dir = ghostTarget != null ? ghostTarget : host.currentDir();
+        ghostTarget = null;
         final boolean drop = up && cf != null && overList(ry);
         final Runnable remove = () -> { if (g.getParent() != null) ((android.view.ViewGroup) g.getParent()).removeView(g); };
         if (drop && dir == null) {

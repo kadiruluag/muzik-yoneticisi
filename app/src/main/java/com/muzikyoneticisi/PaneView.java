@@ -181,6 +181,16 @@ public class PaneView extends LinearLayout {
     public boolean inSelection() { return !selected.isEmpty(); }
     public int shownCount() { return shown.size(); }
 
+    /** Ekran koordinatındaki satır bir klasörse onu döndürür (sürükle-bırak hedefi). */
+    public File dirAtScreen(float rx, float ry) {
+        int[] l = new int[2];
+        list.getLocationOnScreen(l);
+        int pos = list.pointToPosition((int) (rx - l[0]), (int) (ry - l[1]));
+        if (pos < 0 || pos >= shown.size()) return null;
+        Entry e = shown.get(pos);
+        return e.dir && e.f.isDirectory() ? e.f : null;
+    }
+
     public List<File> selectedFiles() {
         List<File> out = new ArrayList<>();
         for (Entry e : shown) if (selected.contains(e.f.getAbsolutePath())) out.add(e.f);
