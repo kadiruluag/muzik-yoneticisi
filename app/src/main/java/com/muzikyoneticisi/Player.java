@@ -181,6 +181,15 @@ public final class Player {
         fire();
     }
 
+    /** Kuyruktan bir şarkıyı çıkarır (çalan hariç). */
+    public void removeFromQueue(int idx) {
+        if (idx < 0 || idx >= queue.size() || idx == index) return;
+        queue.remove(idx);
+        if (idx < index) index--;
+        dropNext();
+        fire();
+    }
+
     /** Şarkıyı kuyruğun sonuna ekler. */
     public void enqueue(File f) {
         if (!hasTrack()) { List<File> one = new java.util.ArrayList<>(); one.add(f); play(one, 0); return; }

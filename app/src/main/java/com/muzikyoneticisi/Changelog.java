@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Tam ekran oynatıcıda albüm kapağı artık yüksek çözünürlükte (bulanıklık giderildi); favoriye basınca kalp anında kıpkırmızı dolu olur.\n"
+            "Pop-up oynatıcıda “Listeler” artık pop-up’ın içinde açılan bir kütüphane paneli: Kuyruk, Yeni eklenenler, Şarkılar, Albümler, Listeler sekmeleri, arama düğmesi, ＋ ile tek dokunuşla hedef listeye ekleme, ≡ ile sürükleyerek sıralama ve kilit. Şarkıya uzun basınca “Sonra çal / Kuyruğa ekle”.\n"
+          + "Tam ekran oynatıcıda albüm kapağı artık yüksek çözünürlükte (bulanıklık giderildi); favoriye basınca kalp anında kıpkırmızı dolu olur.\n"
           + "Mini oynatıcıdan şarkıyı sürüklerken listedeki bir klasörün üstüne gelirsen yazı o klasörün adını gösterir (mavi) ve şarkı o klasöre taşınır; boş yere bırakırsan açık klasöre taşınır.\n"
           + "Yan menüde uzun basınca (düzenleme moduna girerken) menü artık kaymıyor, olduğun yerde kalıyor.\n"
           + "Etiket düzenleyicide BPM korumaya alındı: elle, internetten doldurma veya “temizle” ile değişmez.\n"

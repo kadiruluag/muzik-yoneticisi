@@ -424,8 +424,11 @@ public final class PlayerUi implements Player.Listener {
         stl.topMargin = Theme.dp(2);
         bigCol.addView(stop, stl);
         card.addView(pQueue, new LinearLayout.LayoutParams(-1, -2));
+        lib = new PopupLibrary(act, pl);
+        lib.setVisibility(View.GONE);
+        card.addView(lib, new LinearLayout.LayoutParams(-1, Theme.dp(300)));
 
-        swCard.excl = new View[]{seekRow, wrap, eqScroll};
+        swCard.excl = new View[]{seekRow, wrap, eqScroll, lib};
         h.post(this::applyPlayerTheme);
         h.post(this::applyTemplate);
         swCard.cbUp = dy -> {
@@ -1191,14 +1194,22 @@ public final class PlayerUi implements Player.Listener {
     private FrameLayout listsChip;
 
     /** Listelere hızlı erişim: tüm şarkılar, çalma listeleri, albümler, sanatçılar, kuyruk. */
+    private PopupLibrary lib;
+
     private void listsMenu() {
-        Sheet s = new Sheet(act).title("Listeler");
-        s.item(IconView.SONGS, "Tüm şarkılar", () -> { hidePopup(); host.openLibrary(0); });
-        s.item(IconView.LIST, "Çalma listelerim", () -> { hidePopup(); host.openLibrary(3); });
-        s.item(IconView.NOTE, "Albümler", () -> { hidePopup(); host.openLibrary(1); });
-        s.item(IconView.NOTE, "Sanatçılar", () -> { hidePopup(); host.openLibrary(2); });
-        s.item(IconView.PLAY, "Çalma kuyruğu", () -> { hidePopup(); host.openLibrary(4); });
-        s.show();
+        if (lib.getVisibility() == View.VISIBLE) {
+            lib.setVisibility(View.GONE);
+            setChipOn(listsChip, false);
+            return;
+        }
+        int avail = popup.getHeight() - card.getHeight() - Theme.dp(30);
+        lib.getLayoutParams().height = Math.max(Theme.dp(200), Math.min(Theme.dp(420), avail));
+        lib.requestLayout();
+        lib.setAlpha(0f);
+        lib.setVisibility(View.VISIBLE);
+        lib.animate().alpha(1f).setDuration(Anim.dur(160)).start();
+        lib.open();
+        setChipOn(listsChip, true);
     }
 
     private void coverMenu() {
@@ -1428,6 +1439,7 @@ public final class PlayerUi implements Player.Listener {
 
     public void hidePopup() {
         if (!popupShown) return;
+        if (lib != null && lib.getVisibility() == View.VISIBLE) { lib.setVisibility(View.GONE); setChipOn(listsChip, false); }
         popupShown = false;
         h.removeCallbacks(autoHide);
         sideHandle.setVisibility(View.GONE);
@@ -1450,6 +1462,7 @@ public final class PlayerUi implements Player.Listener {
     private void refresh() {
         boolean has = pl.hasTrack();
         updateFav();
+        if (lib != null) lib.onPlayerChanged();
         // pop-up açıkken şerit yerini korur (INVISIBLE) ki arkadaki liste aşağı/yukarı kaymasın
         compact.setVisibility(!has ? View.GONE : (!popupShown ? View.VISIBLE : (mode == 0 ? View.INVISIBLE : View.GONE)));
         if (onCompactVis != null) onCompactVis.run();
