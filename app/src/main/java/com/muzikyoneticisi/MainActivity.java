@@ -798,7 +798,11 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         drawerPanel.addView(done, new LinearLayout.LayoutParams(-1, Theme.dp(34)));
     }
 
+    private int drawerScrollY = 0;
+    private ScrollView drawerSv;
+
     private void rebuildDrawer() {
+        if (drawerSv != null && drawerSv.getChildCount() > 0 && drawerSv.isAttachedToWindow()) drawerScrollY = drawerSv.getScrollY();
         drawerPanel.removeAllViews();
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.VERTICAL);
@@ -813,6 +817,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         drawerPanel.addView(head, new LinearLayout.LayoutParams(-1, -2));
 
         ScrollView sv = new ScrollView(this);
+        drawerSv = sv;
         LinearLayout inner = new LinearLayout(this);
         inner.setOrientation(LinearLayout.VERTICAL);
         sv.addView(inner, new ViewGroup.LayoutParams(-1, -2));
@@ -971,6 +976,11 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         View pad = new View(this);
         drawerPanel.addView(pad, new LinearLayout.LayoutParams(-1, Theme.dp(24)));
         drawerPanel = saved;
+        final ScrollView svf = sv;
+        final int keepY = drawerScrollY;
+        svf.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
+            @Override public boolean onPreDraw() { svf.getViewTreeObserver().removeOnPreDrawListener(this); svf.scrollTo(0, keepY); return true; }
+        });
     }
 
     /** Açık/kapalı anahtarlı çekmece satırı: açıkken yeşil ve "Açık", kapalıyken gri ve "Kapalı". */
