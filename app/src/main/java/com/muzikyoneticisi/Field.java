@@ -50,8 +50,16 @@ public class Field extends LinearLayout {
             });
             ac.setThreshold(1);
             ac.setDropDownHeight(Theme.dp(280));
-            ac.setOnClickListener(v -> { try { ((AutoCompleteTextView) v).showDropDown(); } catch (Exception ignored) { } });
-            ac.setOnFocusChangeListener((v, fo) -> { if (fo) { try { ((AutoCompleteTextView) v).showDropDown(); } catch (Exception ignored) { } } });
+            final Runnable[] open = new Runnable[1];
+            open[0] = () -> {
+                try {
+                    // alanın altında liste kadar yer açılsın (klavye listeyi örtmesin)
+                    ac.requestRectangleOnScreen(new android.graphics.Rect(0, 0, ac.getWidth(), ac.getHeight() + Theme.dp(300)), false);
+                    ac.showDropDown();
+                } catch (Exception ignored) { }
+            };
+            ac.setOnClickListener(v -> ac.postDelayed(open[0], 300));
+            ac.setOnFocusChangeListener((v, fo) -> { if (fo) ac.postDelayed(open[0], 300); });
             ac.setDropDownBackgroundDrawable(Theme.rounded(Theme.SURFACE3, 12));
             edit = ac;
         } else {

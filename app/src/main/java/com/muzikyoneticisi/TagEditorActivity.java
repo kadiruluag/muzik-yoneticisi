@@ -45,9 +45,20 @@ public class TagEditorActivity extends Activity {
             "Pop", "Dance", "Electronic", "House", "Deep House", "Techno", "Trance", "Hip-Hop", "Rap", "R&B",
             "Rock", "Folk", "Arabesk", "Turkish Pop", "Chill Out", "Lo-Fi", "Tech House", "Progressive House"};
 
+    /** Elle yazılan türü kalıcı listeye ekler (aynı tür bir kez saklanır). */
+    private static void rememberGenre(String g) {
+        String cur = Prefs.get("genre_custom", "");
+        for (String s : cur.split("\n")) if (s.trim().equalsIgnoreCase(g)) return;
+        for (String s : POPULAR) if (s.equalsIgnoreCase(g)) return;
+        for (String s : EXTRA_GENRES) if (s.equalsIgnoreCase(g)) return;
+        for (String s : Id3.GENRES_V1) if (s.equalsIgnoreCase(g)) return;
+        Prefs.put("genre_custom", cur.isEmpty() ? g : cur + "\n" + g);
+    }
+
     private static String[] orderedGenres() {
         java.util.LinkedHashSet<String> all = new java.util.LinkedHashSet<>();
         for (String s : POPULAR) all.add(s);
+        for (String s : Prefs.get("genre_custom", "").split("\n")) if (!s.trim().isEmpty()) all.add(s.trim());
         for (String s : EXTRA_GENRES) all.add(s);
         for (String s : Id3.GENRES_V1) all.add(s);
         final java.util.Map<String, Integer> cnt = new java.util.HashMap<>();
@@ -753,8 +764,10 @@ public class TagEditorActivity extends Activity {
             try {
                 Id3.writeAny(f, t, true);
                 if (t.genre != null && !t.genre.trim().isEmpty()) {
-                    String gk = "genre_cnt_" + t.genre.trim().toLowerCase(java.util.Locale.ROOT);
+                    String gname = t.genre.trim();
+                    String gk = "genre_cnt_" + gname.toLowerCase(java.util.Locale.ROOT);
                     Prefs.puti(gk, Prefs.geti(gk, 0) + 1);
+                    rememberGenre(gname);
                 }
                 if (renameOnSave) {
                     File target = Patterns.target(f, Prefs.get("name_pattern", "{artist} - {title}"), t, index);

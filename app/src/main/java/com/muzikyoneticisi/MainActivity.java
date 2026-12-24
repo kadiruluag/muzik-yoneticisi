@@ -941,6 +941,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             View trow = drawerPanel.getChildAt(drawerPanel.getChildCount() - 1);
             if (trow instanceof LinearLayout) {
                 LinearLayout tr = (LinearLayout) trow;
+                trashRow = tr;
                 // satırın sonunda kırmızı, hafifçe aşağı yukarı sallanan boşaltma düğmesi; basılı tutunca boşaltır
                 final FrameLayout bin = new FrameLayout(this);
                 bin.setBackground(Theme.rippleCircle(0));
@@ -1745,50 +1746,48 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         }, () -> {
             final java.util.List<String> names = new java.util.ArrayList<>();
             for (File f : items) names.add(f.getName());
-            playTrashEmptied(names);
             reloadAll();
             rebuildDrawer();
+            drawerPanel.post(() -> rollTrash(names));
         });
     }
 
-    /** Silinen dosya adları alttan yukarı süzülür, sonra “Çöp boşaltıldı” yazıp kaybolur. */
-    private void playTrashEmptied(java.util.List<String> names) {
-        final android.view.ViewGroup content = findViewById(android.R.id.content);
-        if (content == null) { Utils.toast(this, "Çöp boşaltıldı"); return; }
-        final int H = content.getHeight(), W = content.getWidth();
-        final int n = Math.min(names.size(), 8);
-        final long step = 170, dur = 1300;
-        for (int i = 0; i < n; i++) {
-            final TextView c = Theme.text(this, "🗑  " + names.get(i), 13, Color.WHITE, true);
-            c.setSingleLine(true);
-            c.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
-            c.setMaxWidth(Math.max(Theme.dp(160), W - Theme.dp(80)));
-            c.setPadding(Theme.dp(14), Theme.dp(8), Theme.dp(14), Theme.dp(8));
-            c.setBackground(Theme.rounded(0xE61F2937, 18));
-            c.setElevation(Theme.dp(40));
-            c.setAlpha(0f);
-            content.addView(c, new android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_HORIZONTAL | Gravity.TOP));
-            c.setTranslationY(H - Theme.dp(90));
-            c.setTranslationX(((i % 3) - 1) * Theme.dp(26));
-            c.animate().setStartDelay(i * step).setDuration(dur)
-                    .translationY(H * 0.42f).setInterpolator(new android.view.animation.DecelerateInterpolator(1.3f))
-                    .withStartAction(() -> c.setAlpha(1f))
-                    .withEndAction(() -> content.removeView(c)).start();
-            android.animation.ObjectAnimator fade = android.animation.ObjectAnimator.ofFloat(c, View.ALPHA, 1f, 0f);
-            fade.setStartDelay(i * step + dur - 400);
-            fade.setDuration(400);
-            fade.start();
+    private LinearLayout trashRow;
+
+    /** Çekmecedeki çöp satırında, satırı aşmadan: dosya adları alttan yukarı kayar, sonra “Çöp kutusu boşaltıldı” yazıp kaybolur. */
+    private void rollTrash(java.util.List<String> names) {
+        final LinearLayout row = trashRow;
+        if (row == null || row.getChildCount() < 2 || row.getParent() == null) { Utils.toast(this, "Çöp kutusu boşaltıldı"); return; }
+        final View tcol = row.getChildAt(1);
+        final FrameLayout roll = new FrameLayout(this);
+        roll.setClipChildren(true);
+        roll.setClipToPadding(true);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -1, 1f);
+        lp.leftMargin = Theme.dp(14);
+        tcol.setVisibility(View.GONE);
+        row.addView(roll, 1, lp);
+        final java.util.List<String> seq = new java.util.ArrayList<>(names.subList(0, Math.min(6, names.size())));
+        seq.add(null);   // null = son yazı
+        rollStep(row, roll, tcol, seq, 0);
+    }
+
+    private void rollStep(final LinearLayout row, final FrameLayout roll, final View tcol, final java.util.List<String> seq, final int i) {
+        if (i >= seq.size() || roll.getParent() == null) {
+            row.removeView(roll);
+            tcol.setVisibility(View.VISIBLE);
+            return;
         }
-        final TextView done = Theme.text(this, "🗑  Çöp boşaltıldı", 17, Color.WHITE, true);
-        done.setPadding(Theme.dp(22), Theme.dp(13), Theme.dp(22), Theme.dp(13));
-        done.setBackground(Theme.rounded(0xF016A34A, 26));
-        done.setElevation(Theme.dp(42));
-        done.setAlpha(0f);
-        done.setScaleX(0.8f); done.setScaleY(0.8f);
-        content.addView(done, new android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
-        done.animate().setStartDelay(n * step + dur - 500).setDuration(260).alpha(1f).scaleX(1f).scaleY(1f)
-                .withEndAction(() -> done.animate().setStartDelay(900).setDuration(350).alpha(0f).translationYBy(-Theme.dp(24))
-                        .withEndAction(() -> content.removeView(done)).start()).start();
+        final boolean last = seq.get(i) == null;
+        final TextView t = Theme.medium(Theme.text(this, last ? "Çöp kutusu boşaltıldı" : seq.get(i), 15, last ? 0xFF16A34A : Theme.TEXT2, false));
+        t.setSingleLine(true);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        t.setGravity(Gravity.CENTER_VERTICAL);
+        roll.addView(t, new FrameLayout.LayoutParams(-1, -1));
+        final float hgt = roll.getHeight() > 0 ? roll.getHeight() : Theme.dp(56);
+        t.setTranslationY(hgt);
+        t.animate().translationY(0).setDuration(230).setStartDelay(0).withEndAction(() ->
+                t.animate().setStartDelay(last ? 1500 : 220).setDuration(230).translationY(-hgt)
+                        .withEndAction(() -> { roll.removeView(t); rollStep(row, roll, tcol, seq, i + 1); }).start()).start();
     }
 
     private void deleteSelected() {
