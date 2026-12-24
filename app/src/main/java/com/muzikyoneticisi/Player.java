@@ -52,6 +52,17 @@ public final class Player {
     private boolean nPrepared;
     private File nFile;
     private int plan = -1;
+    /** Karışık çalmada geri dönebilmek için çalınan şarkıların geçmişi. */
+    private final java.util.ArrayList<File> history = new java.util.ArrayList<>();
+    private boolean noPush;
+
+    private void pushHistory() {
+        if (noPush || index < 0 || index >= queue.size()) return;
+        File c = queue.get(index);
+        if (!history.isEmpty() && history.get(history.size() - 1).equals(c)) return;
+        history.add(c);
+        while (history.size() > 300) history.remove(0);
+    }
     private boolean xfading, nAuto;
     private long xfStart;
     private int xfMs;
@@ -235,11 +246,14 @@ public final class Player {
         queue.clear();
         queue.addAll(q);
         failures = 0;
-        playIndex(i);
+        history.clear();
+        noPush = true;
+        try { playIndex(i); } finally { noPush = false; }
     }
 
     private void playIndex(int i) {
         if (i < 0 || i >= queue.size()) return;
+        pushHistory();
         index = i;
         error = null;
         plan = -1;
@@ -372,7 +386,7 @@ public final class Player {
         if (queue.isEmpty()) return;
         int n;
         if (auto && repeat == 2) n = index;
-        else if (auto && shuffle && plan >= 0 && plan < queue.size() && plan != index) n = plan;
+        else if (shuffle && queue.size() > 1 && plan >= 0 && plan < queue.size() && plan != index) n = plan;
         else if (shuffle && queue.size() > 1) {
             do { n = rnd.nextInt(queue.size()); } while (n == index);
         } else {
@@ -388,6 +402,17 @@ public final class Player {
     public void prev() {
         if (queue.isEmpty()) return;
         if (pos() > 3000) { seekTo(0); return; }
+        if (shuffle) {
+            while (!history.isEmpty()) {
+                File h = history.remove(history.size() - 1);
+                int hi = queue.indexOf(h);
+                if (hi >= 0 && hi != index) {
+                    noPush = true;
+                    try { playIndex(hi); } finally { noPush = false; }
+                    return;
+                }
+            }
+        }
         int n = index - 1;
         if (n < 0) n = queue.size() - 1;
         playIndex(n);
@@ -550,6 +575,7 @@ public final class Player {
         MediaPlayer nx = nmp;
         boolean wasAuto = nAuto;
         mp = nx; nmp = null; nPrepared = false; nFile = null; nAuto = false; xfading = false;
+        pushHistory();
         index = n; plan = -1; error = null;
         try { old.release(); } catch (Exception ignored) { }
         prepared = true;

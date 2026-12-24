@@ -560,7 +560,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         c.setPadding(0, Theme.dp(6), 0, Theme.dp(6));
         c.setBackground(Theme.ripple(Theme.rounded(Color.TRANSPARENT, 14), 14));
         c.addView(new IconView(this, icon, danger ? Theme.DANGER : Theme.TEXT), new LinearLayout.LayoutParams(Theme.dp(24), Theme.dp(24)));
-        TextView t = Theme.text(this, label, 11, danger ? Theme.DANGER : Theme.TEXT2, true);
+        TextView t = Theme.text(this, label, 10, danger ? Theme.DANGER : Theme.TEXT2, true);
         t.setSingleLine(true);
         t.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-2, -2);
@@ -651,7 +651,11 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         hintLabels = false;
         final int cnt = sel.size();
         selButton(IconView.CLOSE, "İptal et", false, v -> p.clearSelection(), false);
-        selButton(IconView.SELECT_ALL, "Gelişmiş seçim", false, v -> advancedSelectionMenu(v), true);
+        selButton(IconView.SELECT_ALL, "Gelişmiş", false, v -> advancedSelectionMenu(v), true);
+        selButton(IconView.COPY, "Kopyala", false, v -> pickAndTransfer(sel, false), false);
+        selButton(IconView.MOVE, "Taşı", false, v -> pickAndTransfer(sel, true), false);
+        if (anyMp3) selButton(IconView.TAG_EDIT, "Etiket", false, v -> tagAction(), false);
+        selButton(IconView.TRASH, "Sil", true, v -> { if (inTrash) deleteSelected(); else trashSelected(); }, false);
         selButton(IconView.MENU, "Seçenekler", false, v -> selectionOptionsSheet(cnt, v), false);
     }
 
