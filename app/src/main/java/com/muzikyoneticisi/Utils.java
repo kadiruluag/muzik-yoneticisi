@@ -97,6 +97,22 @@ public final class Utils {
         toast(c, "Kopyalandı: " + n);
     }
 
+    /** Birden çok dosyanın adını satır satır panoya kopyalar (uzantısız). */
+    public static void copyNames(android.content.Context c, java.util.List<File> fs) {
+        if (fs.size() == 1) { copyName(c, fs.get(0)); return; }
+        StringBuilder sb = new StringBuilder();
+        for (File f : fs) {
+            String n = f.getName();
+            int d = n.lastIndexOf('.');
+            if (!f.isDirectory() && d > 0) n = n.substring(0, d);
+            if (sb.length() > 0) sb.append('\n');
+            sb.append(n.replaceFirst("\\s+[-–—]\\s+", " ").trim());
+        }
+        android.content.ClipboardManager cm = (android.content.ClipboardManager) c.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+        cm.setPrimaryClip(android.content.ClipData.newPlainText("dosya adları", sb.toString()));
+        toast(c, fs.size() + " dosya adı kopyalandı");
+    }
+
     public static String size(long b) {
         if (b < 1024) return b + " B";
         double v = b / 1024.0;

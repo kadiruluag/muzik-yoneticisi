@@ -631,6 +631,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             PlaylistView.pickAndAdd(this, au);
             p.clearSelection();
         });
+        addSelAction(IconView.COPY, sel.size() > 1 ? "Dosya adlarını kopyala" : "Dosya adını kopyala", "Ad", () -> { Utils.copyNames(this, sel); p.clearSelection(); });
         addSelAction(IconView.SHARE, "Paylaş", "Paylaş", this::shareSelected);
         addSelAction(IconView.ARCHIVE, "ZIP olarak sıkıştır", "ZIP", () -> zip(sel));
         if (single && sel.get(0).getName().toLowerCase(Locale.ROOT).endsWith(".zip"))

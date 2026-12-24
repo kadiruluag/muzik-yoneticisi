@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Etiket düzenleyicide Tür alanına bir kez yazdığın tür kalıcı kaydedilir ve listede çıkar; liste klavyenin altında kalmaz. Çöp boşaltılınca animasyon çekmecedeki çöp satırının içinde oynar: dosya adları alttan yukarı kayar, “Çöp kutusu boşaltıldı” yazıp kaybolur.\n"
+            "Seçim “Seçenekler” menüsüne “Dosya adını kopyala” eklendi (çoklu seçimde adlar satır satır kopyalanır). Açılır menülerde satır aralıkları sıklaştırıldı.\n"
+          + "Etiket düzenleyicide Tür alanına bir kez yazdığın tür kalıcı kaydedilir ve listede çıkar; liste klavyenin altında kalmaz. Çöp boşaltılınca animasyon çekmecedeki çöp satırının içinde oynar: dosya adları alttan yukarı kayar, “Çöp kutusu boşaltıldı” yazıp kaybolur.\n"
           + "Açılır menülerde simgeler büyütüldü ve işlevine göre renklendirildi. Çekmecede “Çöp kutusu” yazısı artık tam görünüyor (altında öğe sayısı). Çöp boşaltılınca silinen dosya adları alttan yukarı süzülüp “Çöp boşaltıldı” yazısıyla kayboluyor.\n"
           + "Panel şeridindeki klasör simgeleri büyütüldü.\n"
           + "Çalma seçenekleri menüsüne “Etiketleri düzenle” eklendi; çalan şarkının etiket düzenleyicisi doğrudan açılır.\n"
