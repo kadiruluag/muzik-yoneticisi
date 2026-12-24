@@ -50,6 +50,9 @@ public final class PopupLibrary extends LinearLayout {
     private List<Song> detailSongs;
     private String detailTitle;
     private String detailList;
+    private String virtual;                 // "recent" / "most": çalma geçmişinden sanal listeler
+    private String undoList;
+    private List<String> undoItems;
     private int limit = 120;
     private String lastKey = "";
 
@@ -84,7 +87,7 @@ public final class PopupLibrary extends LinearLayout {
             lp.rightMargin = Theme.dp(6);
             tabRow.addView(t, lp);
             tabViews.add(t);
-            t.setOnClickListener(v -> { tab = k; detailSongs = null; detailList = null; limit = 120; render(true); });
+            t.setOnClickListener(v -> { tab = k; detailSongs = null; detailList = null; virtual = null; limit = 120; render(true); });
         }
         ths.addView(tabRow);
         top.addView(ths, new LinearLayout.LayoutParams(0, -2, 1f));
@@ -294,7 +297,7 @@ public final class PopupLibrary extends LinearLayout {
         body.removeAllViews();
         Playlists.init(a);
 
-        if (tab == LISTS && detailList == null) renderLists();
+        if (tab == LISTS && detailList == null && virtual == null) renderLists();
         else if (tab == ALBUMS && detailSongs == null) renderAlbums();
         else renderSongs();
 
@@ -313,7 +316,9 @@ public final class PopupLibrary extends LinearLayout {
 
     private List<Song> currentSongs() {
         List<Song> src = new ArrayList<>();
-        if (tab == QUEUE) {
+        if (tab == LISTS && virtual != null) {
+            for (File f : virtual.equals("recent") ? Stats.recentFiles(100) : Stats.mostPlayed(100)) if (f.exists()) src.add(songOf(f));
+        } else if (tab == QUEUE) {
             for (File f : pl.queue()) src.add(songOf(f));
         } else if (tab == LISTS && detailList != null) {
             for (String p : Playlists.get(detailList)) src.add(songOf(new File(p)));
@@ -336,10 +341,12 @@ public final class PopupLibrary extends LinearLayout {
         final List<Song> songs = currentSongs();
 
         if (tab == ALBUMS && detailSongs != null) chip("‹ Albümler", false, () -> { detailSongs = null; render(true); });
-        if (inList) chip("‹ Listeler", false, () -> { detailList = null; render(true); });
+        if (inList) chip("‹ Listeler", false, () -> { detailList = null; undoItems = null; render(true); });
+        if (tab == LISTS && virtual != null) chip("‹ Listeler", false, () -> { virtual = null; render(true); });
         if (!songs.isEmpty()) {
             chip("▶ Çal", true, () -> { pl.play(files(songs), 0); });
             chip("Karıştır", false, () -> { List<File> l = files(songs); Collections.shuffle(l); pl.play(l, 0); });
+            chip("Akıllı karıştır", false, () -> pl.play(smartShuffle(files(songs)), 0));
         }
         if (tab == QUEUE && !songs.isEmpty() && q.isEmpty()) chip("Listeye kaydet", false, () -> saveQueueAsList());
         if (fromLib || q.length() > 0) {
@@ -348,11 +355,18 @@ public final class PopupLibrary extends LinearLayout {
             chip("Hedef liste: " + (t == null ? "seç" : t) + " ▾", false, () -> chooseTarget(() -> render(false)));
         }
         if (inList) {
+            if (undoItems != null && detailList.equals(undoList)) chip("↶ Geri al", true, () -> {
+                Playlists.replace(undoList, undoItems);
+                undoItems = null;
+                render(false);
+            });
+            chip("Sırala ▾", false, () -> sortMenu());
+            chip("Temizle ▾", false, () -> cleanMenu());
             chip("Yeniden adlandır", false, () -> renameList(detailList));
             chip("Sil", false, () -> deleteList(detailList));
         }
 
-        String title = tab == ALBUMS && detailTitle != null ? detailTitle : inList ? detailList : "";
+        String title = tab == ALBUMS && detailTitle != null ? detailTitle : inList ? detailList : virtual != null ? (virtual.equals("recent") ? "Son çalınanlar" : "En çok çalınanlar") : "";
         if (!title.isEmpty()) {
             TextView h = Theme.text(a, title + "  ·  " + songs.size() + " şarkı", 13, Theme.TEXT, true);
             h.setSingleLine(true);
@@ -474,6 +488,7 @@ public final class PopupLibrary extends LinearLayout {
             pl.removeFromQueue(idx);
             render(false);
         } else if (detailList != null) {
+            snapshot();
             Playlists.removeAt(detailList, idx);
             render(false);
         }
@@ -562,6 +577,94 @@ public final class PopupLibrary extends LinearLayout {
         });
     }
 
+    // ---- liste araçları: sıralama, temizleme, geri alma, akıllı karıştırma
+
+    private void snapshot() {
+        undoList = detailList;
+        undoItems = new ArrayList<>(Playlists.get(detailList));
+    }
+
+    private List<Song> listSongs() {
+        List<Song> r = new ArrayList<>();
+        for (String p : Playlists.get(detailList)) r.add(songOf(new File(p)));
+        return r;
+    }
+
+    private void applySort(java.util.Comparator<Song> c, boolean reverseOnly, boolean shuffle) {
+        List<Song> l = listSongs();
+        snapshot();
+        if (shuffle) Collections.shuffle(l);
+        else if (reverseOnly) Collections.reverse(l);
+        else Collections.sort(l, c);
+        List<String> ps = new ArrayList<>();
+        for (Song s : l) ps.add(s.f.getAbsolutePath());
+        Playlists.replace(detailList, ps);
+        Utils.toast(a, "Sıralandı · geri almak için ↶");
+        render(true);
+    }
+
+    private void sortMenu() {
+        if (detailList == null) return;
+        Sheet sh = new Sheet(a).title("Listeyi sırala");
+        sh.item(IconView.SORT, "Ada göre (A → Z)", () -> applySort((x, y) -> x.title.compareToIgnoreCase(y.title), false, false));
+        sh.item(IconView.SORT, "Sanatçıya göre", () -> applySort((x, y) -> { int c = x.artist.compareToIgnoreCase(y.artist); return c != 0 ? c : x.title.compareToIgnoreCase(y.title); }, false, false));
+        sh.item(IconView.SORT, "Albüme göre", () -> applySort((x, y) -> { int c = x.album.compareToIgnoreCase(y.album); return c != 0 ? c : Integer.compare(x.track, y.track); }, false, false));
+        sh.item(IconView.CLOCK, "Süre: kısadan uzuna", () -> applySort((x, y) -> Long.compare(x.dur, y.dur), false, false));
+        sh.item(IconView.CLOCK, "Süre: uzundan kısaya", () -> applySort((x, y) -> Long.compare(y.dur, x.dur), false, false));
+        sh.item(IconView.SORT, "Yeni eklenenler üstte", () -> applySort((x, y) -> Long.compare(y.added, x.added), false, false));
+        sh.item(IconView.SWAP, "Sırayı tersine çevir", () -> applySort(null, true, false));
+        sh.item(IconView.SHUFFLE, "Karıştır (kalıcı)", () -> applySort(null, false, true));
+        sh.show();
+    }
+
+    private void cleanMenu() {
+        if (detailList == null) return;
+        Sheet sh = new Sheet(a).title("Listeyi temizle");
+        sh.item(IconView.COPY, "Kopyaları kaldır", () -> {
+            List<String> cur = Playlists.get(detailList);
+            List<String> out = new ArrayList<>();
+            Set<String> seen = new HashSet<>();
+            for (String p : cur) {
+                File f = new File(p);
+                Song s = songOf(f);
+                String key = (s.artist + "|" + s.title).toLowerCase() + "|" + s.dur / 2000;
+                if (seen.add(p) && seen.add(key)) out.add(p);
+            }
+            finishClean(cur, out, "kopya");
+        });
+        sh.item(IconView.BLOCK, "Bulunamayan dosyaları kaldır", () -> {
+            List<String> cur = Playlists.get(detailList);
+            List<String> out = new ArrayList<>();
+            for (String p : cur) if (new File(p).exists()) out.add(p);
+            finishClean(cur, out, "kayıp dosya");
+        });
+        sh.show();
+    }
+
+    private void finishClean(List<String> cur, List<String> out, String what) {
+        int n = cur.size() - out.size();
+        if (n == 0) { Utils.toast(a, "Temizlenecek " + what + " yok"); return; }
+        snapshot();
+        Playlists.replace(detailList, out);
+        Utils.toast(a, n + " " + what + " kaldırıldı · geri almak için ↶");
+        render(false);
+    }
+
+    /** Karıştırır ama aynı sanatçının şarkılarını mümkün olduğunca arka arkaya getirmez. */
+    private List<File> smartShuffle(List<File> in) {
+        List<File> l = new ArrayList<>(in);
+        Collections.shuffle(l);
+        for (int i = 1; i < l.size(); i++) {
+            String prev = songOf(l.get(i - 1)).artist.toLowerCase();
+            if (prev.isEmpty() || !songOf(l.get(i)).artist.toLowerCase().equals(prev)) continue;
+            for (int j = i + 1; j < l.size(); j++) {
+                String aj = songOf(l.get(j)).artist.toLowerCase();
+                if (!aj.equals(prev)) { Collections.swap(l, i, j); break; }
+            }
+        }
+        return l;
+    }
+
     // ---- albümler
 
     private void renderAlbums() {
@@ -634,6 +737,8 @@ public final class PopupLibrary extends LinearLayout {
             else Utils.toast(a, "Bu ad boş ya da zaten var");
         }));
         chip("Şarkı ekle", false, () -> { tab = NEWEST; limit = 120; render(true); });
+        chip("Son çalınanlar", false, () -> { virtual = "recent"; limit = 120; render(true); });
+        chip("En çok çalınanlar", false, () -> { virtual = "most"; limit = 120; render(true); });
         final String tg = target();
         List<String> names = Playlists.names();
         int shownN = 0;

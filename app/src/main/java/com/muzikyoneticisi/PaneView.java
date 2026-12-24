@@ -201,6 +201,13 @@ public class PaneView extends LinearLayout {
         return out;
     }
 
+    /** Dosyalar, seçilme sırasıyla. */
+    public List<File> selectedInOrder() {
+        List<File> out = new ArrayList<>();
+        for (String s : selected) out.add(new File(s));
+        return out;
+    }
+
     public List<File> shownFiles() {
         List<File> out = new ArrayList<>();
         for (Entry e : shown) out.add(e.f);

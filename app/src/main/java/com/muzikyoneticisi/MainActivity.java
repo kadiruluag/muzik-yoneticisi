@@ -621,7 +621,44 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
                 Player.get(this).play(q, 0);
                 p.clearSelection();
             });
+            addSelAction(IconView.PLAY, "Seçim sırasıyla çal (seçtiğin sıra)", "Sıra", () -> {
+                List<File> q = new ArrayList<>();
+                for (File f : p.selectedInOrder()) if (f.isFile() && Utils.kindOf(f) == Utils.K_AUDIO) q.add(f);
+                if (!q.isEmpty()) Player.get(this).play(q, 0);
+                p.clearSelection();
+            });
+            addSelAction(IconView.NEXT, "Sonra çal", "Sonra", () -> {
+                Player pp = Player.get(this);
+                List<File> q = new ArrayList<>();
+                for (File f : p.selectedInOrder()) if (f.isFile() && Utils.kindOf(f) == Utils.K_AUDIO) q.add(f);
+                for (int i = q.size() - 1; i >= 0; i--) pp.playNext(q.get(i));
+                Utils.toast(this, q.size() + " şarkı sıradaki olarak eklendi");
+                p.clearSelection();
+            });
+            addSelAction(IconView.LIST, "Kuyruğun sonuna ekle", "Kuyruk", () -> {
+                Player pp = Player.get(this);
+                int n = 0;
+                for (File f : p.selectedInOrder()) if (f.isFile() && Utils.kindOf(f) == Utils.K_AUDIO) { pp.enqueue(f); n++; }
+                Utils.toast(this, n + " şarkı kuyruğa eklendi");
+                p.clearSelection();
+            });
             addSelAction(IconView.WAND, "Toplu yeniden adlandır / klasörle", "Toplu", () -> BatchTools.renameDialog(this, sel, () -> { p.clearSelection(); reloadAll(); }));
+        }
+        if (single && sel.get(0).isDirectory()) {
+            final File dd = sel.get(0);
+            addSelAction(IconView.PLAY, "Klasörü çal", "Çal", () -> {
+                List<File> q = audioIn(dd);
+                if (q.isEmpty()) { Utils.toast(this, "Bu klasörde müzik yok"); return; }
+                Player.get(this).play(q, 0);
+                p.clearSelection();
+            });
+            addSelAction(IconView.LIST, "Klasörü kuyruğa ekle", "Kuyruk", () -> {
+                List<File> q = audioIn(dd);
+                Player pp = Player.get(this);
+                for (File f : q) pp.enqueue(f);
+                Utils.toast(this, q.size() + " şarkı kuyruğa eklendi");
+                p.clearSelection();
+            });
         }
         boolean anyAud = false;
         for (File sf : sel) if (sf.isFile() && Utils.kindOf(sf) == Utils.K_AUDIO) anyAud = true;
@@ -657,6 +694,15 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         if (anyMp3) selButton(IconView.TAG_EDIT, "Etiket", false, v -> tagAction(), false);
         selButton(IconView.TRASH, "Sil", true, v -> { if (inTrash) deleteSelected(); else trashSelected(); }, false);
         selButton(IconView.MENU, "Seçenekler", false, v -> selectionOptionsSheet(cnt, v), false);
+    }
+
+    private List<File> audioIn(File dir) {
+        List<File> r = new ArrayList<>();
+        File[] fs = dir.listFiles();
+        if (fs == null) return r;
+        java.util.Arrays.sort(fs, (x, y) -> x.getName().compareToIgnoreCase(y.getName()));
+        for (File f : fs) if (f.isFile() && Utils.kindOf(f) == Utils.K_AUDIO) r.add(f);
+        return r;
     }
 
     /** Yalnızca simge; uzun basınca işlevin adı görünür. */

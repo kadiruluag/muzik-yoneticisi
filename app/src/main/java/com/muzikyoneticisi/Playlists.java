@@ -93,6 +93,15 @@ public final class Playlists {
         return n;
     }
 
+    /** Listenin içeriğini verilen sırayla değiştirir (sıralama, temizleme, geri alma için). */
+    public static synchronized void replace(String name, List<String> paths) {
+        int i = NAMES.indexOf(name);
+        if (i < 0) return;
+        ITEMS.get(i).clear();
+        ITEMS.get(i).addAll(paths);
+        save();
+    }
+
     public static synchronized void removeAt(String name, int idx) {
         int i = NAMES.indexOf(name);
         if (i >= 0 && idx >= 0 && idx < ITEMS.get(i).size()) { ITEMS.get(i).remove(idx); save(); }
