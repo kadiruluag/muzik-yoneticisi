@@ -11,6 +11,7 @@ public final class PlayOptions {
         final Player pl = Player.get(act);
         Sheet s = new Sheet(act).title("Çalma seçenekleri");
         final java.io.File cur = pl.current();
+        if (cur != null && cur.isFile() && Utils.isTaggable(cur) && act instanceof PlayerUi.Host) s.item(IconView.TAG_EDIT, "Etiketleri düzenle (MP3 / FLAC / AIFF)", () -> ((PlayerUi.Host) act).editTags(cur));
         if (cur != null && cur.isFile()) {
             s.item(IconView.SHARE, "Dosyayı paylaş", () -> {
                 try {
