@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Seçim “Seçenekler” menüsüne “Dosya adını kopyala” eklendi (çoklu seçimde adlar satır satır kopyalanır). Açılır menülerde satır aralıkları sıklaştırıldı.\n"
+            "Kuyruk: her şarkının soluna ≡ tutamaç çubuğu eklendi, sürükleyerek sırayı kolayca değiştirebilirsin; üstteki kilit simgesi sıralamayı kilitler/açar (kalıcı). Çalma seçenekleri menüsünde her satırın kendine özgü simgesi var (hız, söz, titreşim, bas, çapraz geçiş, boşluksuz geçiş); menü simgeleri büyütüldü.\n"
+          + "Seçim “Seçenekler” menüsüne “Dosya adını kopyala” eklendi (çoklu seçimde adlar satır satır kopyalanır). Açılır menülerde satır aralıkları sıklaştırıldı.\n"
           + "Etiket düzenleyicide Tür alanına bir kez yazdığın tür kalıcı kaydedilir ve listede çıkar; liste klavyenin altında kalmaz. Çöp boşaltılınca animasyon çekmecedeki çöp satırının içinde oynar: dosya adları alttan yukarı kayar, “Çöp kutusu boşaltıldı” yazıp kaybolur.\n"
           + "Açılır menülerde simgeler büyütüldü ve işlevine göre renklendirildi. Çekmecede “Çöp kutusu” yazısı artık tam görünüyor (altında öğe sayısı). Çöp boşaltılınca silinen dosya adları alttan yukarı süzülüp “Çöp boşaltıldı” yazısıyla kayboluyor.\n"
           + "Panel şeridindeki klasör simgeleri büyütüldü.\n"

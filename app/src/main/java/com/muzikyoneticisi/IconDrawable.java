@@ -16,12 +16,17 @@ public class IconDrawable extends Drawable {
     private final Path path = new Path();
     private final RectF rf = new RectF();
 
+    private float frac = 0.5f;
+
     public IconDrawable(int kind, int color) { this.kind = kind; this.color = color; }
+
+    /** Simge, çerçevenin ne kadarını kaplasın (varsayılan 0.5). */
+    public IconDrawable scale(float f) { frac = f; return this; }
 
     @Override
     public void draw(Canvas c) {
         Rect b = getBounds();
-        float size = Math.min(b.width(), b.height()) * 0.5f;
+        float size = Math.min(b.width(), b.height()) * frac;
         float s = size / 24f;
         c.save();
         c.translate(b.exactCenterX() - size / 2f, b.exactCenterY() - size / 2f);

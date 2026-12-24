@@ -182,6 +182,13 @@ public class Sheet extends Dialog {
             case IconView.GEAR: return 0xFF94A3B8;
             case IconView.SCISSORS: return 0xFFF472B6;
             case IconView.LIST: return 0xFF62D2CF;
+            case IconView.SPEED: return 0xFFFB923C;
+            case IconView.LYRICS: return 0xFF22D3EE;
+            case IconView.PULSE: return 0xFFF472B6;
+            case IconView.BASS: return 0xFFA78BFA;
+            case IconView.CROSSFADE: return 0xFF34D399;
+            case IconView.GAPLESS: return 0xFF60A5FA;
+            case IconView.LOCK: case IconView.UNLOCK: return 0xFFFBBF24;
             default: return Theme.ACCENT;
         }
     }

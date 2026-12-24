@@ -11,7 +11,7 @@ public final class PlayOptions {
         final Player pl = Player.get(act);
         Sheet s = new Sheet(act).title("Çalma seçenekleri");
         final java.io.File cur = pl.current();
-        if (cur != null && cur.isFile() && Utils.isTaggable(cur) && act instanceof PlayerUi.Host) s.item(IconView.TAG_EDIT, "Etiketleri düzenle (MP3 / FLAC / AIFF)", () -> ((PlayerUi.Host) act).editTags(cur));
+        if (cur != null && cur.isFile() && Utils.isTaggable(cur) && act instanceof PlayerUi.Host) s.item(IconView.TAG_EDIT, "Etiketleri düzenle", () -> ((PlayerUi.Host) act).editTags(cur));
         if (cur != null && cur.isFile()) {
             s.item(IconView.SHARE, "Dosyayı paylaş", () -> {
                 try {
@@ -22,10 +22,10 @@ public final class PlayOptions {
                     act.startActivity(android.content.Intent.createChooser(i, "Paylaş"));
                 } catch (Exception e) { Utils.toast(act, "Paylaşılamadı"); }
             });
-            if (AudioCut.supports(cur)) s.item(IconView.SCISSORS, "Kırparak paylaş (MP3 / WAV / M4A)", () ->
+            if (AudioCut.supports(cur)) s.item(IconView.SCISSORS, "Kırparak paylaş", () ->
                     act.startActivity(new android.content.Intent(act, CutActivity.class).putExtra("path", cur.getAbsolutePath())));
         }
-        if (cur != null && cur.isFile()) s.item(IconView.TRASH, "Şarkıyı sil (çöp kutusuna at)", () ->
+        if (cur != null && cur.isFile()) s.item(IconView.TRASH, "Şarkıyı sil", () ->
                 Sheet.confirm(act, "Bu şarkı silinsin mi?", cur.getName() + "\n\nÇöp kutusuna atılır; oradan geri alabilirsin.", "Sil", true, () -> {
                     // önce başka şarkıya geç / dur, sonra dosyayı taşı
                     if (pl.queueSize() > 1) pl.next(false); else pl.stop();
@@ -44,23 +44,23 @@ public final class PlayOptions {
         String sleepInfo = pl.sleepAtEnd() ? "Bu şarkı bitince durur" : left > 0 ? (left / 60000 + 1) + " dk sonra durur" : "Kapalı";
         final Runnable back = () -> act.getWindow().getDecorView().post(() -> show(act));
         s.item(IconView.CLOCK, "Uyku zamanlayıcısı: " + sleepInfo, () -> sleep(act, pl, back));
-        s.item(IconView.PLAY, "Çalma hızı: " + speedLabel(pl.speed()) + (pl.hasTrack() ? "  (bu şarkı için)" : ""), () -> speed(act, pl, back));
+        s.item(IconView.SPEED, "Çalma hızı: " + speedLabel(pl.speed()) + (pl.hasTrack() ? "  (bu şarkı için)" : ""), () -> speed(act, pl, back));
         s.item(IconView.GEAR, "Oynatıcı ve uygulama ayarları", () -> { if (act instanceof PlayerUi.Host) ((PlayerUi.Host) act).openSettings(); });
-        s.item(IconView.NOTE, "Şarkı sözü", () -> Lyrics.show(act, pl, back));
+        s.item(IconView.LYRICS, "Şarkı sözü", () -> Lyrics.show(act, pl, back));
         final boolean cp = Prefs.flag("cover_pulse", true);
-        s.item(IconView.VOLUME, "Kapak titreşimi: " + (cp ? "Açık" : "Kapalı (hareketsiz)"), () -> {
+        s.item(IconView.PULSE, "Kapak titreşimi: " + (cp ? "Açık" : "Kapalı"), () -> {
             Prefs.putFlag("cover_pulse", !cp);
             BassPulse.refresh();
             back.run();
         });
-        s.item(IconView.VOLUME, "Kapak bas hassasiyeti: %" + Prefs.geti("bass_sens", 100), () -> {
+        s.item(IconView.BASS, "Kapak bas hassasiyeti: %" + Prefs.geti("bass_sens", 100), () -> {
             final int[] v = {40, 70, 100, 140, 200};
             Sheet.choose(act, "Albüm kapağı bas hassasiyeti", Arrays.asList("%40 (hafif)", "%70", "%100 (normal)", "%140", "%200 (çok sert)"), i -> Prefs.puti("bass_sens", v[i]), back);
         });
         int xs = Prefs.geti("xfade", 0);
-        s.item(IconView.SWAP, "Çapraz geçiş: " + (xs == 0 ? "Kapalı" : xs + " sn"), () -> crossfade(act, back));
+        s.item(IconView.CROSSFADE, "Çapraz geçiş: " + (xs == 0 ? "Kapalı" : xs + " sn"), () -> crossfade(act, back));
         final boolean gap = Prefs.flag("gapless", true);
-        s.item(IconView.SWAP, "Boşluksuz geçiş (arada sessizlik olmasın): " + (gap ? "Açık" : "Kapalı"), () -> {
+        s.item(IconView.GAPLESS, "Boşluksuz geçiş: " + (gap ? "Açık" : "Kapalı"), () -> {
             Prefs.putFlag("gapless", !gap);
             Utils.toast(act, "Boşluksuz geçiş " + (gap ? "kapalı" : "açık") + " — sonraki şarkıdan itibaren");
         });

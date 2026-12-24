@@ -70,6 +70,17 @@ public final class LibraryView extends FrameLayout implements Player.Listener {
     private String detailTitle = "";
     private boolean loaded;
     private int dragPos = -1;
+    private FrameLayout lockBtn;
+    private IconView lockIcon;
+
+    private boolean locked() { return Prefs.flag("queue_lock", false); }
+
+    private void updateLock() {
+        if (lockBtn == null) return;
+        lockBtn.setVisibility(tab == QUEUE && detail == null ? VISIBLE : GONE);
+        lockIcon.set(locked() ? IconView.LOCK : IconView.UNLOCK);
+        lockIcon.tint(locked() ? Theme.ACCENT : Theme.TEXT2);
+    }
     private final List<TextView> tabViews = new ArrayList<>();
     private final Adapter adapter = new Adapter();
     private final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
@@ -109,6 +120,17 @@ public final class LibraryView extends FrameLayout implements Player.Listener {
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1f);
         tp.leftMargin = Theme.dp(6);
         bar.addView(title, tp);
+        lockBtn = new FrameLayout(a);
+        lockBtn.setBackground(Theme.rippleCircle(0));
+        lockIcon = new IconView(a, IconView.UNLOCK, Theme.TEXT2);
+        lockBtn.addView(lockIcon, new FrameLayout.LayoutParams(Theme.dp(26), Theme.dp(26), Gravity.CENTER));
+        lockBtn.setOnClickListener(v -> {
+            Prefs.putFlag("queue_lock", !Prefs.flag("queue_lock", false));
+            updateLock();
+            adapter.notifyDataSetChanged();
+            Utils.toast(a, Prefs.flag("queue_lock", false) ? "Sıralama kilitlendi" : "Sıralama kilidi açıldı");
+        });
+        bar.addView(lockBtn, new LinearLayout.LayoutParams(Theme.dp(48), Theme.dp(48)));
         colv.addView(bar, new LinearLayout.LayoutParams(-1, -2));
 
         HorizontalScrollView ths = new HorizontalScrollView(a);
@@ -194,6 +216,15 @@ public final class LibraryView extends FrameLayout implements Player.Listener {
                     dstate[0] = p; dstate[1] = (int) e.getY();
                     dragPos = -1;
                     if (fireL[0] != null) lv.removeCallbacks(fireL[0]);
+                    if (locked()) return false;
+                    boolean onGrip = e.getX() < lv.getPaddingLeft() + Theme.dp(44);
+                    if (p >= 0 && onGrip) {
+                        dragPos = p;
+                        lv.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                        lv.requestDisallowInterceptTouchEvent(true);
+                        adapter.notifyDataSetChanged();
+                        return true;
+                    }
                     if (p >= 0) {
                         fireL[0] = () -> {
                             dragPos = dstate[0];
@@ -298,6 +329,7 @@ public final class LibraryView extends FrameLayout implements Player.Listener {
     // ------------------------------------------------------------------ liste kurma
 
     private void rebuild() {
+        updateLock();
         for (int i = 0; i < tabViews.size(); i++) {
             boolean on = i == tab;
             tabViews.get(i).setBackground(Theme.rounded(on ? Theme.ACCENT : Theme.SURFACE3, 16));
@@ -415,7 +447,7 @@ public final class LibraryView extends FrameLayout implements Player.Listener {
                 if (s == null) { s = new Song(); s.f = f; s.title = f.getName(); s.artist = ""; s.album = ""; }
                 out.add(songRow(s));
             }
-            st = qf.isEmpty() ? "Kuyruk boş." : qf.size() + " şarkı  ·  sıralamak için uzun basıp sürükle";
+            st = qf.isEmpty() ? "Kuyruk boş." : qf.size() + " şarkı  ·  sıralamak için soldaki ≡ çubuğunu sürükle" + (locked() ? "  ·  kilitli" : "");
         }
         rows = out;
         status.setText(st);
@@ -475,6 +507,8 @@ public final class LibraryView extends FrameLayout implements Player.Listener {
                 row = new LinearLayout(a);
                 row.setGravity(Gravity.CENTER_VERTICAL);
                 row.setPadding(Theme.dp(10), Theme.dp(6), Theme.dp(12), Theme.dp(6));
+                IconView grip = new IconView(a, IconView.MENU, Theme.TEXT3);
+                row.addView(grip, new LinearLayout.LayoutParams(Theme.dp(34), Theme.dp(34)));
                 img = new ImageView(a);
                 img.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 img.setClipToOutline(true);
@@ -495,11 +529,15 @@ public final class LibraryView extends FrameLayout implements Player.Listener {
                 row.addView(tx, tl);
                 rt = Theme.text(a, "", 12, Theme.TEXT3, false);
                 row.addView(rt, new LinearLayout.LayoutParams(-2, -2));
-                row.setTag(new Object[]{img, t1, t2, rt});
+                row.setTag(new Object[]{img, t1, t2, rt, grip});
                 row.setBackground(Theme.ripple(Theme.rounded(Color.TRANSPARENT, 0), 0));
             } else row = (LinearLayout) cv;
             Object[] hs = (Object[]) row.getTag();
             img = (ImageView) hs[0]; t1 = (TextView) hs[1]; t2 = (TextView) hs[2]; rt = (TextView) hs[3];
+            final IconView gripV = (IconView) hs[4];
+            final boolean showGrip = tab == QUEUE && detail == null;
+            gripV.setVisibility(showGrip ? VISIBLE : GONE);
+            gripV.tint(locked() ? (Theme.TEXT3 & 0x00FFFFFF) | 0x55000000 : Theme.TEXT2);
             final Row r = rows.get(pos);
             boolean now = r.kind == 0 && pl.current() != null && r.song != null && pl.current().equals(r.song.f);
             t1.setText(r.title);
