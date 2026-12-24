@@ -261,6 +261,8 @@ public class TagEditorActivity extends Activity {
         fGenre.addAction("🌐 Diğer yerlere bak", () -> GenreLookup.show(this, fArtist.text(), fTitle.text(), g -> { fGenre.set(g); dirty = true; }), null);
         fLabel = field("Yayıncı (label)", false, null);
         fBpm = field("BPM", false, null);
+        fBpm.edit.setEnabled(false);
+        fBpm.edit.setAlpha(0.65f);
         fKey = field("Anahtar (key)", false, null);
         fComposer = field("Besteci", false, null);
         fIsrc = field("ISRC", false, null);
@@ -647,7 +649,6 @@ public class TagEditorActivity extends Activity {
         if (!r.genre.isEmpty()) fGenre.set(r.genre);
         if (!r.publisher.isEmpty()) fLabel.set(r.publisher);
         if (!r.isrc.isEmpty()) fIsrc.set(r.isrc);
-        if (!r.bpm.isEmpty()) fBpm.set(r.bpm);
         dirty = true;
     }
 
@@ -688,7 +689,7 @@ public class TagEditorActivity extends Activity {
                 break;
             case "clear":
                 Sheet.confirm(this, "Tüm alanlar silinsin mi?", "Kaydet’e basana kadar dosya değişmez.", "Temizle", true, () -> {
-                    for (Field f : new Field[]{fTitle, fArtist, fAlbum, fAlbumArtist, fDate, fTrack, fDisc, fGenre, fComposer, fLabel, fBpm, fKey, fIsrc, fCopy, fComment, fLyrics}) f.set("");
+                    for (Field f : new Field[]{fTitle, fArtist, fAlbum, fAlbumArtist, fDate, fTrack, fDisc, fGenre, fComposer, fLabel, fKey, fIsrc, fCopy, fComment, fLyrics}) f.set("");
                     coverBytes = null;
                     showCover();
                     dirty = true;
