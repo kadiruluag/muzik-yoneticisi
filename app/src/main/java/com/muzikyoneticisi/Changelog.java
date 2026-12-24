@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "A/B panel şeridinde A ve B harfleri yerine klasör simgesi gösteriliyor.\n"
+            "Etiket düzenleyicide kapak resmine dokununca resim tam ekran açılır (iki parmakla yakınlaştır, çift dokun büyüt, tek dokun kapat). Kapağı değiştirmek için “Kapağı değiştir” düğmesi duruyor.\n"
+          + "A/B panel şeridinde A ve B harfleri yerine klasör simgesi gösteriliyor.\n"
           + "Menü yazıları biraz kalınlaştırıldı (açılır menüler, alt pencereler ve sol çekmece).\n"
           + "Seçim çubuğundaki “Seçenekler” menüsü sağdaki ⋮ menüsü gibi sade, çizgi simgeli açılır menüye çevrildi (düğmenin üstünde açılır).\n"
           + "Mini oynatıcıdan karıştır ve tekrarla simgeleri kaldırıldı; şarkı adı artık daha uzun görünüyor.\n"

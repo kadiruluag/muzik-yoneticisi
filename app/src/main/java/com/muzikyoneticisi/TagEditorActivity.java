@@ -3,6 +3,7 @@ package com.muzikyoneticisi;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Bitmap;
+import android.view.MotionEvent;
 import android.graphics.Color;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
@@ -175,7 +176,7 @@ public class TagEditorActivity extends Activity {
         coverView.setScaleType(ImageView.ScaleType.CENTER_CROP);
         coverView.setBackground(Theme.rounded(Theme.SURFACE2, 18));
         coverView.setClipToOutline(true);
-        coverView.setOnClickListener(v -> coverMenu());
+        coverView.setOnClickListener(v -> { if (coverBytes != null) showCoverFull(); else coverMenu(); });
         coverRow.addView(coverView, new LinearLayout.LayoutParams(Theme.dp(140), Theme.dp(140)));
         LinearLayout cc = new LinearLayout(this);
         cc.setOrientation(LinearLayout.VERTICAL);
@@ -451,6 +452,60 @@ public class TagEditorActivity extends Activity {
         sb.append(" · ").append(Utils.size(f.length()));
         sb.append("\n").append(Utils.dateTime(f.lastModified()));
         return sb.toString();
+    }
+
+    /** Kapak resmini tam ekran göster: sıkıştırarak yakınlaştır, çift dokun, tek dokununca kapat. */
+    private void showCoverFull() {
+        Bitmap b = Thumbs.decode(coverBytes, 2400);
+        if (b == null) return;
+        final android.app.Dialog dlg = new android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        final ImageView iv = new ImageView(this);
+        iv.setBackgroundColor(0xFF000000);
+        iv.setImageBitmap(b);
+        iv.setScaleType(ImageView.ScaleType.MATRIX);
+        final android.graphics.Matrix base = new android.graphics.Matrix();
+        final android.graphics.Matrix cur = new android.graphics.Matrix();
+        final float[] sc = {1f};
+        final Runnable fit = () -> {
+            int vw = iv.getWidth(), vh = iv.getHeight();
+            if (vw == 0 || vh == 0) return;
+            float s = Math.min((float) vw / b.getWidth(), (float) vh / b.getHeight());
+            base.reset();
+            base.postScale(s, s);
+            base.postTranslate((vw - b.getWidth() * s) / 2f, (vh - b.getHeight() * s) / 2f);
+            cur.set(base);
+            sc[0] = 1f;
+            iv.setImageMatrix(cur);
+        };
+        iv.addOnLayoutChangeListener((v, l, t, r, bt, ol, ot, or, ob) -> fit.run());
+        final android.view.ScaleGestureDetector sg = new android.view.ScaleGestureDetector(this,
+                new android.view.ScaleGestureDetector.SimpleOnScaleGestureListener() {
+                    @Override public boolean onScale(android.view.ScaleGestureDetector d) {
+                        float f = d.getScaleFactor();
+                        float ns = Math.max(1f, Math.min(6f, sc[0] * f));
+                        f = ns / sc[0];
+                        sc[0] = ns;
+                        cur.postScale(f, f, d.getFocusX(), d.getFocusY());
+                        iv.setImageMatrix(cur);
+                        return true;
+                    }
+                });
+        final android.view.GestureDetector gd = new android.view.GestureDetector(this,
+                new android.view.GestureDetector.SimpleOnGestureListener() {
+                    @Override public boolean onSingleTapConfirmed(MotionEvent e) { dlg.dismiss(); return true; }
+                    @Override public boolean onDoubleTap(MotionEvent e) {
+                        if (sc[0] > 1.05f) fit.run();
+                        else { cur.postScale(2.5f, 2.5f, e.getX(), e.getY()); sc[0] = 2.5f; iv.setImageMatrix(cur); }
+                        return true;
+                    }
+                    @Override public boolean onScroll(MotionEvent e1, MotionEvent e2, float dx, float dy) {
+                        if (sc[0] > 1.05f) { cur.postTranslate(-dx, -dy); iv.setImageMatrix(cur); }
+                        return true;
+                    }
+                });
+        iv.setOnTouchListener((v, e) -> { sg.onTouchEvent(e); if (!sg.isInProgress()) gd.onTouchEvent(e); return true; });
+        dlg.setContentView(iv);
+        dlg.show();
     }
 
     private void showCover() {
