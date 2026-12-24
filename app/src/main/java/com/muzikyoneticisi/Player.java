@@ -166,6 +166,29 @@ public final class Player {
         else if (from > index && to <= index) index++;
         fire();
     }
+    /** Şarkıyı çalanın hemen arkasına koyar. */
+    public void playNext(File f) {
+        if (!hasTrack()) { List<File> one = new java.util.ArrayList<>(); one.add(f); play(one, 0); return; }
+        int pos = queue.indexOf(f);
+        if (pos >= 0 && pos != index) {
+            int to = pos < index ? index : index + 1;
+            moveInQueue(pos, Math.min(to, queue.size() - 1));
+            return;
+        }
+        if (pos == index) return;
+        queue.add(index + 1, f);
+        dropNext();
+        fire();
+    }
+
+    /** Şarkıyı kuyruğun sonuna ekler. */
+    public void enqueue(File f) {
+        if (!hasTrack()) { List<File> one = new java.util.ArrayList<>(); one.add(f); play(one, 0); return; }
+        if (queue.contains(f)) return;
+        queue.add(f);
+        dropNext();
+        fire();
+    }
     public int index() { return index; }
     public boolean isPlaying() { try { return mp != null && prepared && mp.isPlaying(); } catch (Exception e) { return false; } }
     public boolean isPrepared() { return prepared; }

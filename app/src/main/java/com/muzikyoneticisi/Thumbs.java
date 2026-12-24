@@ -123,6 +123,30 @@ public final class Thumbs {
         }
     }
 
+    private String hiPath = "";
+    private Bitmap hiBmp;
+
+    /** Tam ekran için yüksek çözünürlüklü kapak (önizleme 160 px olduğundan bulanık olurdu). */
+    public void loadCoverHi(final File f, final int px, final java.util.function.Consumer<Bitmap> cb) {
+        final String k = f.getAbsolutePath();
+        if (k.equals(hiPath) && hiBmp != null) { cb.accept(hiBmp); return; }
+        ex.execute(() -> {
+            Bitmap bm = null;
+            try {
+                byte[] pic = null;
+                if (Aiff.is(f)) { Aiff.Info in = Aiff.read(f); pic = in.tag.cover; }
+                else {
+                    MediaMetadataRetriever r = new MediaMetadataRetriever();
+                    try { r.setDataSource(k); pic = r.getEmbeddedPicture(); } finally { try { r.release(); } catch (Throwable ignored) { } }
+                }
+                if (pic != null) bm = decode(pic, px);
+            } catch (Throwable ignored) { }
+            final Bitmap fb = bm;
+            if (fb != null) { hiPath = k; hiBmp = fb; }
+            main.post(() -> cb.accept(fb));
+        });
+    }
+
     private static Meta readAudio(File f) {
         Meta m = new Meta();
         if (Aiff.is(f)) {

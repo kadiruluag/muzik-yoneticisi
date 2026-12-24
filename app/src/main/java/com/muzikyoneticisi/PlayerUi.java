@@ -819,7 +819,7 @@ public final class PlayerUi implements Player.Listener {
         final IconView heart = new IconView(act, IconView.HEART, Theme.TEXT2);
         final IconView shuf = new IconView(act, IconView.SHUFFLE, Theme.TEXT2);
         final IconView rep = new IconView(act, IconView.REPEAT, Theme.TEXT2);
-        acts.addView(actCell(heart, () -> { File cf = pl.current(); if (cf != null) { boolean nf = PlaylistView.toggleFavQuiet(act, cf); updateFav(); popHeartOn(heart, nf); } }), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
+        acts.addView(actCell(heart, () -> { File cf = pl.current(); if (cf != null) { boolean nf = PlaylistView.toggleFavQuiet(act, cf); updateFav(); heart.set(nf ? IconView.HEART_FILL : IconView.HEART).tint(nf ? 0xFFFF1133 : Theme.TEXT2); popHeartOn(heart, nf); } }), new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
         View infoCell = actCell(new IconView(act, IconView.INFO, Theme.TEXT2), () -> showFileInfo());
         infoCell.setOnLongClickListener(v -> {
             File cf = pl.current();
@@ -890,6 +890,10 @@ public final class PlayerUi implements Player.Listener {
             album.setText(curAlbum == null ? "" : curAlbum);
             album.setVisibility(curAlbum == null || curAlbum.isEmpty() ? View.GONE : View.VISIBLE);
             if (curCover != null) art.setImageBitmap(curCover); else art.setImageDrawable(new IconDrawable(IconView.NOTE, Theme.TEXT3));
+            if (cf != null && curCover != null) {
+                final File hf = cf;
+                Thumbs.get().loadCoverHi(hf, 1200, bm -> { if (bm != null && hf.equals(pl.current())) art.setImageBitmap(bm); });
+            }
             boolean fv = cf != null && Playlists.isFav(cf.getAbsolutePath());
             heart.set(fv ? IconView.HEART_FILL : IconView.HEART).tint(fv ? 0xFFFF1133 : Theme.TEXT2);
             shuf.tint(pl.shuffle() ? RED : Theme.TEXT2);
