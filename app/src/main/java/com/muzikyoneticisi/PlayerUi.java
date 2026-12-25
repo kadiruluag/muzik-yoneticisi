@@ -397,7 +397,14 @@ public final class PlayerUi implements Player.Listener {
         repeatChip.addView(repeatBadge, rbp);
         FrameLayout eqChip = iconChip(IconView.EQ, "Ekolayzır", "Ekolayzır", () -> toggleEq());
         FrameLayout tags = iconChip(IconView.TAG_EDIT, "Etiketi düzenle", "Etiket", () -> { File f = pl.current(); if (f != null) { hidePopup(); host.editTags(f); } });
-        FrameLayout where = iconChip(IconView.SCISSORS, "MP3 kes ve hızlı paylaş", "Kes", () -> cutMenu());
+        FrameLayout where = iconChip(IconView.MP3_CUT, "MP3 kes ve paylaş", "Kes", () -> {
+            File f = pl.current();
+            if (f == null) return;
+            if (!AudioCut.supports(f)) { Utils.toast(act, "Bu biçim kesilemez (MP3 / WAV / M4A)"); return; }
+            hidePopup();
+            act.startActivity(new android.content.Intent(act, CutActivity.class).putExtra("path", f.getAbsolutePath()));
+        });
+        where.setOnLongClickListener(v -> { cutMenu(); return true; });
         pQueue = Theme.text(a, "", 12, Theme.TEXT3, false);
         pQueue.setGravity(Gravity.END);
         sec.setGravity(Gravity.CENTER);

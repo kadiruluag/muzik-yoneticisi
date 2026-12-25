@@ -16,7 +16,7 @@ public class IconView extends View {
             SELECT_ALL = 34, UP = 35, CHEVRON = 36, PLUS = 37, CLOCK = 38, BOOKMARK = 39, REWIND = 40, FORWARD = 41,
             PASTE = 42, APK = 43, TEXTFILE = 44, WAND = 45, SKIP_BACK = 46, SKIP_FWD = 47, EYE = 48, STOP = 49,
             VOLUME = 50, LIST = 51, SHUFFLE = 52, REPEAT = 53, EQ = 54, GEAR = 55, SCISSORS = 56, PALETTE = 57, BIN_CLEAR = 58, HEART = 59, HEART_FILL = 60, YOUTUBE = 61, TAG_EDIT = 62,
-            SPEED = 70, LYRICS = 71, PULSE = 72, BASS = 73, CROSSFADE = 74, GAPLESS = 75, LOCK = 76, UNLOCK = 77;
+            SPEED = 70, LYRICS = 71, PULSE = 72, BASS = 73, CROSSFADE = 74, GAPLESS = 75, LOCK = 76, UNLOCK = 77, MP3_CUT = 78;
 
     private int kind;
     private int color = Theme.TEXT;
@@ -274,6 +274,20 @@ public class IconView extends View {
                 }
                 path.close();
                 c.drawPath(path, p);
+                break;
+            }
+            case MP3_CUT: { // kalın "MP3 / CUT" yazısı
+                p.setStyle(Paint.Style.FILL);
+                p.setTypeface(android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD));
+                p.setTextAlign(Paint.Align.CENTER);
+                p.setTextSize(10.8f);
+                p.setFakeBoldText(true);
+                c.drawText("MP3", 12, 10.4f, p);
+                c.drawText("CUT", 12, 21.2f, p);
+                p.setFakeBoldText(false);
+                p.setTypeface(null);
+                p.setTextAlign(Paint.Align.LEFT);
+                p.setStyle(Paint.Style.STROKE);
                 break;
             }
             case TAG_EDIT: { // kalın "MP3 / TAG" yazısı

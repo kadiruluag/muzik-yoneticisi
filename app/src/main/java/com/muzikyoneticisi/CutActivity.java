@@ -243,7 +243,7 @@ public class CutActivity extends Activity {
         track.addView(knob, new android.widget.FrameLayout.LayoutParams(Theme.dp(22), Theme.dp(22), Gravity.CENTER_VERTICAL | Gravity.START));
         r.addView(track, new LinearLayout.LayoutParams(Theme.dp(52), Theme.dp(30)));
         Runnable paint = () -> {
-            boolean on = Prefs.flag("cut_autoname", true);
+            boolean on = Prefs.flag("cut_autoname", false);
             track.setBackground(Theme.rounded(on ? 0xFF62D2CF : Theme.SURFACE3, 15));
             android.graphics.drawable.GradientDrawable kd = Theme.rounded(Color.WHITE, 11);
             if (!on) kd.setStroke(Theme.dp(1.5f), Theme.TEXT3);
@@ -251,7 +251,7 @@ public class CutActivity extends Activity {
             knob.animate().translationX(on ? Theme.dp(27) : Theme.dp(4)).setDuration(Anim.dur(150)).start();
         };
         paint.run();
-        track.setOnClickListener(v -> { Prefs.putFlag("cut_autoname", !Prefs.flag("cut_autoname", true)); paint.run(); });
+        track.setOnClickListener(v -> { Prefs.putFlag("cut_autoname", !Prefs.flag("cut_autoname", false)); paint.run(); });
         r.setOnClickListener(v -> track.performClick());
         return r;
     }
@@ -303,7 +303,7 @@ public class CutActivity extends Activity {
 
     private void doCut() {
         if (cv.end() * dur - cv.start() * dur < 0.3) { Utils.toast(this, "Seçim çok kısa"); return; }
-        if (Prefs.flag("cut_autoname", true)) runCut(autoName());
+        if (Prefs.flag("cut_autoname", false)) runCut(autoName());
         else Sheet.input(this, "Kesitin adı", "Dosya adı", autoName(), "Kes", v -> runCut(v.trim().isEmpty() ? autoName() : v.trim()));
     }
 

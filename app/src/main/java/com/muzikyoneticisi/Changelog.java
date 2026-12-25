@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Pop-up oynatıcıda favori kalbi eklendi (uzun basınca listeye ekle). “Klasör” düğmesinin yerine “Kes” geldi: MP3 kes, kırparak hızlı paylaş, olduğu gibi paylaş, klasörde göster. Etiket simgesi her yerde kalın “MP3 TAG” yazısı oldu. Arama: Türkçe karakterden bağımsız, çok kelimeli (kelimelerin hepsi geçmeli) ve klasör adlarını da kapsıyor.\n"
+            "Pop-up’taki “Kes” düğmesi kalın “MP3 CUT” simgesiyle doğrudan kesme ekranını açar (başlangıç–bitiş seç, kes, paylaş); uzun basınca paylaşım menüsü. Kesit adı artık her seferinde sorulur, istersen otomatik ada geri alabilirsin.\n"
+          + "Pop-up oynatıcıda favori kalbi eklendi (uzun basınca listeye ekle). “Klasör” düğmesinin yerine “Kes” geldi: MP3 kes, kırparak hızlı paylaş, olduğu gibi paylaş, klasörde göster. Etiket simgesi her yerde kalın “MP3 TAG” yazısı oldu. Arama: Türkçe karakterden bağımsız, çok kelimeli (kelimelerin hepsi geçmeli) ve klasör adlarını da kapsıyor.\n"
           + "Bozuk görünen şarkı adları (“DARMADAÄžIN” gibi, UTF-8’in Windows-1252 sanılması) artık otomatik düzeltilerek gösteriliyor.\n"
           + "Liste yönetimi: panelde liste içi sıralama (ada, sanatçıya, albüme, süreye, yeniye göre, tersine, karıştır), kopyaları ve bulunamayan dosyaları temizleme, ↶ Geri al, akıllı karıştırma (aynı sanatçı arka arkaya gelmez), Son çalınanlar ve En çok çalınanlar. Seçim menüsüne: seçim sırasıyla çal, Sonra çal, Kuyruğa ekle, Klasörü çal / kuyruğa ekle.\n"
           + "Karışık çalma: önceki şarkı artık gerçekten az önce çalınan şarkıya döner, sonraki şarkı da önceden belirlenen şarkı olur (geçmiş hafızada tutulur). Seçim çubuğuna Kopyala, Taşı, Etiket (MP3/FLAC/AIFF varsa) ve Sil düğmeleri eklendi.\n"
