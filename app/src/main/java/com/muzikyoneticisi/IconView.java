@@ -276,12 +276,20 @@ public class IconView extends View {
                 c.drawPath(path, p);
                 break;
             }
-            case TAG_EDIT:
-                c.drawCircle(5.2f, 17f, 2.6f, p);
-                line(c, p, 7.8f, 17f, 7.8f, 4f);
-                line(c, p, 7.8f, 4f, 14.5f, 6.5f);
-                poly(c, p, path, true, 19.4f, 10.6f, 22f, 13.2f, 14.2f, 21f, 10.9f, 21.7f, 11.6f, 18.4f);
+            case TAG_EDIT: { // kalın "MP3 / TAG" yazısı
+                p.setStyle(Paint.Style.FILL);
+                p.setTypeface(android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD));
+                p.setTextAlign(Paint.Align.CENTER);
+                p.setTextSize(10.8f);
+                p.setFakeBoldText(true);
+                c.drawText("MP3", 12, 10.4f, p);
+                c.drawText("TAG", 12, 21.2f, p);
+                p.setFakeBoldText(false);
+                p.setTypeface(null);
+                p.setTextAlign(Paint.Align.LEFT);
+                p.setStyle(Paint.Style.STROKE);
                 break;
+            }
             case YOUTUBE: {
                 RectF yr = new RectF(2.5f, 5.5f, 21.5f, 18.5f);
                 c.drawRoundRect(yr, 4.5f, 4.5f, p);

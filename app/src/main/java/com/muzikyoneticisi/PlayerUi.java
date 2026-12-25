@@ -92,7 +92,7 @@ public final class PlayerUi implements Player.Listener {
     // albüm videosu
     private FrameLayout coverBox;
     private FrameLayout cBox;
-    private IconView favIcon;
+    private IconView favIcon, popFav;
     private FrameLayout cShufHolder, cRepHolder;
     private TextView cRepBadge;
 
@@ -130,6 +130,10 @@ public final class PlayerUi implements Player.Listener {
         if (favIcon != null) {
             boolean fv = cf != null && Playlists.isFav(cf.getAbsolutePath());
             favIcon.set(fv ? IconView.HEART_FILL : IconView.HEART).tint(fv ? 0xFFFF1133 : Theme.TEXT2);
+        }
+        if (popFav != null) {
+            boolean fv2 = cf != null && Playlists.isFav(cf.getAbsolutePath());
+            popFav.set(fv2 ? IconView.HEART_FILL : IconView.HEART).tint(fv2 ? 0xFFFF1133 : Theme.TEXT2);
         }
     }
     private android.graphics.Bitmap curCover;
@@ -321,6 +325,13 @@ public final class PlayerUi implements Player.Listener {
         LinearLayout.LayoutParams tcp = new LinearLayout.LayoutParams(0, -2, 1f);
         tcp.leftMargin = Theme.dp(14);
         top.addView(tc, tcp);
+        FrameLayout popFavHolder = new FrameLayout(a);
+        popFavHolder.setBackground(Theme.rippleCircle(0));
+        popFav = new IconView(a, IconView.HEART, Theme.TEXT2);
+        popFavHolder.addView(popFav, new FrameLayout.LayoutParams(Theme.dp(24), Theme.dp(24), Gravity.CENTER));
+        popFavHolder.setOnClickListener(v -> { File cf = pl.current(); if (cf != null) { boolean nf = PlaylistView.toggleFavQuiet(act, cf); updateFav(); popHeartOn(popFav, nf); } });
+        LongPress.on(popFavHolder, 400, () -> { File cf = pl.current(); if (cf != null) PlaylistView.pickAndAdd(act, java.util.Collections.singletonList(cf)); });
+        top.addView(popFavHolder, new LinearLayout.LayoutParams(Theme.dp(40), Theme.dp(40)));
         top.addView(btn(IconView.MORE, 40, 22, () -> PlayOptions.show(act)), new LinearLayout.LayoutParams(Theme.dp(40), Theme.dp(40)));
         top.addView(btn(IconView.UP, 40, 22, this::hidePopup), new LinearLayout.LayoutParams(Theme.dp(40), Theme.dp(40)));
         card.addView(top, new LinearLayout.LayoutParams(-1, -2));
@@ -386,7 +397,7 @@ public final class PlayerUi implements Player.Listener {
         repeatChip.addView(repeatBadge, rbp);
         FrameLayout eqChip = iconChip(IconView.EQ, "Ekolayzır", "Ekolayzır", () -> toggleEq());
         FrameLayout tags = iconChip(IconView.TAG_EDIT, "Etiketi düzenle", "Etiket", () -> { File f = pl.current(); if (f != null) { hidePopup(); host.editTags(f); } });
-        FrameLayout where = iconChip(IconView.FOLDER, "Klasörü aç", "Klasör", () -> { File f = pl.current(); if (f != null) { hidePopup(); host.locate(f); } });
+        FrameLayout where = iconChip(IconView.SCISSORS, "MP3 kes ve hızlı paylaş", "Kes", () -> cutMenu());
         pQueue = Theme.text(a, "", 12, Theme.TEXT3, false);
         pQueue.setGravity(Gravity.END);
         sec.setGravity(Gravity.CENTER);
@@ -1194,6 +1205,27 @@ public final class PlayerUi implements Player.Listener {
     private FrameLayout listsChip;
 
     /** Listelere hızlı erişim: tüm şarkılar, çalma listeleri, albümler, sanatçılar, kuyruk. */
+    private void cutMenu() {
+        final File f = pl.current();
+        if (f == null) return;
+        Sheet s = new Sheet(act).title("Kes ve paylaş");
+        if (AudioCut.supports(f)) {
+            s.item(IconView.SCISSORS, "Ses kes (MP3 / WAV / M4A)", () -> { hidePopup(); act.startActivity(new android.content.Intent(act, CutActivity.class).putExtra("path", f.getAbsolutePath())); });
+            s.item(IconView.SHARE, "Kırparak hızlı paylaş", () -> { hidePopup(); act.startActivity(new android.content.Intent(act, CutActivity.class).putExtra("path", f.getAbsolutePath())); });
+        }
+        s.item(IconView.SHARE, "Dosyayı olduğu gibi paylaş", () -> {
+            try {
+                android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND);
+                i.setType("audio/*");
+                i.putExtra(android.content.Intent.EXTRA_STREAM, ShareProvider.uriFor(f));
+                i.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                act.startActivity(android.content.Intent.createChooser(i, "Paylaş"));
+            } catch (Exception e) { Utils.toast(act, "Paylaşılamadı"); }
+        });
+        s.item(IconView.FOLDER, "Klasörde göster", () -> { hidePopup(); host.locate(f); });
+        s.show();
+    }
+
     private PopupLibrary lib;
 
     private void listsMenu() {

@@ -301,8 +301,23 @@ public class PaneView extends LinearLayout {
     /** Aynı klasörü yeniler; kaydırma yerini korur (silme, taşıma, yeniden adlandırma sonrası). */
     public void reload() { FolderStats.invalidate(); saveScroll(); load(); }
 
+    /** Küçük harfe, Türkçe karakterleri sadeleştirilmiş hale getirir (ı→i, ş→s, ğ→g…). */
+    static String norm(String s) {
+        String t = s.toLowerCase(Locale.ROOT).replace('ı', 'i');
+        t = java.text.Normalizer.normalize(t, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
+        return t.replace('ß', 's');
+    }
+
+    /** Aranan kelimelerin hepsi metinde geçiyor mu (sırası önemsiz). */
+    static boolean matchAll(String text, String filterNorm) {
+        if (filterNorm.isEmpty()) return true;
+        String t = norm(text);
+        for (String w : filterNorm.split("\\s+")) if (!w.isEmpty() && !t.contains(w)) return false;
+        return true;
+    }
+
     public void setFilter(String f) {
-        filter = f == null ? "" : f.trim().toLowerCase(Locale.ROOT);
+        filter = f == null ? "" : norm(f.trim());
         applyView(false);
     }
 
@@ -384,7 +399,8 @@ public class PaneView extends LinearLayout {
         saveScroll();
         searchMode = true;
         searchQuery = q.trim();
-        final String needle = searchQuery.toLowerCase(Locale.ROOT);
+        final String needle = norm(searchQuery);
+        searchRootLen = dir.getAbsolutePath().length();
         final int my = gen.incrementAndGet();
         final File root = dir;
         selected.clear();
@@ -409,6 +425,14 @@ public class PaneView extends LinearLayout {
         }, "arama").start();
     }
 
+    private volatile int searchRootLen;
+
+    /** Aramanın kök klasörüne göre göreli yol: klasör adları da aramaya katılır. */
+    private String rel(File f) {
+        String p = f.getAbsolutePath();
+        return p.length() > searchRootLen ? p.substring(searchRootLen) : f.getName();
+    }
+
     private void search(File d, String needle, List<Entry> out, int my, boolean hidden) {
         if (my != gen.get() || out.size() >= 3000) return;
         File[] l = d.listFiles();
@@ -417,7 +441,7 @@ public class PaneView extends LinearLayout {
             if (my != gen.get()) return;
             if (!hidden && f.getName().startsWith(".")) continue;
             boolean musicOnly = Prefs.flag("music_only", true);
-            if (f.getName().toLowerCase(Locale.ROOT).contains(needle) && (!musicOnly || f.isDirectory() || Utils.kindOf(f) == Utils.K_AUDIO)) out.add(makeEntry(f));
+            if (matchAll(rel(f), needle) && (!musicOnly || f.isDirectory() || Utils.kindOf(f) == Utils.K_AUDIO)) out.add(makeEntry(f));
             if (f.isDirectory()) search(f, needle, out, my, hidden);
         }
     }
@@ -474,14 +498,14 @@ public class PaneView extends LinearLayout {
         if (tree()) {
             List<Entry> top = new ArrayList<>();
             for (Entry e : all) {
-                if (!filter.isEmpty() && !e.name.toLowerCase(Locale.ROOT).contains(filter)) continue;
+                if (!filter.isEmpty() && !matchAll(e.name, filter)) continue;
                 top.add(e);
             }
             sortList(top);
             for (Entry e : top) addTree(e, 0);
         } else {
             for (Entry e : all) {
-                if (!filter.isEmpty() && !e.name.toLowerCase(Locale.ROOT).contains(filter)) continue;
+                if (!filter.isEmpty() && !matchAll(e.name, filter)) continue;
                 e.depth = 0;
                 shown.add(e);
             }

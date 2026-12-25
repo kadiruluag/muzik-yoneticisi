@@ -383,18 +383,32 @@ public final class Id3 {
     static String fixMojibake(String s) {
         if (s == null || s.length() < 2) return s;
         s = s.replace("\u00e2\u0080\u00a2", "\u2022").replace("\u00e2\ufffd\u00a2", "\u2022").replace("\u00e2\u20ac\u00a2", "\u2022");
+        // UTF-8 baytları Latin-1 ya da Windows-1252 sanılarak okunmuş olabilir ("DARMADAĞIN" → "DARMADAÄžIN")
         boolean sus = false;
+        byte[] raw = new byte[s.length()];
+        java.nio.charset.Charset w1252 = java.nio.charset.Charset.forName("windows-1252");
         for (int i = 0; i < s.length(); i++) {
             char c = s.charAt(i);
-            if (c > 0xFF) return s;
-            if (c >= 0xC2 && c <= 0xF4 && i + 1 < s.length() && s.charAt(i + 1) >= 0x80 && s.charAt(i + 1) <= 0xBF) sus = true;
+            int b;
+            if (c < 0x100) b = c;
+            else {
+                java.nio.ByteBuffer bb;
+                try {
+                    bb = w1252.newEncoder().onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
+                            .encode(java.nio.CharBuffer.wrap(new char[]{c}));
+                } catch (Exception e) { return s; }
+                if (bb.remaining() != 1) return s;
+                b = bb.get() & 0xFF;
+            }
+            raw[i] = (byte) b;
+            if (b >= 0xC2 && b <= 0xF4) sus = true;
         }
         if (!sus) return s;
         try {
             java.nio.charset.CharsetDecoder dec = U8.newDecoder()
                     .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
                     .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT);
-            return dec.decode(java.nio.ByteBuffer.wrap(s.getBytes(L1))).toString();
+            return dec.decode(java.nio.ByteBuffer.wrap(raw)).toString();
         } catch (Exception e) { return s; }
     }
 
