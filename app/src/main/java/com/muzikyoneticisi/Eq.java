@@ -10,7 +10,18 @@ public final class Eq {
     private Eq() {}
 
     public static final String[] NAMES = {"Düz", "Bas artır", "Bas azalt", "Tiz artır", "V şekli", "Vokal", "Rock", "Pop",
-            "Caz", "Elektronik", "Dans", "Klasik", "Akustik", "Netlik"};
+            "Caz", "Elektronik", "Dans", "Klasik", "Akustik", "Netlik",
+            "Bas Kralı", "Sub Bas", "Psytrance", "Goa / Trance", "Techno", "House", "Deep House", "Afro House",
+            "Drum & Bass", "Hip-Hop", "R&B / Soul", "Metal", "Latin", "Reggae", "Blues / Country", "Canlı / Konser",
+            "Stüdyo", "Kulaklık Sıcak", "Kulaklık Berrak", "Harman", "Küçük Hoparlör", "Gece Modu", "Konuşma", "Film", "Oyun"};
+    /** Yeni hazır ayarların bas güçlendirme / sanal surround / ses yükseltme değerleri (ilk 14 ayar bunlara dokunmaz). */
+    private static final int[][] EXTRA = {
+            null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+            {600, 0, 300}, {800, 0, 200}, {450, 250, 300}, {350, 300, 250}, {400, 150, 300}, {350, 200, 250}, {450, 200, 200}, {350, 250, 200},
+            {500, 100, 300}, {500, 150, 250}, {300, 200, 150}, {200, 100, 250}, {250, 200, 200}, {450, 100, 150}, {100, 100, 100}, {150, 600, 200},
+            {0, 0, 0}, {150, 150, 0}, {0, 250, 100}, {150, 0, 0}, {0, 0, 400}, {0, 0, 500}, {0, 0, 300}, {250, 700, 300}, {150, 500, 200}};
+    /** Hazır ayarın bas/surround/yükseltme üçlüsü; yoksa null. */
+    public static int[] extras(int idx) { return idx >= 0 && idx < EXTRA.length ? EXTRA[idx] : null; }
     private static final float[] FREQ = {31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000};
     private static final float[][] PRE = {
             {0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
@@ -27,6 +38,32 @@ public final class Eq {
             {3, 2.5f, 2, 1.5f, -1, -1, 0, 2, 2.5f, 3},
             {3.5f, 3, 2, 0.5f, 1.5f, 1.5f, 2.5f, 3, 3, 2},
             {2, 1.5f, 0.5f, 0, -0.5f, 0, 1, 2, 3, 3.5f},
+            // ---- gelişmiş DSP ayarları (31 62 125 250 500 1k 2k 4k 8k 16k Hz)
+            {7, 6.5f, 5, 2.5f, 0, -0.5f, 0, 0.5f, 1, 1.5f},                       // Bas Kralı
+            {8, 7, 3, -1, -1.5f, -1, 0, 0, 0.5f, 1},                              // Sub Bas
+            {4, 5, 3.5f, -1.5f, -2.5f, -1, 1, 3, 4.5f, 4},                        // Psytrance
+            {3, 4, 2.5f, -1, -2, 0, 1.5f, 3, 4, 4.5f},                            // Goa / Trance
+            {4.5f, 4, 2, -1, -2, -1, 1, 2.5f, 3.5f, 3},                           // Techno
+            {4, 3.5f, 2, 0.5f, -1, -0.5f, 1, 2, 3, 3},                            // House
+            {4.5f, 4, 2.5f, 1, -0.5f, -1, 0, 1, 2, 2},                            // Deep House
+            {3.5f, 4, 3, 1, 0, 0.5f, 1.5f, 2, 3, 3},                              // Afro House
+            {5.5f, 5, 1.5f, -1.5f, -2, 0, 1.5f, 3, 4, 3.5f},                      // Drum & Bass
+            {5.5f, 5, 3, 1, 0, 0.5f, 1, 1.5f, 2, 2},                              // Hip-Hop
+            {3, 3, 2.5f, 1.5f, 0.5f, 0.5f, 1, 1.5f, 1.5f, 1},                     // R&B / Soul
+            {4, 3.5f, 1, -1, -0.5f, 1, 3, 4, 3.5f, 2.5f},                         // Metal
+            {3, 3.5f, 2.5f, 1, 0.5f, 1, 1.5f, 2.5f, 3, 2.5f},                     // Latin
+            {5, 4.5f, 2, 0, -1, 0, 0.5f, 1, 1.5f, 1},                             // Reggae
+            {1.5f, 1.5f, 1, 1.5f, 1, 1, 2, 2.5f, 2.5f, 1.5f},                     // Blues / Country
+            {3, 2, 1, 0, 1, 1.5f, 2, 3, 3, 2.5f},                                 // Canlı / Konser
+            {0.5f, 0.5f, 0, 0, 0, 0, 0, 0.5f, 1, 1},                              // Stüdyo
+            {2.5f, 2.5f, 2, 1, 0, -0.5f, -1, -1.5f, -1, -1.5f},                   // Kulaklık Sıcak
+            {0.5f, 0, -0.5f, -0.5f, 0, 0.5f, 1.5f, 2.5f, 3, 3},                   // Kulaklık Berrak
+            {4, 3.5f, 2, 0, -0.5f, 0, 1, 3, 1, -0.5f},                            // Harman
+            {-6, -5, -2, 1.5f, 2.5f, 2.5f, 2, 2, 2, 1.5f},                        // Küçük Hoparlör
+            {-2, -1, 0, 0.5f, 1.5f, 2, 2, 1, 0, -1.5f},                           // Gece Modu
+            {-5, -4, -2, 0, 2, 4, 4, 2.5f, 0, -1.5f},                             // Konuşma
+            {3, 3, 2, 0.5f, 0, 1, 1.5f, 2, 2, 1.5f},                              // Film
+            {2, 2, 0.5f, -0.5f, 0, 1.5f, 3, 4, 3, 1.5f},                          // Oyun
     };
 
     private static Equalizer eq;

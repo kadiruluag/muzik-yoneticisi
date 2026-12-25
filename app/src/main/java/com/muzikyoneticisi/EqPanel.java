@@ -18,6 +18,7 @@ public final class EqPanel extends LinearLayout {
     private final List<VSeek> seeks = new ArrayList<>();
     private final List<TextView> dbLabels = new ArrayList<>();
     private final List<TextView> chips = new ArrayList<>();
+    private final List<SeekBar> extraBars = new ArrayList<>();   // bas, surround, yükseltme kaydırıcıları
     private TextView power;
     private short[] levels;
     private boolean building;
@@ -32,7 +33,7 @@ public final class EqPanel extends LinearLayout {
     /** Panel her açıldığında cihazın güncel bant bilgisiyle yeniden kurulur. */
     public void rebuild() {
         removeAllViews();
-        seeks.clear(); dbLabels.clear(); chips.clear();
+        seeks.clear(); dbLabels.clear(); chips.clear(); extraBars.clear();
         building = true;
 
         // başlık satırı
@@ -58,7 +59,14 @@ public final class EqPanel extends LinearLayout {
         }
 
         // hazır ayarlar
-        LinearLayout row = new LinearLayout(ctx);
+        // iki satır: birinci satır çift, ikinci satır tek sıralı ayarlar (çok ayar yan yana kaydırılır)
+        LinearLayout rows = new LinearLayout(ctx);
+        rows.setOrientation(VERTICAL);
+        LinearLayout[] rr = {new LinearLayout(ctx), new LinearLayout(ctx)};
+        rows.addView(rr[0]);
+        LayoutParams rlp = new LayoutParams(-2, -2);
+        rlp.topMargin = Theme.dp(6);
+        rows.addView(rr[1], rlp);
         for (int i = 0; i < Eq.NAMES.length; i++) {
             final int idx = i;
             TextView c = Theme.text(ctx, Eq.NAMES[i], 12, Theme.TEXT2, true);
@@ -67,11 +75,11 @@ public final class EqPanel extends LinearLayout {
             chips.add(c);
             LayoutParams lp = new LayoutParams(-2, -2);
             lp.rightMargin = Theme.dp(6);
-            row.addView(c, lp);
+            rr[i % 2].addView(c, lp);
         }
         HorizontalScrollView hs = new HorizontalScrollView(ctx);
         hs.setHorizontalScrollBarEnabled(false);
-        hs.addView(row);
+        hs.addView(rows);
         addView(hs, mt(10));
 
         // bant kaydırıcıları
@@ -132,6 +140,7 @@ public final class EqPanel extends LinearLayout {
         SeekBar sb = new SeekBar(ctx);
         sb.setMax(max);
         sb.setProgress(val);
+        extraBars.add(sb);
         sb.setProgressTintList(ColorStateList.valueOf(PlayerUi.RED));
         sb.setThumbTintList(ColorStateList.valueOf(PlayerUi.RED));
         sb.setProgressBackgroundTintList(ColorStateList.valueOf(Theme.SURFACE3));
@@ -164,6 +173,13 @@ public final class EqPanel extends LinearLayout {
         building = false;
         Prefs.putFlag("eq_on", true);
         Eq.saveLevels(levels, Eq.NAMES[idx]);
+        int[] ex = Eq.extras(idx);
+        if (ex != null) {   // yeni DSP ayarları bas / surround / yükseltmeyi de birlikte getirir
+            building = true;
+            Eq.setBass(ex[0]); Eq.setVirt(ex[1]); Eq.setLoud(ex[2]);
+            for (int k = 0; k < 3 && k < extraBars.size(); k++) extraBars.get(k).setProgress(ex[k]);
+            building = false;
+        }
         refreshPower();
         markPreset(Eq.NAMES[idx]);
     }
