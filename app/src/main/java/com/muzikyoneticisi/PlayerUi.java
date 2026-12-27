@@ -937,7 +937,32 @@ public final class PlayerUi implements Player.Listener {
         };
         fill.run();
         tick.run();
-        d.setOnDismissListener(di -> { pl.removeListener(ls); h.removeCallbacksAndMessages(null); applyTemplate(); });
+        // kapak "canlıymış" gibi: çalarken çok yavaş yaklaşıp uzaklaşır, süzülür ve hafifçe sallanır
+        final android.animation.ValueAnimator drift = android.animation.ValueAnimator.ofFloat(0f, 1f);
+        drift.setDuration(32000);
+        drift.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+        drift.setInterpolator(new android.view.animation.LinearInterpolator());
+        final float[] ph = {0f};
+        final long[] last = {0};
+        drift.addUpdateListener(an -> {
+            long now = System.nanoTime();
+            float dt = last[0] == 0 ? 0f : Math.min(0.1f, (now - last[0]) / 1e9f);
+            last[0] = now;
+            if (art.getWidth() == 0 || !Prefs.flag("cover_drift", true) || Anim.style() == 0) {
+                art.setScaleX(1f); art.setScaleY(1f); art.setTranslationX(0f); art.setTranslationY(0f); art.setRotation(0f);
+                return;
+            }
+            if (pl.isPlaying()) ph[0] += dt / 32f;          // yalnızca çalarken ilerler, durunca olduğu yerde kalır
+            double t = ph[0] * 2 * Math.PI;
+            float s = 1.12f + 0.02f * (float) Math.sin(t * 2);
+            float amp = art.getWidth() * 0.03f;
+            art.setScaleX(s); art.setScaleY(s);
+            art.setTranslationX(amp * (float) Math.sin(t));
+            art.setTranslationY(amp * 0.8f * (float) Math.cos(t * 1.0 + 0.9));
+            art.setRotation(0.8f * (float) Math.sin(t + 2.0));
+        });
+        drift.start();
+        d.setOnDismissListener(di -> { drift.cancel(); pl.removeListener(ls); h.removeCallbacksAndMessages(null); applyTemplate(); });
         d.setContentView(root);
         d.show();
     }

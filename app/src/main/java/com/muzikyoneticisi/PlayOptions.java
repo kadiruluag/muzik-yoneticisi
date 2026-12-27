@@ -53,6 +53,11 @@ public final class PlayOptions {
             BassPulse.refresh();
             back.run();
         });
+        final boolean cd = Prefs.flag("cover_drift", true);
+        s.item(IconView.PULSE, "Kapak süzülme efekti: " + (cd ? "Açık" : "Kapalı"), () -> {
+            Prefs.putFlag("cover_drift", !cd);
+            back.run();
+        });
         s.item(IconView.BASS, "Kapak bas hassasiyeti: %" + Prefs.geti("bass_sens", 100), () -> {
             final int[] v = {40, 70, 100, 140, 200};
             Sheet.choose(act, "Albüm kapağı bas hassasiyeti", Arrays.asList("%40 (hafif)", "%70", "%100 (normal)", "%140", "%200 (çok sert)"), i -> Prefs.puti("bass_sens", v[i]), back);
