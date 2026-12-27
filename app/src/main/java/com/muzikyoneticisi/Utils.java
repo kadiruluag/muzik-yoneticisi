@@ -191,6 +191,27 @@ public final class Utils {
         return f;
     }
 
+    /** Kaynak dosyanın kendisi sayılırsa (yalnızca büyük/küçük harf farkı) çakışma sayılmaz. */
+    public static File uniqueFileFor(File src, File dir, String name) {
+        File f = new File(dir, name);
+        if (src != null && src.getParentFile() != null && src.getParentFile().equals(dir) && src.getName().equalsIgnoreCase(name)) return f;
+        return uniqueFile(dir, name);
+    }
+
+    /** Yeniden adlandırır; yalnızca harf büyüklüğü değişiyorsa (remix → Remix) geçici adla iki adımda yapar. */
+    public static boolean renameFile(File src, File dst) {
+        if (src.equals(dst)) return true;
+        boolean sameDir = src.getParentFile() != null && src.getParentFile().equals(dst.getParentFile());
+        if (sameDir && src.getName().equalsIgnoreCase(dst.getName())) {
+            File tmp = new File(src.getParentFile(), "." + System.nanoTime() + ".rntmp");
+            if (!src.renameTo(tmp)) return false;
+            if (tmp.renameTo(dst)) return true;
+            tmp.renameTo(src);
+            return false;
+        }
+        return src.renameTo(dst);
+    }
+
     public static String normKey(String s) {
         if (s == null) return "";
         return s.toLowerCase(Locale.ROOT).replaceAll("\\(\\d+\\)$", "").replaceAll("[^\\p{L}\\p{N}]", "");

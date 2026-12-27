@@ -374,8 +374,8 @@ public class CutActivity extends Activity {
         s.button("Adını değiştir", false, () -> Sheet.input(this, "Yeni ad", "Dosya adı", stripExt(cur[0]), "Kaydet", v -> {
             String nn = v.trim().replaceAll("[\\\\/:*?\"<>|]", "_");
             if (nn.isEmpty()) return;
-            File dst = Utils.uniqueFile(cur[0].getParentFile(), nn + AudioCut.ext(cur[0]));
-            if (cur[0].renameTo(dst)) {
+            File dst = Utils.uniqueFileFor(cur[0], cur[0].getParentFile(), nn + AudioCut.ext(cur[0]));
+            if (Utils.renameFile(cur[0], dst)) {
                 cur[0] = dst;
                 android.media.MediaScannerConnection.scanFile(this, new String[]{dst.getAbsolutePath()}, null, null);
                 share(dst);

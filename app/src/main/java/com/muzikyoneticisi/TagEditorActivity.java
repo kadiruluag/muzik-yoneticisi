@@ -731,10 +731,10 @@ public class TagEditorActivity extends Activity {
         s.message("Yeni ad:\n" + target.getName());
         s.button("Vazgeç", false, null);
         s.button("Yeniden adlandır", true, () -> {
-            File dst = Utils.uniqueFile(target.getParentFile(), target.getName());
+            File dst = Utils.uniqueFileFor(file, target.getParentFile(), target.getName());
             dst.getParentFile().mkdirs();
             File old = file;
-            if (old.renameTo(dst)) {
+            if (Utils.renameFile(old, dst)) {
                 paths[index] = dst.getAbsolutePath();
                 file = dst;
                 titleView.setText(dst.getName());
@@ -773,9 +773,9 @@ public class TagEditorActivity extends Activity {
                 if (renameOnSave) {
                     File target = Patterns.target(f, Prefs.get("name_pattern", "{artist} - {title}"), t, index);
                     if (!target.equals(f)) {
-                        File dst = Utils.uniqueFile(target.getParentFile(), target.getName());
+                        File dst = Utils.uniqueFileFor(f, target.getParentFile(), target.getName());
                         dst.getParentFile().mkdirs();
-                        if (f.renameTo(dst)) result = dst;
+                        if (Utils.renameFile(f, dst)) result = dst;
                     }
                 }
             } catch (Exception e) {

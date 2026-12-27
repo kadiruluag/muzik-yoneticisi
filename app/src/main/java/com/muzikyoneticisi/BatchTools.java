@@ -98,8 +98,8 @@ public final class BatchTools {
                         if (!target.equals(f)) {
                             File dir = target.getParentFile();
                             if (!dir.isDirectory() && !dir.mkdirs()) throw new java.io.IOException("klasör açılamadı");
-                            File dst = Utils.uniqueFile(dir, target.getName());
-                            if (!f.renameTo(dst)) {
+                            File dst = Utils.uniqueFileFor(f, dir, target.getName());
+                            if (!Utils.renameFile(f, dst)) {
                                 FileOps.copy(f, dir, prog);
                                 f.delete();
                             } else {

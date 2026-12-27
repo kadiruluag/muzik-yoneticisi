@@ -1661,8 +1661,9 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             name = Utils.safeName(name);
             if (name.isEmpty() || name.equals(f.getName())) return;
             File dst = new File(f.getParentFile(), name);
-            if (dst.exists()) { Utils.toast(this, "Bu ad zaten var"); return; }
-            if (f.renameTo(dst)) {
+            boolean caseOnly = name.equalsIgnoreCase(f.getName());
+            if (dst.exists() && !caseOnly) { Utils.toast(this, "Bu ad zaten var"); return; }
+            if (Utils.renameFile(f, dst)) {
                 Thumbs.get().invalidate(f);
                 FileOps.scan(this, f, dst);
                 active().clearSelection();
