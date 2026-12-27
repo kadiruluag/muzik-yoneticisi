@@ -53,6 +53,11 @@ public final class PlayOptions {
             BassPulse.refresh();
             back.run();
         });
+        final boolean cs = Prefs.flag("cover_show", true);
+        s.item(IconView.BASS, "Ara ara müzik gösterisi: " + (cs ? "Açık" : "Kapalı"), () -> {
+            Prefs.putFlag("cover_show", !cs);
+            back.run();
+        });
         final boolean cd = Prefs.flag("cover_drift", true);
         s.item(IconView.PULSE, "Kapak süzülme efekti: " + (cd ? "Açık" : "Kapalı"), () -> {
             Prefs.putFlag("cover_drift", !cd);

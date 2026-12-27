@@ -20,6 +20,8 @@ final class BassPulse {
     private static float pos, spd;      // yay: konum ve hız
     private static float tilt;          // eğim şiddeti (ayrı, daha yumuşak yay)
     private static float tiltV;
+    private static float showStart = -100f, nextShow;   // "ara ara gösteri": zamanlayıcı (sn)
+    private static final float SHOW_LEN = 5.5f;
 
     private static final Choreographer.FrameCallback CB = new Choreographer.FrameCallback() {
         @Override public void doFrame(long ns) {
@@ -67,23 +69,34 @@ final class BassPulse {
             float nx = (float) (Math.sin(tn * 61f) + 0.6 * Math.sin(tn * 97f + 1.3) + 0.4 * Math.sin(tn * 143f + 2.1));
             float ny = (float) (Math.sin(tn * 67f + 0.7) + 0.6 * Math.sin(tn * 89f + 2.9) + 0.4 * Math.sin(tn * 131f));
             float nr = (float) (Math.sin(tn * 53f + 1.9) + 0.5 * Math.sin(tn * 109f));
+            // ara ara (yaklaşık 12-26 sn'de bir, ~5 sn) kapak müziğin ritmiyle daha büyük süzülüp sallanır
+            float showE = 0f;
+            if (pl.isPlaying() && Prefs.flag("cover_show", true)) {
+                if (nextShow == 0f) nextShow = tn + 5f;
+                if (tn >= nextShow) { showStart = tn; nextShow = tn + SHOW_LEN + 12f + (float) (Math.random() * 14f); }
+                float u = (tn - showStart) / SHOW_LEN;
+                if (u >= 0f && u <= 1f) showE = (float) Math.sin(Math.PI * u);
+            }
+            float sway = showE * (Math.min(1.2f, OUT.body * 1.2f + shown * 0.6f) + 0.35f);
             float dirX = (float) Math.sin(id * 2.399f), dirY = (float) Math.cos(id * 2.399f);
             for (int i = 0; i < views.size(); i++) {
                 View v = views.get(i);
                 if (!v.isShown()) continue;
                 float am = amts.get(i);
-                float s = 1f + am * shown;
+                float s = 1f + am * shown * (1f + 1.4f * showE) + am * 0.5f * showE;
                 v.setScaleX(s);
                 v.setScaleY(s);
                 float px = Theme.dp(2.6f) * Math.min(1f, am * 14f) * shakeAmp;
-                v.setTranslationX(nx * px);
-                v.setTranslationY(ny * px);
-                v.setRotation(nr * 0.9f * shakeAmp);
+                float gate = Math.min(1f, am * 14f);
+                v.setTranslationX(nx * px + sway * Theme.dp(6) * gate * (float) Math.sin(tn * 1.3));
+                v.setTranslationY(ny * px + sway * Theme.dp(4) * gate * (float) Math.cos(tn * 1.7));
+                v.setRotation(nr * 0.9f * shakeAmp + sway * 4f * gate * (float) Math.sin(tn * 1.9));
                 // gerçek 3B: her vuruşta farklı yöne öne eğilir, yaklaşır, gölgesi büyür
                 float ang2 = am * 150f * tilt;
                 v.setCameraDistance(v.getResources().getDisplayMetrics().density * 7000f);
-                v.setRotationX(ang2 * dirX);
-                v.setRotationY(ang2 * dirY);
+                float ang3 = am * 160f * sway * 0.3f;
+                v.setRotationX(ang2 * dirX + ang3 * (float) Math.sin(tn * 2.1));
+                v.setRotationY(ang2 * dirY + ang3 * (float) Math.cos(tn * 1.6));
                 v.setTranslationZ(Theme.dp(18) * Math.min(1.2f, shown));
                 v.setElevation(Theme.dp(3) + Theme.dp(14) * Math.min(1f, shown));
                 android.graphics.drawable.Drawable fgd = v.getForeground();

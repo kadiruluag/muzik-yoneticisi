@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Tam ekran oynatıcıda albüm kapağı çalarken canlı gibi hareket eder: çok yavaş yakınlaşıp uzaklaşır, süzülür ve hafifçe sallanır (basla titreşmeye ek olarak). Durunca olduğu yerde kalır. Çalma seçeneklerinden kapatılabilir.\n"
+            "Albüm kapağı ara ara (yaklaşık 12-26 saniyede bir, 5 saniyelik) müziğin ritmine göre daha büyük hareket eder: büyür, süzülür, sallanır ve 3B eğilir. Çalma seçeneklerinden kapatılabilir.\n"
+          + "Tam ekran oynatıcıda albüm kapağı çalarken canlı gibi hareket eder: çok yavaş yakınlaşıp uzaklaşır, süzülür ve hafifçe sallanır (basla titreşmeye ek olarak). Durunca olduğu yerde kalır. Çalma seçeneklerinden kapatılabilir.\n"
           + "Yeniden adlandırma: yalnızca büyük/küçük harf değişen adlar (remix → Remix) artık uygulanıyor; etiketten/toplu adlandırmada da aynı dosya “(1)” diye çoğalmıyor ya da sessizce atlanmıyor.\n"
           + "Pop-up’taki “Kes” düğmesi kalın “MP3 CUT” simgesiyle doğrudan kesme ekranını açar (başlangıç–bitiş seç, kes, paylaş); uzun basınca paylaşım menüsü. Kesit adı artık her seferinde sorulur, istersen otomatik ada geri alabilirsin.\n"
           + "Pop-up oynatıcıda favori kalbi eklendi (uzun basınca listeye ekle). “Klasör” düğmesinin yerine “Kes” geldi: MP3 kes, kırparak hızlı paylaş, olduğu gibi paylaş, klasörde göster. Etiket simgesi her yerde kalın “MP3 TAG” yazısı oldu. Arama: Türkçe karakterden bağımsız, çok kelimeli (kelimelerin hepsi geçmeli) ve klasör adlarını da kapsıyor.\n"
