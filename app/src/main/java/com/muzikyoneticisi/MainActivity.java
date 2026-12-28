@@ -1588,6 +1588,21 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         });
         s.divider();
         s.item(IconView.INFO, "Klasör özellikleri", () -> { if (p.dir() != null) showProperties(Collections.singletonList(p.dir())); });
+        final Player pl = Player.get(this);
+        final File cur = pl.current();
+        if (cur != null && cur.isFile()) {
+            s.divider();
+            s.header("Çalan şarkı: " + Utils.baseName(cur.getName()));
+            final List<File> one = Collections.singletonList(cur);
+            s.item(IconView.INFO, "Şarkı özellikleri", () -> showProperties(one));
+            if (Utils.isTaggable(cur)) s.item(IconView.TAG_EDIT, "Etiketleri düzenle", () -> editTags(cur));
+            s.item(IconView.EDIT, "Yeniden adlandır", () -> rename(cur));
+            s.item(IconView.COPY, "Klasöre kopyala…", () -> pickAndTransfer(one, false));
+            s.item(IconView.MOVE, "Klasöre taşı…", () -> pickAndTransfer(one, true));
+            s.item(IconView.COPY, "Dosya adını kopyala", () -> Utils.copyNames(this, one));
+            s.item(IconView.FOLDER, "Klasöründe göster", () -> { active().open(cur.getParentFile()); active().markReveal(cur); });
+            s.danger(IconView.TRASH, "Çalan şarkıyı sil", () -> deletePlaying(cur));
+        }
         s.item(IconView.GEAR, "Ayarlar", this::openSettings);
         s.show(moreBtn);
     }
@@ -1776,6 +1791,27 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     }
 
     /** Onay sormadan çöp kutusu klasörüne taşır. */
+    /** Çalan şarkıyı çöp kutusuna atar; önce sıradakine geçer, kuyruktan çıkarır. */
+    private void deletePlaying(final File f) {
+        Sheet.confirm(this, "Çalan şarkı silinsin mi?", f.getName() + "\nÇöp kutusuna atılır, oradan geri alabilirsin.", "Sil", true, () -> {
+            final Player pl = Player.get(this);
+            File c = pl.current();
+            if (c != null && c.equals(f)) {
+                if (pl.queueSize() > 1) pl.next(false); else pl.stop();
+            }
+            int qi = pl.queue().indexOf(f);
+            if (qi >= 0) pl.removeFromQueue(qi);
+            final File bin = FileOps.trashDir();
+            FileOps.run(this, "Çöp kutusuna atılıyor", prog -> {
+                prog.total(1);
+                prog.text(f.getName());
+                FileOps.move(f, bin, prog);
+                Thumbs.get().invalidate(f);
+                prog.add(1);
+            }, () -> { Utils.toast(this, "Çöp kutusuna atıldı"); reloadAll(); rebuildDrawer(); });
+        });
+    }
+
     private void trashSelected() {
         final List<File> sel = active().selectedFiles();
         if (sel.isEmpty()) return;
