@@ -1467,6 +1467,44 @@ public final class PlayerUi implements Player.Listener {
     private void setChipOn(FrameLayout f, boolean on) {
         ((IconView) f.getChildAt(0)).tint(on ? RED : Theme.TEXT2);
         f.setBackground(Theme.rippleCircle(0));   // açıkken arka plan boyanmaz, yalnızca simge kırmızı olur
+        if (f.getChildCount() > 1 && f.getChildAt(1) instanceof TextView) fillCaption((TextView) f.getChildAt(1), on);
+    }
+
+    /** Yazı rengi soldan sağa dolarak değişir (favori kalbinin içinin dolması gibi); yazı yerinden oynamaz. */
+    private void fillCaption(final TextView t, final boolean on) {
+        Object prev = t.getTag(0x7f0a0001);
+        t.setTag(0x7f0a0001, on);
+        final int onC = RED, offC = Theme.TEXT2;
+        if (prev == null || ((Boolean) prev) == on) {
+            if (prev == null) t.setTextColor(on ? onC : offC);
+            return;
+        }
+        android.animation.ValueAnimator old = (android.animation.ValueAnimator) t.getTag(0x7f0a0002);
+        if (old != null) old.cancel();
+        final android.animation.ValueAnimator an = android.animation.ValueAnimator.ofFloat(0f, 1f);
+        an.setDuration(420);
+        an.setInterpolator(new android.view.animation.DecelerateInterpolator());
+        t.setTag(0x7f0a0002, an);
+        final boolean[] cancelled = {false};
+        an.addUpdateListener(v -> {
+            float fr = (Float) v.getAnimatedValue();
+            float w = t.getPaint().measureText(t.getText().toString());
+            float x0 = Math.max(0f, (t.getWidth() - w) / 2f);
+            int from = on ? offC : onC, to = on ? onC : offC;
+            float e = Math.max(0.001f, Math.min(0.999f, fr));
+            t.getPaint().setShader(new android.graphics.LinearGradient(x0, 0, x0 + Math.max(1f, w), 0,
+                    new int[]{to, to, from, from}, new float[]{0f, e, Math.min(1f, e + 0.001f), 1f}, android.graphics.Shader.TileMode.CLAMP));
+            t.invalidate();
+        });
+        an.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override public void onAnimationCancel(android.animation.Animator x) { cancelled[0] = true; }
+            @Override public void onAnimationEnd(android.animation.Animator x) {
+                t.getPaint().setShader(null);
+                t.setTextColor(on ? onC : offC);
+                t.invalidate();
+            }
+        });
+        an.start();
     }
 
     private TextView chip(String s) {

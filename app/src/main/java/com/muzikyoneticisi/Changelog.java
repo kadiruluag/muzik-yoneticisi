@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Karıştır, Tekrar ve Ekolayzır düğmeleri açıkken artık arka planı pembe boyamaz; yalnızca simge kırmızı olur.\n"
+            "Karıştır, Tekrar ve benzeri düğmelerin altındaki yazı, düğmeye basınca favori kalbi gibi soldan sağa kırmızıya dolar (kapatınca griye döner). Yazı yerinden oynamaz.\n"
+          + "Karıştır, Tekrar ve Ekolayzır düğmeleri açıkken artık arka planı pembe boyamaz; yalnızca simge kırmızı olur.\n"
           + "Üstteki ⋮ menüsünün altına “Çalan şarkı” bölümü eklendi: özellikler, etiketleri düzenle, yeniden adlandır, kopyala, taşı, dosya adını kopyala, klasöründe göster ve çalan şarkıyı sil (sıradakine geçer, çöp kutusuna atar).\n"
           + "Albüm kapağı ara ara (yaklaşık 12-26 saniyede bir, 5 saniyelik) müziğin ritmine göre daha büyük hareket eder: büyür, süzülür, sallanır ve 3B eğilir. Çalma seçeneklerinden kapatılabilir.\n"
           + "Tam ekran oynatıcıda albüm kapağı çalarken canlı gibi hareket eder: çok yavaş yakınlaşıp uzaklaşır, süzülür ve hafifçe sallanır (basla titreşmeye ek olarak). Durunca olduğu yerde kalır. Çalma seçeneklerinden kapatılabilir.\n"
