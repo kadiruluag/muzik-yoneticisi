@@ -210,14 +210,37 @@ public final class Player {
         fire();
     }
     public int index() { return index; }
-    public boolean isPlaying() { try { return mp != null && prepared && mp.isPlaying(); } catch (Exception e) { return false; } }
+    public boolean isPlaying() { heal(); try { return mp != null && prepared && mp.isPlaying(); } catch (Exception e) { return false; } }
+
+    private long stuckHandled;
+    /** Bayrak yanlışlıkla "hazır değil" kalmışsa ama ses çalıyorsa düzeltir; hazırlanmada takılmışsa şarkıyı yeniden kurar. */
+    private void heal() {
+        if (mp == null || prepared) return;
+        try {
+            if (mp.isPlaying()) { prepared = true; fire(); return; }
+        } catch (Exception ignored) { }
+        if (!wantPlay || android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) return;
+        if (prepStamp == stuckHandled || android.os.SystemClock.uptimeMillis() - prepStamp < 7000) return;
+        stuckHandled = prepStamp;
+        if (!retriedFd) {
+            retriedFd = true; useFd = true; retryingFd = true;
+            final int ix = index;
+            release();
+            playIndex(ix);
+        } else {
+            error = "Şarkı hazırlanamadı: " + (hasTrack() ? queue.get(index).getName() : "");
+            Utils.toast(ctx, error);
+            release();
+            fire();
+        }
+    }
     public boolean isPrepared() { return prepared; }
     public int queueSize() { return queue.size(); }
     public int repeat() { return repeat; }
     public boolean shuffle() { return shuffle; }
     public String error() { return error; }
 
-    public int pos() { try { return mp != null && prepared ? Math.max(0, mp.getCurrentPosition()) : 0; } catch (Exception e) { return 0; } }
+    public int pos() { heal(); try { return mp != null && prepared ? Math.max(0, mp.getCurrentPosition()) : 0; } catch (Exception e) { return 0; } }
     private double vPos;
     private long vNs;
     private int vRaw = -1;
@@ -237,7 +260,7 @@ public final class Player {
         return (int) vPos;
     }
 
-    public int dur() { try { return mp != null && prepared ? Math.max(0, mp.getDuration()) : 0; } catch (Exception e) { return 0; } }
+    public int dur() { heal(); try { return mp != null && prepared ? Math.max(0, mp.getDuration()) : 0; } catch (Exception e) { return 0; } }
 
     public void cycleRepeat() { repeat = (repeat + 1) % 3; prepareNext(); fire(); }
     public void toggleShuffle() { shuffle = !shuffle; plan = -1; prepareNext(); fire(); }
