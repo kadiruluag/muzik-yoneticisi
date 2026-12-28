@@ -1466,7 +1466,7 @@ public final class PlayerUi implements Player.Listener {
 
     private void setChipOn(FrameLayout f, boolean on) {
         ((IconView) f.getChildAt(0)).tint(on ? RED : Theme.TEXT2);
-        f.setBackground(on ? Theme.rippleRound(RED & 0x00FFFFFF | 0x26000000, 22) : Theme.rippleCircle(0));
+        f.setBackground(Theme.rippleCircle(0));   // açıkken arka plan boyanmaz, yalnızca simge kırmızı olur
     }
 
     private TextView chip(String s) {

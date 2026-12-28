@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Üstteki ⋮ menüsünün altına “Çalan şarkı” bölümü eklendi: özellikler, etiketleri düzenle, yeniden adlandır, kopyala, taşı, dosya adını kopyala, klasöründe göster ve çalan şarkıyı sil (sıradakine geçer, çöp kutusuna atar).\n"
+            "Karıştır, Tekrar ve Ekolayzır düğmeleri açıkken artık arka planı pembe boyamaz; yalnızca simge kırmızı olur.\n"
+          + "Üstteki ⋮ menüsünün altına “Çalan şarkı” bölümü eklendi: özellikler, etiketleri düzenle, yeniden adlandır, kopyala, taşı, dosya adını kopyala, klasöründe göster ve çalan şarkıyı sil (sıradakine geçer, çöp kutusuna atar).\n"
           + "Albüm kapağı ara ara (yaklaşık 12-26 saniyede bir, 5 saniyelik) müziğin ritmine göre daha büyük hareket eder: büyür, süzülür, sallanır ve 3B eğilir. Çalma seçeneklerinden kapatılabilir.\n"
           + "Tam ekran oynatıcıda albüm kapağı çalarken canlı gibi hareket eder: çok yavaş yakınlaşıp uzaklaşır, süzülür ve hafifçe sallanır (basla titreşmeye ek olarak). Durunca olduğu yerde kalır. Çalma seçeneklerinden kapatılabilir.\n"
           + "Yeniden adlandırma: yalnızca büyük/küçük harf değişen adlar (remix → Remix) artık uygulanıyor; etiketten/toplu adlandırmada da aynı dosya “(1)” diye çoğalmıyor ya da sessizce atlanmıyor.\n"
