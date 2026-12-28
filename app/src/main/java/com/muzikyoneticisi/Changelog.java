@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Renk dolma animasyonu diğer düğmelere de eklendi: Ekolayzır açılıp kapanınca kırmızı olur; Etiket, Kes ve seçim çubuğundaki düğmelerin yazısı dokununca soldan sağa dolup geri döner.\n"
+            "Ekolayzır ayarına (Stüdyo, Rock vb.) uzun basınca favoriye eklenir: yazısının sağında dışı kırmızı, içi beyaz küçük bir kalp belirir ve favori butonu gibi parlayıp kıvılcım saçar. Tekrar uzun basınca çıkar.\n"
+          + "Renk dolma animasyonu diğer düğmelere de eklendi: Ekolayzır açılıp kapanınca kırmızı olur; Etiket, Kes ve seçim çubuğundaki düğmelerin yazısı dokununca soldan sağa dolup geri döner.\n"
           + "Karıştır, Tekrar ve benzeri düğmelerin altındaki yazı, düğmeye basınca favori kalbi gibi soldan sağa kırmızıya dolar (kapatınca griye döner). Yazı yerinden oynamaz.\n"
           + "Karıştır, Tekrar ve Ekolayzır düğmeleri açıkken artık arka planı pembe boyamaz; yalnızca simge kırmızı olur.\n"
           + "Üstteki ⋮ menüsünün altına “Çalan şarkı” bölümü eklendi: özellikler, etiketleri düzenle, yeniden adlandır, kopyala, taşı, dosya adını kopyala, klasöründe göster ve çalan şarkıyı sil (sıradakine geçer, çöp kutusuna atar).\n"

@@ -72,6 +72,9 @@ public final class EqPanel extends LinearLayout {
             TextView c = Theme.text(ctx, Eq.NAMES[i], 12, Theme.TEXT2, true);
             c.setPadding(Theme.dp(13), Theme.dp(7), Theme.dp(13), Theme.dp(7));
             c.setOnClickListener(v -> applyPreset(idx));
+            c.setOnLongClickListener(v -> { toggleFav(idx, c); return true; });
+            c.setCompoundDrawablePadding(Theme.dp(2));
+            setBadge(c, isFav(Eq.NAMES[idx]), false);
             chips.add(c);
             LayoutParams lp = new LayoutParams(-2, -2);
             lp.rightMargin = Theme.dp(6);
@@ -197,6 +200,104 @@ public final class EqPanel extends LinearLayout {
 
     private static String trim(float f) {
         return f == Math.round(f) ? "" + Math.round(f) : String.format(java.util.Locale.US, "%.1f", f);
+    }
+
+    // ---- favori ayarlar: uzun basınca eklenir/çıkar, sağında küçük kalp belirir
+    private static java.util.Set<String> favs() {
+        java.util.Set<String> s = new java.util.HashSet<>();
+        String v = Prefs.get("eq_favs", "");
+        if (!v.isEmpty()) for (String x : v.split("\\|")) if (!x.isEmpty()) s.add(x);
+        return s;
+    }
+
+    private static boolean isFav(String name) { return favs().contains(name); }
+
+    private void toggleFav(int idx, TextView c) {
+        java.util.Set<String> s = favs();
+        String nm = Eq.NAMES[idx];
+        boolean on = !s.contains(nm);
+        if (on) s.add(nm); else s.remove(nm);
+        Prefs.put("eq_favs", android.text.TextUtils.join("|", s));
+        c.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+        setBadge(c, on, on);
+        if (!on) Utils.toast(ctx, "“" + nm + "” favorilerden çıkarıldı");
+    }
+
+    private void setBadge(TextView c, boolean on, boolean animate) {
+        if (!on) { c.setCompoundDrawables(null, null, null, null); return; }
+        HeartBadge hb = new HeartBadge();
+        c.setCompoundDrawables(null, null, hb, null);
+        if (animate) hb.pop(c);
+    }
+
+    /** Dışı kırmızı, içi beyaz küçük kalp; eklenirken büyüyüp parlar ve etrafa kıvılcım saçar. */
+    private static final class HeartBadge extends android.graphics.drawable.Drawable {
+        private final android.graphics.Paint fill = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Paint line = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Paint dot = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Path path = new android.graphics.Path();
+        private float scale = 1f, spark = 1f;   // spark: 0..1 kıvılcım ilerlemesi (1 = bitti)
+        private final int size = Theme.dp(11), box = Theme.dp(22);
+
+        HeartBadge() {
+            fill.setStyle(android.graphics.Paint.Style.FILL); fill.setColor(0xFFFFFFFF);
+            line.setStyle(android.graphics.Paint.Style.STROKE); line.setColor(0xFFFF1133);
+            line.setStrokeWidth(Theme.dp(1.5f)); line.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+            dot.setStyle(android.graphics.Paint.Style.FILL);
+            setBounds(0, 0, box, size);
+        }
+
+        void pop(final TextView host) {
+            scale = 0f; spark = 0f;
+            android.animation.ValueAnimator a = android.animation.ValueAnimator.ofFloat(0f, 1f);
+            a.setDuration(Anim.dur(700));
+            a.setInterpolator(new android.view.animation.LinearInterpolator());
+            a.addUpdateListener(v -> {
+                float t = (Float) v.getAnimatedValue();
+                spark = t;
+                float u = Math.min(1f, t / 0.6f);
+                scale = (float) (1 + 2.2 * Math.pow(u - 1, 3) + 1.2 * Math.pow(u - 1, 2));   // aşarak yerine oturur
+                invalidateSelf();
+                host.invalidate();
+            });
+            a.start();
+        }
+
+        @Override public void draw(android.graphics.Canvas c) {
+            android.graphics.Rect b = getBounds();
+            float cx = b.centerX(), cy = b.centerY();
+            // parıltı
+            if (spark < 1f) {
+                dot.setColor(0xFFFF1133); dot.setAlpha((int) (90 * (1f - spark)));
+                c.drawCircle(cx, cy, size * (0.6f + 0.9f * spark), dot);
+                for (int i = 0; i < 6; i++) {
+                    double ang = i * Math.PI / 3 + 0.4;
+                    float r = size * (0.5f + 0.75f * spark);
+                    dot.setColor(i % 2 == 0 ? 0xFFFF1133 : 0xFFFF8FA3);
+                    dot.setAlpha((int) (255 * (1f - spark)));
+                    c.drawCircle(cx + (float) Math.cos(ang) * r, cy + (float) Math.sin(ang) * r, Theme.dp(1.6f) * (1f - spark * 0.5f), dot);
+                }
+            }
+            float s = size * Math.max(0f, scale);
+            float l = cx - s / 2f, t = cy - s / 2f;
+            path.reset();
+            path.moveTo(l + .5f * s, t + .92f * s);
+            path.cubicTo(l + .12f * s, t + .62f * s, l, t + .40f * s, l, t + .27f * s);
+            path.cubicTo(l, t + .10f * s, l + .14f * s, t, l + .28f * s, t);
+            path.cubicTo(l + .40f * s, t, l + .47f * s, t + .07f * s, l + .5f * s, t + .14f * s);
+            path.cubicTo(l + .53f * s, t + .07f * s, l + .60f * s, t, l + .72f * s, t);
+            path.cubicTo(l + .86f * s, t, l + s, t + .10f * s, l + s, t + .27f * s);
+            path.cubicTo(l + s, t + .40f * s, l + .88f * s, t + .62f * s, l + .5f * s, t + .92f * s);
+            path.close();
+            c.drawPath(path, fill);
+            c.drawPath(path, line);
+        }
+
+        @Override public int getIntrinsicWidth() { return box; }
+        @Override public int getIntrinsicHeight() { return size; }
+        @Override public void setAlpha(int a) { }
+        @Override public void setColorFilter(android.graphics.ColorFilter f) { }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
     }
 
     private void markPreset(String name) {
