@@ -566,7 +566,8 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-2, -2);
         tp.topMargin = Theme.dp(3);
         c.addView(t, tp);
-        c.setOnClickListener(l);
+        final boolean dg = danger;
+        c.setOnClickListener(v -> { if (!dg) TextFill.flash(t, Theme.TEXT2, Theme.ACCENT); l.onClick(v); });
         selRow.addView(c, new LinearLayout.LayoutParams(0, -2, 1f));
         if (adv) selAdvBtn = c;
     }

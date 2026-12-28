@@ -93,7 +93,7 @@ public final class PlayerUi implements Player.Listener {
     private FrameLayout coverBox;
     private FrameLayout cBox;
     private IconView favIcon, popFav;
-    private FrameLayout cShufHolder, cRepHolder;
+    private FrameLayout cShufHolder, cRepHolder, eqChipView;
     private TextView cRepBadge;
 
     /** Favoriye alınınca kalp büyüyüp sıçrar, etrafında küçük kalpler uçar. */
@@ -396,6 +396,7 @@ public final class PlayerUi implements Player.Listener {
         rbp.topMargin = Theme.dp(12);
         repeatChip.addView(repeatBadge, rbp);
         FrameLayout eqChip = iconChip(IconView.EQ, "Ekolayzır", "Ekolayzır", () -> toggleEq());
+        eqChipView = eqChip;
         FrameLayout tags = iconChip(IconView.TAG_EDIT, "Etiketi düzenle", "Etiket", () -> { File f = pl.current(); if (f != null) { hidePopup(); host.editTags(f); } });
         FrameLayout where = iconChip(IconView.MP3_CUT, "MP3 kes ve paylaş", "Kes", () -> {
             File f = pl.current();
@@ -710,6 +711,7 @@ public final class PlayerUi implements Player.Listener {
 
     /** EQ düğmesi: panel çaların içinde açılır / kapanır. */
     private void toggleEq() {
+        if (eqChipView != null) setChipOn(eqChipView, eqScroll.getVisibility() != View.VISIBLE);
         if (eqScroll.getVisibility() == View.VISIBLE) {
             eqScroll.animate().alpha(0f).setDuration(120).withEndAction(() -> eqScroll.setVisibility(View.GONE)).start();
         } else {
@@ -1447,6 +1449,8 @@ public final class PlayerUi implements Player.Listener {
         t.setGravity(Gravity.CENTER);
         f.addView(t, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
         ((FrameLayout.LayoutParams) t.getLayoutParams()).bottomMargin = Theme.dp(3);
+        // durum düğmesi olmayanlarda (Etiket, Kes...) dokunuşta yazı kısaca kırmızıya dolup geri döner
+        f.setOnClickListener(v -> { r.run(); if (t.getTag(0x7f0a0003) == null) TextFill.flash(t, Theme.TEXT2, RED); });
         return f;
     }
 
@@ -1467,7 +1471,7 @@ public final class PlayerUi implements Player.Listener {
     private void setChipOn(FrameLayout f, boolean on) {
         ((IconView) f.getChildAt(0)).tint(on ? RED : Theme.TEXT2);
         f.setBackground(Theme.rippleCircle(0));   // açıkken arka plan boyanmaz, yalnızca simge kırmızı olur
-        if (f.getChildCount() > 1 && f.getChildAt(1) instanceof TextView) fillCaption((TextView) f.getChildAt(1), on);
+        if (f.getChildCount() > 1 && f.getChildAt(1) instanceof TextView) { f.getChildAt(1).setTag(0x7f0a0003, true); fillCaption((TextView) f.getChildAt(1), on); }
     }
 
     /** Yazı rengi soldan sağa dolarak değişir (favori kalbinin içinin dolması gibi); yazı yerinden oynamaz. */
