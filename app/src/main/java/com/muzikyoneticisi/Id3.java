@@ -417,9 +417,9 @@ public final class Id3 {
         int enc = d[0] & 0xFF;
         String s = decode(d, 1, d.length - 1, enc);
         // çoklu değerleri (\0 ile ayrılmış) birleştir, sondaki boşlukları at
-        s = s.replace('\0', ';');
-        while (s.endsWith(";")) s = s.substring(0, s.length() - 1);
-        return s.replace(";", "; ").replace(";  ", "; ").trim();
+        s = s.replace("\0", "\u0001");
+        while (s.endsWith("\u0001")) s = s.substring(0, s.length() - 1);
+        return s.replace("\u0001", ", ").trim();
     }
 
     private static String[] parseLangText(byte[] d) {

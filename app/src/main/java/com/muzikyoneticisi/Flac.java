@@ -142,7 +142,7 @@ public final class Flac {
     }
 
     private static String append(String cur, String v) {
-        return cur.isEmpty() ? v : cur + "; " + v;
+        return cur.isEmpty() ? v : cur + ", " + v;
     }
 
     // ------------------------------------------------------------ yazma
