@@ -575,6 +575,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     private void selectionOptionsSheet(final int count, View anchor) {
         DropMenu dm = new DropMenu(this).header("Seçili " + count + " öğe için seçenekler");
         for (Object[] a : selActs) {
+            if (a[0] == null) { dm.divider(); continue; }
             final Runnable r = (Runnable) a[2];
             if ((Integer) a[0] == IconView.TRASH) dm.danger((Integer) a[0], (String) a[1], r);
             else dm.item((Integer) a[0], (String) a[1], r);
@@ -609,12 +610,13 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             if (Utils.kindOf(f) == Utils.K_AUDIO) anyAudio = true;
         }
         boolean inTrash = FileOps.inTrash(p.dir());
-        addSelAction(IconView.COPY, "Klasöre kopyala", "Kopyala", () -> pickAndTransfer(sel, false));
-        if (single) addSelAction(IconView.EDIT, "Yeniden adlandır", "Ad", () -> rename(sel.get(0)));
-        // silme düğmesi düzenle düğmesinin hemen yanında
-        if (inTrash) addSelAction(IconView.TRASH, "Kalıcı sil", "Sil", this::deleteSelected);
-        else addSelAction(IconView.TRASH, "Sil", "Sil", this::trashSelected);
-        if (anyMp3) addSelAction(IconView.TAG_EDIT, "Etiket düzenle", "Etiket", this::tagAction);
+        // ---- seçim araçları (en üstte)
+        addSelAction(IconView.SELECT_ALL, "Tümünü seç", "Tümü", p::selectAll);
+        addSelAction(IconView.SWAP, "Seçimi ters çevir", "Ters", p::invertSelection);
+        boolean anyAud = false;
+        for (File sf : sel) if (sf.isFile() && Utils.kindOf(sf) == Utils.K_AUDIO) anyAud = true;
+        // ---- çalma
+        if (anyAudio || (single && sel.get(0).isDirectory())) addSelDivider();
         if (anyAudio) {
             addSelAction(IconView.PLAY, "Seçili müzikleri çal", "Çal", () -> {
                 List<File> q = new ArrayList<>();
@@ -643,8 +645,13 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
                 Utils.toast(this, n + " şarkı kuyruğa eklendi");
                 p.clearSelection();
             });
-            addSelAction(IconView.WAND, "Toplu yeniden adlandır / klasörle", "Toplu", () -> BatchTools.renameDialog(this, sel, () -> { p.clearSelection(); reloadAll(); }));
         }
+        if (anyAud) addSelAction(IconView.LIST, "Çalma listesine ekle", "Listeye", () -> {
+            List<File> au = new ArrayList<>();
+            for (File sf : sel) if (sf.isFile() && Utils.kindOf(sf) == Utils.K_AUDIO) au.add(sf);
+            PlaylistView.pickAndAdd(this, au);
+            p.clearSelection();
+        });
         if (single && sel.get(0).isDirectory()) {
             final File dd = sel.get(0);
             addSelAction(IconView.PLAY, "Klasörü çal", "Çal", () -> {
@@ -661,15 +668,16 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
                 p.clearSelection();
             });
         }
-        boolean anyAud = false;
-        for (File sf : sel) if (sf.isFile() && Utils.kindOf(sf) == Utils.K_AUDIO) anyAud = true;
-        if (anyAud) addSelAction(IconView.LIST, "Çalma listesine ekle", "Listeye", () -> {
-            List<File> au = new ArrayList<>();
-            for (File sf : sel) if (sf.isFile() && Utils.kindOf(sf) == Utils.K_AUDIO) au.add(sf);
-            PlaylistView.pickAndAdd(this, au);
-            p.clearSelection();
-        });
+        // ---- dosya işlemleri
+        addSelDivider();
+        addSelAction(IconView.COPY, "Klasöre kopyala", "Kopyala", () -> pickAndTransfer(sel, false));
+        addSelAction(IconView.MOVE, "Klasöre taşı", "Taşı", () -> pickAndTransfer(sel, true));
+        if (single) addSelAction(IconView.EDIT, "Yeniden adlandır", "Ad", () -> rename(sel.get(0)));
+        if (anyAudio) addSelAction(IconView.WAND, "Toplu yeniden adlandır / klasörle", "Toplu", () -> BatchTools.renameDialog(this, sel, () -> { p.clearSelection(); reloadAll(); }));
+        if (anyMp3) addSelAction(IconView.TAG_EDIT, "Etiket düzenle", "Etiket", this::tagAction);
         addSelAction(IconView.COPY, sel.size() > 1 ? "Dosya adlarını kopyala" : "Dosya adını kopyala", "Ad", () -> { Utils.copyNames(this, sel); p.clearSelection(); });
+        // ---- paylaş / arşiv / diğer
+        addSelDivider();
         addSelAction(IconView.SHARE, "Paylaş", "Paylaş", this::shareSelected);
         addSelAction(IconView.ARCHIVE, "ZIP olarak sıkıştır", "ZIP", () -> zip(sel));
         if (single && sel.get(0).getName().toLowerCase(Locale.ROOT).endsWith(".zip"))
@@ -682,10 +690,11 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             Prefs.saveBookmarks(l);
             Utils.toast(this, "Yer imine eklendi");
         });
-        addSelAction(IconView.SELECT_ALL, "Tümünü seç", "Tümü", p::selectAll);
-        addSelAction(IconView.SWAP, "Seçimi ters çevir", "Ters", p::invertSelection);
         addSelAction(IconView.INFO, "Özellikler", "Bilgi", () -> showProperties(sel));
-        addSelAction(IconView.MOVE, "Klasöre taşı", "Taşı", () -> pickAndTransfer(sel, true));
+        // ---- silme en altta
+        addSelDivider();
+        if (inTrash) addSelAction(IconView.TRASH, "Kalıcı sil", "Sil", this::deleteSelected);
+        else addSelAction(IconView.TRASH, "Sil", "Sil", this::trashSelected);
         hintLabels = false;
         final int cnt = sel.size();
         selButton(IconView.CLOSE, "İptal et", false, v -> p.clearSelection(), false);
@@ -712,6 +721,8 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     private void addSelAction(int icon, String label, String shortLabel, Runnable r) {
         selActs.add(new Object[]{icon, label, r});
     }
+
+    private void addSelDivider() { selActs.add(new Object[]{null, null, null}); }
 
     /** Uzun basınca işlev adını gösterir. */
     private void hint(View v, String label) {
