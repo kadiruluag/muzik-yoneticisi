@@ -88,7 +88,7 @@ public final class DockMenu {
             t.setSingleLine(true);
             t.setEllipsize(android.text.TextUtils.TruncateAt.END);
             t.setGravity(Gravity.CENTER);
-            t.setRotation(-90f);
+            t.setRotation(right() ? 90f : -90f);   // solda: telefonu sağa çevirince, sağda: sola çevirince okunur
             h.addView(t, new FrameLayout.LayoutParams(Theme.dp(64), Theme.dp(16), Gravity.CENTER));
             c.addView(h, new LinearLayout.LayoutParams(-1, Theme.dp(66)));
             c.setOnClickListener(v -> { if (tabSel != null) tabSel.accept(idx); });
@@ -522,6 +522,7 @@ public final class DockMenu {
                     panel.setLayoutParams(lp);
                     if (inset != null) { inset.accept(wasRight, 0); inset.accept(!wasRight, panelW); }
                     panel.setTranslationX(0);
+                    buildTabs();
                     panel.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
                 }).start();
     }
