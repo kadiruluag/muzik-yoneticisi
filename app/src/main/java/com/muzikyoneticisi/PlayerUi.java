@@ -789,7 +789,7 @@ public final class PlayerUi implements Player.Listener {
             tt.setSingleLine(true);
             tt.setPadding(Theme.dp(14), Theme.dp(8), Theme.dp(14), Theme.dp(8));
             tt.setBackground(Theme.ripple(Theme.rounded(Theme.SURFACE3, 16), 16));
-            tt.setOnClickListener(v -> { d.dismiss(); host.openLibrary(tk); });
+            tt.setOnClickListener(v -> { d.dismiss(); host.openLibrary(tk == 3 ? 4 : tk); });   // “Listeler” = şu an çalan liste (kuyruk), düzenlenebilir
             LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
             tl.rightMargin = Theme.dp(8);
             tabRow.addView(tt, tl);

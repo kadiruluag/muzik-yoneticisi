@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Seçim menüsü (Seçenekler) baştan düzenlendi, gruplara ayrıldı: üstte Tümünü seç / Seçimi ters çevir, sonra çalma işlemleri, dosya işlemleri (kopyala, taşı, ad, etiket), paylaş/ZIP/özellikler ve en altta Sil.\n"
+            "Oynatıcıdaki “Listeler” artık şu an çalan listeyi (kuyruk) açar; şarkıları sürükleyip sıralayabilir, silebilirsin. Sol menüdeki “Müzik kütüphanesi” listelerle aynı ekranı açar ve “Son eklenen şarkılar” hemen açılır. Liste sırası: Son eklenen şarkılar, Favori şarkılar, kendi listelerin, sonra diğer listeler (Tüm şarkılar, Albümler, Sanatçılar, Son yürütülen, En çok çalınan).\n"
+          + "Seçim menüsü (Seçenekler) baştan düzenlendi, gruplara ayrıldı: üstte Tümünü seç / Seçimi ters çevir, sonra çalma işlemleri, dosya işlemleri (kopyala, taşı, ad, etiket), paylaş/ZIP/özellikler ve en altta Sil.\n"
           + "Birden çok sanatçı/değer artık noktalı virgülle (;) değil virgülle ayrılarak gösterilir (A-Tech, Aktyum). MP3 ve FLAC için geçerli.\n"
           + "Süre ve konum 0:00 / 0:00 kalıp ilerleme çubuğu çalışmamasına karşı önlem: ses çalıyorsa süre kendiliğinden düzelir, şarkı 7 saniyeden uzun hazırlanmada takılırsa otomatik yeniden denenir (yine olmazsa hata yazar).\n"
           + "Ekolayzır ayarına (Stüdyo, Rock vb.) uzun basınca favoriye eklenir: yazısının sağında dışı kırmızı, içi beyaz küçük bir kalp belirir ve favori butonu gibi parlayıp kıvılcım saçar. Tekrar uzun basınca çıkar.\n"

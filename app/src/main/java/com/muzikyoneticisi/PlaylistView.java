@@ -59,8 +59,9 @@ public final class PlaylistView extends FrameLayout {
         sv.addView(list);
         col.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
         addView(col, new FrameLayout.LayoutParams(-1, -1));
-        open = openList;
+        open = "@recent".equals(openList) ? null : openList;
         render();
+        if ("@recent".equals(openList)) smartOpen("Son eklenen", recentAdded(100));
     }
 
     /** Geri tuşu: listenin içindeysen listelere dön, değilse kapat. true = işlendi. */
@@ -96,12 +97,8 @@ public final class PlaylistView extends FrameLayout {
     private void renderLists() {
         title.setText("Çalma listeleri");
         final int ink = Theme.TEXT;
-        flatRow(IconView.SONGS, "Tüm şarkılar", ink, () -> { if (a instanceof MainActivity) { host.close(); ((MainActivity) a).openLibrary(0); } });
-        flatRow(IconView.HEART_FILL, "Favoriler", ink, () -> { open = Playlists.FAV; render(); });
-        flatRow(IconView.CLOCK_ADD, "Son eklenen", ink, () -> smartOpen("Son eklenen", recentAdded(100)));
-        flatRow(IconView.CLOCK_PLAY, "Son yürütülen", ink, () -> smartOpen("Son yürütülen", Stats.recentFiles(100)));
-        flatRow(IconView.FLAME, "En çok çalınan", ink, () -> smartOpen("En çok çalınan", Stats.mostPlayed(100)));
-        flatRow(IconView.BLOCK, "Çalınmaz", ink, () -> { if (a instanceof MainActivity) { host.close(); ((MainActivity) a).openSettings(); } });
+        flatRow(IconView.CLOCK_ADD, "Son eklenen şarkılar", ink, () -> smartOpen("Son eklenen", recentAdded(100)));
+        flatRow(IconView.HEART_FILL, "Favori şarkılar", ink, () -> { open = Playlists.FAV; render(); });
         TextView sec = Theme.text(a, "Çalma listelerin", 15, Theme.ACCENT, true);
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, -2);
         sp.topMargin = Theme.dp(22);
@@ -119,6 +116,17 @@ public final class PlaylistView extends FrameLayout {
         LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(-2, -2);
         ap.topMargin = Theme.dp(14);
         list.addView(add, ap);
+        TextView sec2 = Theme.text(a, "Diğer listeler", 15, Theme.ACCENT, true);
+        LinearLayout.LayoutParams sp2 = new LinearLayout.LayoutParams(-1, -2);
+        sp2.topMargin = Theme.dp(22);
+        sp2.bottomMargin = Theme.dp(6);
+        list.addView(sec2, sp2);
+        flatRow(IconView.SONGS, "Tüm şarkılar", ink, () -> { if (a instanceof MainActivity) { host.close(); ((MainActivity) a).openLibrary(0); } });
+        flatRow(IconView.NOTE, "Albümler", ink, () -> { if (a instanceof MainActivity) { host.close(); ((MainActivity) a).openLibrary(1); } });
+        flatRow(IconView.NOTE, "Sanatçılar", ink, () -> { if (a instanceof MainActivity) { host.close(); ((MainActivity) a).openLibrary(2); } });
+        flatRow(IconView.CLOCK_PLAY, "Son yürütülen", ink, () -> smartOpen("Son yürütülen", Stats.recentFiles(100)));
+        flatRow(IconView.FLAME, "En çok çalınan", ink, () -> smartOpen("En çok çalınan", Stats.mostPlayed(100)));
+        flatRow(IconView.BLOCK, "Çalınmaz", ink, () -> { if (a instanceof MainActivity) { host.close(); ((MainActivity) a).openSettings(); } });
         View d = new View(a);
         d.setBackgroundColor(Theme.SURFACE3);
         LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(-1, Math.max(1, Theme.dp(1)));
