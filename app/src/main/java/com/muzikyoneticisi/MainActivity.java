@@ -739,6 +739,84 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         DockMenu.sync(this, rootFrame, String.valueOf(cnt), dock);
     }
 
+    /** Kenar çubuğu: her zaman tüm işlemler görünür; seçili öğelere uygulanır. */
+    private void syncDock() {
+        final PaneView p = active();
+        final List<File> sel = p.selectedFiles();
+        final boolean none = sel.isEmpty();
+        boolean inTrash = FileOps.inTrash(p.dir());
+        List<Object[]> d = new ArrayList<>();
+        d.add(dk(IconView.SEARCH, "Ara", "Ara", false, this::toggleSearch));
+        d.add(dk(IconView.PLAY, "Çal", "Çal", false, () -> need(p, s -> {
+            if (s.size() == 1 && (s.get(0).isDirectory() || Utils.kindOf(s.get(0)) != Utils.K_AUDIO)) { p.openItem(s.get(0)); return; }
+            List<File> q = new ArrayList<>();
+            for (File f : p.selectedInOrder()) if (f.isFile() && Utils.kindOf(f) == Utils.K_AUDIO) q.add(f);
+            if (q.isEmpty() && s.size() == 1) { p.openItem(s.get(0)); return; }
+            if (q.isEmpty()) { Utils.toast(this, "Seçilenlerde müzik yok"); return; }
+            Player.get(this).play(q, 0);
+            p.clearSelection();
+        })));
+        d.add(dk(IconView.CHECK, "Seç (çoklu seçim)", "Seç", false, () -> { p.setSelectMode(!p.selectMode()); updateBars(); }));
+        d.add(dk(IconView.TRASH, inTrash ? "Kalıcı olarak sil" : "Çöp kutusuna at", inTrash ? "Sil" : "Çöp", true,
+                () -> need(p, s -> { if (inTrash) deleteSelected(); else trashSelected(); })));
+        d.add(dk(IconView.COPY, "Panoya kopyala", "Kopyala", false, () -> need(p, s -> setClip(s, false))));
+        d.add(dk(IconView.MOVE, "Panoya kes (taşımak için)", "Kes", false, () -> need(p, s -> setClip(s, true))));
+        d.add(dk(IconView.COPY, "Klasöre kopyala…", "Klasöre kopya", false, () -> need(p, s -> pickAndTransfer(s, false))));
+        d.add(dk(IconView.MOVE, "Klasöre taşı…", "Klasöre taşı", false, () -> need(p, s -> pickAndTransfer(s, true))));
+        d.add(dk(IconView.EDIT, "Yeniden adlandır", "Yeniden ad", false, () -> need(p, s -> {
+            if (s.size() == 1) rename(s.get(0));
+            else BatchTools.renameDialog(this, s, () -> { p.clearSelection(); reloadAll(); });
+        })));
+        d.add(dk(IconView.COPY, "Dosya adını kopyala", "Adı kopyala", false, () -> need(p, s -> { Utils.copyNames(this, s); p.clearSelection(); })));
+        d.add(dk(IconView.SEARCH, "YouTube’da ara", "YouTube", false, () -> need(p, s -> {
+            File f = s.get(0);
+            if (f.isDirectory()) { Utils.toast(this, "Müzik dosyası seç"); return; }
+            Utils.youtubeSearch(this, f);
+        })));
+        d.add(dk(IconView.STAR, "Favorilere ekle", "Favori", false, () -> need(p, s -> {
+            int n = 0;
+            for (File f : s) if (f.isFile() && Utils.kindOf(f) == Utils.K_AUDIO) { PlaylistView.toggleFav(this, f); n++; }
+            if (n == 0) Utils.toast(this, "Müzik dosyası seç");
+        })));
+        d.add(dk(IconView.LIST, "Çalma listesine ekle…", "Listeye ekle", false, () -> need(p, s -> {
+            List<File> au = new ArrayList<>();
+            for (File f : s) if (f.isFile() && Utils.kindOf(f) == Utils.K_AUDIO) au.add(f);
+            if (au.isEmpty()) { Utils.toast(this, "Müzik dosyası seç"); return; }
+            PlaylistView.pickAndAdd(this, au);
+            p.clearSelection();
+        })));
+        d.add(dk(IconView.SCISSORS, "Ses kes (MP3 / WAV / M4A)", "Ses kes", false, () -> need(p, s -> {
+            File f = s.get(0);
+            if (f.isDirectory() || !AudioCut.supports(f)) { Utils.toast(this, "Kesilebilir bir ses dosyası seç"); return; }
+            startActivity(new Intent(this, CutActivity.class).putExtra("path", f.getAbsolutePath()));
+        })));
+        d.add(dk(IconView.TAG_EDIT, "Etiketi düzenle", "Etiket", false, () -> need(p, s -> {
+            boolean any = false;
+            for (File f : s) if (Utils.isTaggable(f)) any = true;
+            if (!any) { Utils.toast(this, "MP3 / FLAC / AIFF dosyası seç"); return; }
+            tagAction();
+        })));
+        d.add(dk(IconView.SHARE, "Paylaş", "Paylaş", false, () -> need(p, s -> shareSelected())));
+        d.add(dk(IconView.INFO, "Bilgi", "Bilgi", false, () -> need(p, s -> showProperties(s))));
+        d.add(dk(IconView.SELECT_ALL, "Tümünü seç", "Tümü", false, p::selectAll));
+        d.add(dk(IconView.SWAP, "Seçimi ters çevir", "Ters", false, p::invertSelection));
+        d.add(dk(IconView.ARCHIVE, "ZIP olarak sıkıştır", "ZIP", false, () -> need(p, s -> zip(s))));
+        d.add(dk(IconView.CLOSE, "Seçimi bırak", "Bırak", false, p::clearSelection));
+        DockMenu.sync(this, rootFrame, none ? "" : String.valueOf(sel.size()), d);
+    }
+
+    private static Object[] dk(int icon, String label, String shortLabel, boolean danger, Runnable r) {
+        return new Object[]{icon, label, shortLabel, r, danger};
+    }
+
+    private interface WithSel { void run(List<File> sel); }
+
+    private void need(PaneView p, WithSel w) {
+        List<File> s = p.selectedFiles();
+        if (s.isEmpty()) { Utils.toast(this, "Önce bir dosya seç (dosyaya uzun bas)"); return; }
+        w.run(s);
+    }
+
     private List<File> audioIn(File dir) {
         List<File> r = new ArrayList<>();
         File[] fs = dir.listFiles();
@@ -1563,19 +1641,14 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             title.setText(p.selectedCount() + " seçili");
             subtitle.setText("Eylem seç ya da ✕ ile bırak");
             navIcon.set(IconView.CLOSE);
-            rebuildSelectionBar();
         } else {
             File d = p.dir();
             title.setText(p.isSearch() ? "Arama sonuçları" : (d == null ? "" : (d.getParentFile() == null ? "Kök" : d.getName())));
             subtitle.setText(d == null ? "" : crumbs(d));
             navIcon.set(IconView.MENU);
-            final PaneView pp = p;
-            List<Object[]> dock = new ArrayList<>();
-            dock.add(new Object[]{IconView.SEARCH, "Ara", "Ara", (Runnable) this::toggleSearch, false});
-            dock.add(new Object[]{IconView.SELECT_ALL, "Çoklu seçim", "Seç", (Runnable) () -> { pp.setSelectMode(!pp.selectMode()); updateBars(); }, false});
-            dock.add(new Object[]{IconView.SWAP, "Tümünü seç", "Tümü", (Runnable) pp::selectAll, false});
-            DockMenu.sync(this, rootFrame, "", dock);
+
         }
+        syncDock();
         xpSync();
         if (!clip.isEmpty()) {
             pasteBar.setVisibility(View.VISIBLE);

@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Kenar çubuğu artık üstteki oynatıcı kartının altından başlayıp ekranın dibine kadar uzanan, kenara yapışık düz bir sütun; liste çubuğun yanında kalıyor, üstüne binmiyor.\n"
+            "Kenar çubuğunda artık eski dosya menüsündeki tüm işlemler (Çal, Seç, Çöp, Panoya kopyala/kes, Klasöre kopyala/taşı, Yeniden adlandır, Adı kopyala, YouTube, Favori, Listeye ekle, Ses kes, Etiket, Paylaş, Bilgi) sade simgelerle hep görünür; uzun basmaya gerek yok. Seçili öğelere uygulanır, seçim yoksa uyarı verir. Oynatıcı ve menüler çubuğun üstünde açılır.\n"
+          + "Kenar çubuğu artık üstteki oynatıcı kartının altından başlayıp ekranın dibine kadar uzanan, kenara yapışık düz bir sütun; liste çubuğun yanında kalıyor, üstüne binmiyor.\n"
           + "Alttaki seçim çubuğu kalktı. Kenar çubuğu artık pop-up değil, ekranın kenarına gömülü ve hep açık: Ara, çoklu seçim, tümünü seç; bir dosyaya uzun basınca ya da seçince dosya işlemleri de aynı çubukta. Tutamaçtan karşı kenara kaydırılabilir. Üstteki Ara düğmesi çubuğa taşındı.\n"
           + "Dosyaya uzun basınca açılan menü artık ekranın kenarına gömülü dikey simge çubuğu: her simgenin altında küçük açıklama var. Üstteki tutamacı yana sürükleyince çubuk karşı kenara geçer (seçimin kaydolur). Bir simgeye yaklaşık 1,5 saniye basılı tutup sürükleyince sıra değişir; bırakınca animasyonla yerine oturur ve kaydolur.\n"
           + "Sağ üstteki ⇄ düğmesi artık Çoklu seçim düğmesi: açıkken dokunduğun her dosya seçilir. Albüm kapağına bir kez dokununca çalan şarkı duraklar / devam eder. Çalma seçenekleri uygulamanın diğer menüleri gibi açılan menüye çevrildi, gruplara ayrıldı.\n"

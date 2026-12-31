@@ -142,7 +142,7 @@ public final class DockMenu {
     public DockMenu divider() { return this; }
 
     public DockMenu add(int icon, String label, String shortLabel, boolean danger, Runnable r) {
-        add(icon, label, danger ? 0xFFD32F2F : Theme.TEXT2, r);
+        add(icon, label, danger ? Theme.DANGER : Theme.TEXT2, r);
         Item it = items.get(items.size() - 1);
         it.label = shortLabel;
         it.key = label;
@@ -225,7 +225,10 @@ public final class DockMenu {
 
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(panelW, Theme.dp(200));
         lp.gravity = (right() ? Gravity.END : Gravity.START) | Gravity.TOP;
-        root.addView(panel, lp);
+        // oynatıcı pop-up'ı, çekmece ve diğer ekranlar çubuğun üstünde kalsın: çubuk, ana sütunun hemen üstüne eklenir
+        int at = -1;
+        if (anchor != null && anchor.getParent() instanceof View) at = root.indexOfChild((View) anchor.getParent());
+        if (at >= 0) root.addView(panel, at + 1, lp); else root.addView(panel, lp);
         fit();
         root.post(() -> { if (!dismissed) fit(); });
         root.postDelayed(() -> { if (!dismissed) fit(); }, 300);
@@ -244,9 +247,7 @@ public final class DockMenu {
             cell.setOrientation(LinearLayout.VERTICAL);
             cell.setGravity(Gravity.CENTER);
             cell.setPadding(Theme.dp(2), Theme.dp(4), Theme.dp(2), Theme.dp(2));
-            ImageView iv = new ImageView(act);
-            iv.setImageDrawable(new IconDrawable(it.icon, Sheet.tileColor(it.icon, it.color == Theme.TEXT2 ? Theme.TEXT : it.color)).scale(0.8f));
-            cell.addView(iv, new LinearLayout.LayoutParams(Theme.dp(32), Theme.dp(32)));
+            cell.addView(new IconView(act, it.icon, it.color == Theme.TEXT2 ? Theme.TEXT : Theme.DANGER), new LinearLayout.LayoutParams(Theme.dp(26), Theme.dp(26)));
             TextView t = Theme.medium(Theme.text(act, it.label, 9, it.color, false));
             t.setSingleLine(true);
             t.setGravity(Gravity.CENTER);
