@@ -1655,6 +1655,13 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
 
     @Override public void filesChanged() { reloadAll(); rebuildDrawer(); }
 
+    /** Kütüphane / liste ekranlarından şarkı başlatılınca oynatıcı en öne gelsin (arka planda kalmasın). */
+    public void showPlayerOnTop() {
+        if (playerUi == null) return;
+        playerUi.popup.bringToFront();
+        playerUi.showPopup();
+    }
+
     @Override public void songAction(int what, File f) {
         if (f == null || !f.exists()) return;
         List<File> one = Collections.singletonList(f);

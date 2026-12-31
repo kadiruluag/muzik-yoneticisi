@@ -342,6 +342,7 @@ public final class PlaylistView extends FrameLayout {
         if (shuffle) { Collections.shuffle(fs); start = 0; }
         Player.get(a).play(fs, start);
         Utils.toast(a, shuffle ? "Karışık çalıyor" : "Liste çalıyor");
+        if (a instanceof MainActivity) ((MainActivity) a).showPlayerOnTop();
     }
 
     private static final String[] COLNAMES = {"Turkuaz", "Mavi", "Mor", "Pembe", "Kırmızı", "Turuncu", "Sarı", "Yeşil"};

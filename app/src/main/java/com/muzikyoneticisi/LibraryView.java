@@ -466,6 +466,7 @@ public final class LibraryView extends FrameLayout implements Player.Listener {
         if (shuffle) Collections.shuffle(q);
         pl.play(q, 0);
         Utils.toast(a, shuffle ? "Karışık çalıyor" : "Çalıyor");
+        if (a instanceof MainActivity) ((MainActivity) a).showPlayerOnTop();
     }
 
     private void click(Row r) {
@@ -479,6 +480,7 @@ public final class LibraryView extends FrameLayout implements Player.Listener {
         List<Song> src = new ArrayList<>();
         for (Row x : rows) if (x.kind == 0 && x.song != null) src.add(x.song);
         pl.play(files(src), src.indexOf(r.song));
+        if (a instanceof MainActivity) ((MainActivity) a).showPlayerOnTop();
     }
 
     private void longClick(final Row r) {
