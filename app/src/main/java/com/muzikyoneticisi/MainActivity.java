@@ -761,13 +761,13 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
                 () -> need(p, s -> { if (inTrash) deleteSelected(); else trashSelected(); })));
         d.add(dk(IconView.COPY, "Panoya kopyala", "Kopyala", false, () -> need(p, s -> setClip(s, false))));
         d.add(dk(IconView.MOVE, "Panoya kes (taşımak için)", "Kes", false, () -> need(p, s -> setClip(s, true))));
-        d.add(dk(IconView.COPY, "Klasöre kopyala…", "Klasöre kopya", false, () -> need(p, s -> pickAndTransfer(s, false))));
-        d.add(dk(IconView.MOVE, "Klasöre taşı…", "Klasöre taşı", false, () -> need(p, s -> pickAndTransfer(s, true))));
-        d.add(dk(IconView.EDIT, "Yeniden adlandır", "Yeniden ad", false, () -> need(p, s -> {
+        d.add(dk(IconView.COPY, "Klasöre kopyala…", "Kl. kopya", false, () -> need(p, s -> pickAndTransfer(s, false))));
+        d.add(dk(IconView.MOVE, "Klasöre taşı…", "Kl. taşı", false, () -> need(p, s -> pickAndTransfer(s, true))));
+        d.add(dk(IconView.EDIT, "Yeniden adlandır", "Ad ver", false, () -> need(p, s -> {
             if (s.size() == 1) rename(s.get(0));
             else BatchTools.renameDialog(this, s, () -> { p.clearSelection(); reloadAll(); });
         })));
-        d.add(dk(IconView.COPY, "Dosya adını kopyala", "Adı kopyala", false, () -> need(p, s -> { Utils.copyNames(this, s); p.clearSelection(); })));
+        d.add(dk(IconView.COPY, "Dosya adını kopyala", "Ad kopya", false, () -> need(p, s -> { Utils.copyNames(this, s); p.clearSelection(); })));
         d.add(dk(IconView.SEARCH, "YouTube’da ara", "YouTube", false, () -> need(p, s -> {
             File f = s.get(0);
             if (f.isDirectory()) { Utils.toast(this, "Müzik dosyası seç"); return; }
@@ -778,7 +778,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             for (File f : s) if (f.isFile() && Utils.kindOf(f) == Utils.K_AUDIO) { PlaylistView.toggleFav(this, f); n++; }
             if (n == 0) Utils.toast(this, "Müzik dosyası seç");
         })));
-        d.add(dk(IconView.LIST, "Çalma listesine ekle…", "Listeye ekle", false, () -> need(p, s -> {
+        d.add(dk(IconView.LIST, "Çalma listesine ekle…", "Liste", false, () -> need(p, s -> {
             List<File> au = new ArrayList<>();
             for (File f : s) if (f.isFile() && Utils.kindOf(f) == Utils.K_AUDIO) au.add(f);
             if (au.isEmpty()) { Utils.toast(this, "Müzik dosyası seç"); return; }

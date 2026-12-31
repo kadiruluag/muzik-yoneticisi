@@ -189,9 +189,9 @@ public final class DockMenu {
         if (current != null) current.dismiss();
         current = this;
         sortItems();
-        panelW = Theme.dp(64);
+        panelW = Theme.dp(46);
         margin = 0;
-        cellH = Theme.dp(56);
+        cellH = Theme.dp(48);
 
         panel = new FrameLayout(act);
         panel.setBackgroundColor(Theme.SURFACE);
@@ -246,14 +246,14 @@ public final class DockMenu {
             LinearLayout cell = new LinearLayout(act);
             cell.setOrientation(LinearLayout.VERTICAL);
             cell.setGravity(Gravity.CENTER);
-            cell.setPadding(Theme.dp(2), Theme.dp(4), Theme.dp(2), Theme.dp(2));
-            cell.addView(new IconView(act, it.icon, it.color == Theme.TEXT2 ? Theme.TEXT : Theme.DANGER), new LinearLayout.LayoutParams(Theme.dp(26), Theme.dp(26)));
-            TextView t = Theme.medium(Theme.text(act, it.label, 9, it.color, false));
+            cell.setPadding(Theme.dp(1), Theme.dp(4), Theme.dp(1), Theme.dp(1));
+            cell.addView(new IconView(act, it.icon, it.color == Theme.TEXT2 ? Theme.TEXT : Theme.DANGER), new LinearLayout.LayoutParams(Theme.dp(22), Theme.dp(22)));
+            TextView t = Theme.medium(Theme.text(act, it.label, 8, it.color, false));
             t.setSingleLine(true);
             t.setGravity(Gravity.CENTER);
             t.setEllipsize(android.text.TextUtils.TruncateAt.END);
             LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-1, -2);
-            tl.topMargin = Theme.dp(2);
+            tl.topMargin = Theme.dp(1);
             cell.addView(t, tl);
             it.cell = cell;
             attachCell(it);
