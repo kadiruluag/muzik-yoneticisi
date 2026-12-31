@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Kenar çubuğu üzerinde herhangi bir yerden sola kaydırınca animasyonla sola, sağa kaydırınca sağa geçer.\n"
+            "Listede yana kaydırınca artık sayfa değil kenar çubuğu yer değiştirir: sola kaydırınca çubuk en sola, sağa kaydırınca en sağa animasyonla geçer. İki panel (klasör) üstteki sekme satırından çıkıp çubuğun en üstüne taşındı: klasör simgesi ve altında yana yatık klasör adı; dokununca panel değişir, uzun basınca kök klasöre gider.\n"
+          + "Kenar çubuğu üzerinde herhangi bir yerden sola kaydırınca animasyonla sola, sağa kaydırınca sağa geçer.\n"
           + "Kenar çubuğu inceltildi (daha az yer kaplıyor), simgeler ve yazılar küçüldü.\n"
           + "Kenar çubuğunda artık eski dosya menüsündeki tüm işlemler (Çal, Seç, Çöp, Panoya kopyala/kes, Klasöre kopyala/taşı, Yeniden adlandır, Adı kopyala, YouTube, Favori, Listeye ekle, Ses kes, Etiket, Paylaş, Bilgi) sade simgelerle hep görünür; uzun basmaya gerek yok. Seçili öğelere uygulanır, seçim yoksa uyarı verir. Oynatıcı ve menüler çubuğun üstünde açılır.\n"
           + "Kenar çubuğu artık üstteki oynatıcı kartının altından başlayıp ekranın dibine kadar uzanan, kenara yapışık düz bir sütun; liste çubuğun yanında kalıyor, üstüne binmiyor.\n"

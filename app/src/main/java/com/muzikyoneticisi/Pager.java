@@ -30,6 +30,11 @@ public class Pager extends FrameLayout {
     private ScrollListener scrollListener;
     public void setScrollListener(ScrollListener l) { scrollListener = l; }
     public void setListener(Listener l) { listener = l; }
+
+    /** Yana kaydırma sayfa çevirmek yerine kenar çubuğunu taşır (paneller çubuktaki sekmelerden değişir). */
+    public interface SideListener { void onDrag(float dx); void onEnd(float dx); }
+    private SideListener side;
+    public void setSideListener(SideListener l) { side = l; }
     public int page() { return page; }
 
     @Override
@@ -113,6 +118,7 @@ public class Pager extends FrameLayout {
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_MOVE: {
                 if (!dragging) return true;
+                if (side != null) { side.onDrag(e.getX() - downX); return true; }
                 float dx = e.getX() - lastX;
                 lastX = e.getX();
                 pos -= dx / Math.max(1, getWidth());
@@ -128,6 +134,11 @@ public class Pager extends FrameLayout {
                 vt = null;
                 int target = Math.round(pos);
                 if (Math.abs(vx) > 900) target = vx < 0 ? (int) Math.ceil(pos - 0.001f) : (int) Math.floor(pos + 0.001f);
+                if (dragging && side != null) {
+                    dragging = false;
+                    side.onEnd(e.getX() - downX);
+                    return true;
+                }
                 if (dragging) {
                     dragging = false;
                     setPage(target, true);

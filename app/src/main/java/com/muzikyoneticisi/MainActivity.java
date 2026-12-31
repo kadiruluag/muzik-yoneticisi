@@ -239,6 +239,12 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             }
             pager.setListener(p -> { updateTabs(); updateBars(); });
             pager.setScrollListener(pos -> { if (paneTabs != null) paneTabs.setPos(pos); });
+            pager.setSideListener(new Pager.SideListener() {
+                @Override public void onDrag(float dx) { DockMenu.dragBy(dx); }
+                @Override public void onEnd(float dx) { DockMenu.settle(dx); }
+            });
+            DockMenu.tabSel = i -> pager.setPage(i, true);
+            DockMenu.tabLong = i -> { panes[i].open(Storage.primary()); Utils.toast(this, "Kök klasör (0)"); };
             column.addView(pager, new LinearLayout.LayoutParams(-1, 0, 1f));
         }
 
@@ -493,6 +499,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         });
         swapBtn = sb;
         row.addView(swapBtn, lpWH(Theme.dp(44), Theme.dp(40), 4));
+        row.setVisibility(View.GONE);   // sekmeler artık kenar çubuğunda
         column.addView(row, new LinearLayout.LayoutParams(-1, -2));
     }
 
@@ -512,6 +519,9 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             n[i] = name;
         }
         paneTabs.setNames(n[0], n[1]);
+        DockMenu.tabNames = n;
+        DockMenu.tabActive = pager == null ? 0 : pager.page();
+        DockMenu.renderTabs();
     }
 
     private void buildPasteBar() {
