@@ -513,7 +513,12 @@ public final class DockMenu {
         final boolean wasRight = right();
         int sw = root.getWidth();
         float dist = sw - panelW;
-        panel.animate().translationX(wasRight ? -dist : dist).setDuration(Anim.dur(240)).setInterpolator(new DecelerateInterpolator())
+        panel.setCameraDistance(act.getResources().getDisplayMetrics().density * 9000f);
+        panel.setPivotX(panelW / 2f);
+        panel.setPivotY(panel.getHeight() / 2f);
+        // hızlı uçuş: hafif yana yatarak karşı kenara
+        panel.animate().translationX(wasRight ? -dist : dist).rotationY(wasRight ? 14f : -14f)
+                .setDuration(Anim.dur(190)).setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator())
                 .withEndAction(() -> {
                     if (dismissed) return;
                     Prefs.put("dock_side", wasRight ? "left" : "right");
@@ -522,8 +527,14 @@ public final class DockMenu {
                     panel.setLayoutParams(lp);
                     if (inset != null) { inset.accept(wasRight, 0); inset.accept(!wasRight, panelW); }
                     panel.setTranslationX(0);
+                    panel.setRotationY(0f);
                     buildTabs();
                     panel.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+                    // duvara çarpıp yaylanma: kenara yaslı yassılıp toparlanır
+                    panel.setPivotX(wasRight ? 0f : panelW);
+                    panel.setScaleX(0.72f);
+                    panel.animate().scaleX(1f).setDuration(Anim.dur(240))
+                            .setInterpolator(new android.view.animation.OvershootInterpolator(2.4f)).start();
                 }).start();
     }
 
