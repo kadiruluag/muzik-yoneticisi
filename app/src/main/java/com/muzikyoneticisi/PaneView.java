@@ -179,6 +179,15 @@ public class PaneView extends LinearLayout {
     public boolean isSearch() { return searchMode; }
     public int selectedCount() { return selected.size(); }
     public boolean inSelection() { return !selected.isEmpty(); }
+
+    private boolean selectMode;
+    public boolean selectMode() { return selectMode; }
+    /** Çoklu seçim modu: açıkken dokunulan her öğe seçilir. */
+    public void setSelectMode(boolean on) {
+        if (selectMode == on) return;
+        selectMode = on;
+        host.onSelectionChanged(this);
+    }
     public int shownCount() { return shown.size(); }
 
     /** Ekran koordinatındaki satır bir klasörse onu döndürür (sürükle-bırak hedefi). */
@@ -215,7 +224,8 @@ public class PaneView extends LinearLayout {
     }
 
     public void clearSelection() {
-        if (selected.isEmpty()) return;
+        if (selected.isEmpty()) { if (selectMode) { selectMode = false; host.onSelectionChanged(this); } return; }
+        selectMode = false;
         selected.clear();
         adapter.notifyDataSetChanged();
         host.onSelectionChanged(this);
@@ -608,7 +618,7 @@ public class PaneView extends LinearLayout {
     private void onClickItem(int pos) {
         if (pos < 0 || pos >= shown.size()) return;
         Entry e = shown.get(pos);
-        if (!selected.isEmpty()) {
+        if (!selected.isEmpty() || selectMode) {
             toggle(e);
             return;
         }
@@ -836,7 +846,15 @@ public class PaneView extends LinearLayout {
             {
                 final int fp = pos;
                 if (tr && e.dir) r.tile.setOnClickListener(v -> { if (selected.isEmpty()) open(e.f); else onClickItem(fp); });
-                else r.tile.setOnClickListener(v -> onClickItem(fp));
+                else r.tile.setOnClickListener(v -> {
+                    // albüm kapağına dokunmak: çalan şarkıysa duraklat / devam ettir
+                    if (e.kind == Utils.K_AUDIO && selected.isEmpty() && !selectMode) {
+                        Player pp = Player.get(v.getContext());
+                        File c = pp.current();
+                        if (c != null && c.getAbsolutePath().equals(path)) { pp.toggle(); adapter.notifyDataSetChanged(); return; }
+                    }
+                    onClickItem(fp);
+                });
                 r.tile.setOnLongClickListener(v -> { onLongTile(fp); return true; });
             }
             r.title.setText((tr && e.dir ? (expanded.contains(path) ? "▾  " : "▸  ") : "") + e.name);

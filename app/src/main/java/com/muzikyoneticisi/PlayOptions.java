@@ -9,7 +9,8 @@ public final class PlayOptions {
 
     public static void show(final Activity act) {
         final Player pl = Player.get(act);
-        Sheet s = new Sheet(act).title("Çalma seçenekleri");
+        DropMenu s = new DropMenu(act).wide();
+        s.header("Çalma seçenekleri");
         final java.io.File cur = pl.current();
         if (cur != null && cur.isFile() && act instanceof PlayerUi.Host) {
             final PlayerUi.Host hh = (PlayerUi.Host) act;
@@ -31,15 +32,18 @@ public final class PlayOptions {
             });
             if (AudioCut.supports(cur)) s.item(IconView.SCISSORS, "Kırparak paylaş", () ->
                     act.startActivity(new android.content.Intent(act, CutActivity.class).putExtra("path", cur.getAbsolutePath())));
-            s.item(IconView.TRASH, "Şarkıyı sil", () -> hh.songAction(6, cur));
+            s.danger(IconView.TRASH, "Şarkıyı sil", () -> hh.songAction(6, cur));
+            s.divider();
         }
         long left = pl.sleepLeftMs();
         String sleepInfo = pl.sleepAtEnd() ? "Bu şarkı bitince durur" : left > 0 ? (left / 60000 + 1) + " dk sonra durur" : "Kapalı";
         final Runnable back = () -> act.getWindow().getDecorView().post(() -> show(act));
+        s.header("Çalma");
         s.item(IconView.CLOCK, "Uyku zamanlayıcısı: " + sleepInfo, () -> sleep(act, pl, back));
-        s.item(IconView.SPEED, "Çalma hızı: " + speedLabel(pl.speed()) + (pl.hasTrack() ? "  (bu şarkı için)" : ""), () -> speed(act, pl, back));
-        s.item(IconView.GEAR, "Oynatıcı ve uygulama ayarları", () -> { if (act instanceof PlayerUi.Host) ((PlayerUi.Host) act).openSettings(); });
+        s.item(IconView.SPEED, "Çalma hızı: " + speedLabel(pl.speed()), () -> speed(act, pl, back));
         s.item(IconView.LYRICS, "Şarkı sözü", () -> Lyrics.show(act, pl, back));
+        s.divider();
+        s.header("Kapak ve geçişler");
         final boolean cp = Prefs.flag("cover_pulse", true);
         s.item(IconView.PULSE, "Kapak titreşimi: " + (cp ? "Açık" : "Kapalı"), () -> {
             Prefs.putFlag("cover_pulse", !cp);
@@ -67,7 +71,9 @@ public final class PlayOptions {
             Prefs.putFlag("gapless", !gap);
             Utils.toast(act, "Boşluksuz geçiş " + (gap ? "kapalı" : "açık") + " — sonraki şarkıdan itibaren");
         });
-        s.show();
+        s.divider();
+        s.item(IconView.GEAR, "Oynatıcı ve uygulama ayarları", () -> { if (act instanceof PlayerUi.Host) ((PlayerUi.Host) act).openSettings(); });
+        s.showTopRight(act);
     }
 
     private static String speedLabel(float v) {

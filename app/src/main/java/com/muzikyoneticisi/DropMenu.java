@@ -65,7 +65,29 @@ public final class DropMenu {
         return this;
     }
 
+    private boolean wide;
+    public DropMenu wide() { wide = true; return this; }
+
     public void dismiss() { if (pw != null) pw.dismiss(); }
+
+    /** Düğme verilmeyen yerlerde (oynatıcı seçenekleri): ekranın sağ üstünde, uygulamanın kendi menüleri gibi açılır. */
+    public void showTopRight(android.app.Activity act) {
+        ScrollView sv = new ScrollView(ctx);
+        sv.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        sv.addView(col);
+        sv.setBackground(Theme.rounded(Theme.SURFACE, 14));
+        int sw = ctx.getResources().getDisplayMetrics().widthPixels;
+        int sh = ctx.getResources().getDisplayMetrics().heightPixels;
+        int w = Math.min(Theme.dp(wide ? 330 : 290), sw - Theme.dp(24));
+        sv.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        int top = Theme.dp(70);
+        int h = Math.min(sv.getMeasuredHeight(), sh - top - Theme.dp(24));
+        pw = new PopupWindow(sv, w, h, true);
+        pw.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        pw.setOutsideTouchable(true);
+        pw.setElevation(Theme.dp(10));
+        pw.showAtLocation(act.getWindow().getDecorView(), Gravity.TOP | Gravity.END, Theme.dp(12), top);
+    }
 
     public void show(View anchor) {
         ScrollView sv = new ScrollView(ctx);

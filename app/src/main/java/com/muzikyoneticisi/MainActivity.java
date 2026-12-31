@@ -461,6 +461,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
 
     private PaneTabs paneTabs;
     private View swapBtn;
+    private IconView selBtnIcon;
 
     private void buildTabs() {
         LinearLayout row = new LinearLayout(this);
@@ -472,7 +473,18 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             @Override public void onLong(int idx) { panes[idx].open(Storage.primary()); Utils.toast(MainActivity.this, "Kök klasör (0)"); }
         });
         row.addView(paneTabs, new LinearLayout.LayoutParams(0, -2, 1f));
-        swapBtn = iconButton(IconView.SWAP, () -> pager.setPage(1 - pager.page(), true));
+        FrameLayout sb = new FrameLayout(this);
+        sb.setBackground(Theme.rippleCircle(0));
+        selBtnIcon = new IconView(this, IconView.SELECT_ALL, Theme.TEXT);
+        sb.addView(selBtnIcon, new FrameLayout.LayoutParams(Theme.dp(23), Theme.dp(23), Gravity.CENTER));
+        sb.setOnClickListener(v -> {
+            PaneView pp = active();
+            boolean on = !pp.selectMode();
+            if (!on) pp.clearSelection();
+            pp.setSelectMode(on);
+            if (on) Utils.toast(this, "Çoklu seçim açık: seçmek için öğelere dokun");
+        });
+        swapBtn = sb;
         row.addView(swapBtn, lpWH(Theme.dp(44), Theme.dp(40), 4));
         column.addView(row, new LinearLayout.LayoutParams(-1, -2));
     }
@@ -493,7 +505,6 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             n[i] = name;
         }
         paneTabs.setNames(n[0], n[1]);
-        if (swapBtn != null) swapBtn.animate().rotation(pager.page() * 180f).setDuration(260).start();
     }
 
     private void buildPasteBar() {
@@ -1523,6 +1534,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
 
     private void updateBars() {
         if (!uiBuilt) return;
+        if (selBtnIcon != null) selBtnIcon.tint(active().selectMode() || active().inSelection() ? Theme.ACCENT : Theme.TEXT);
         PaneView p = active();
         boolean sel = p.inSelection();
         if (sel) {
