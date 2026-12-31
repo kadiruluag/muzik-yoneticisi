@@ -75,29 +75,27 @@ public final class DockMenu {
     private void buildTabs() {
         if (tabBox == null) return;
         tabBox.removeAllViews();
-        for (int i = 0; i < 2; i++) {
-            final int idx = i;
-            boolean on = i == tabActive;
-            LinearLayout c = new LinearLayout(act);
-            c.setOrientation(LinearLayout.VERTICAL);
-            c.setGravity(Gravity.CENTER_HORIZONTAL);
-            c.setPadding(0, Theme.dp(6), 0, Theme.dp(4));
-            c.setBackground(on ? Theme.rounded(Theme.SURFACE3, 10) : null);
-            c.addView(new IconView(act, IconView.FOLDER, on ? Theme.ACCENT : Theme.TEXT2), new LinearLayout.LayoutParams(Theme.dp(20), Theme.dp(20)));
-            FrameLayout h = new FrameLayout(act);
-            TextView t = Theme.text(act, tabNames[i], 10, on ? Theme.TEXT : Theme.TEXT2, on);
-            t.setSingleLine(true);
-            t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            t.setGravity(Gravity.CENTER);
-            t.setRotation(right() ? 90f : -90f);   // solda: telefonu sağa çevirince, sağda: sola çevirince okunur
-            h.addView(t, new FrameLayout.LayoutParams(Theme.dp(64), Theme.dp(16), Gravity.CENTER));
-            c.addView(h, new LinearLayout.LayoutParams(-1, Theme.dp(66)));
-            c.setOnClickListener(v -> { if (tabSel != null) tabSel.accept(idx); });
-            c.setOnLongClickListener(v -> { if (tabLong != null) tabLong.accept(idx); return true; });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-            lp.setMargins(Theme.dp(3), Theme.dp(2), Theme.dp(3), Theme.dp(2));
-            tabBox.addView(c, lp);
-        }
+        // yalnızca o an seçili panelin klasörü: simge üstte, ad altta uzun uzun; dokununca diğer panele geçer
+        final int idx = Math.max(0, Math.min(1, tabActive));
+        LinearLayout c = new LinearLayout(act);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setGravity(Gravity.CENTER_HORIZONTAL);
+        c.setPadding(0, Theme.dp(6), 0, Theme.dp(4));
+        c.setBackground(Theme.rounded(Theme.SURFACE3, 10));
+        c.addView(new IconView(act, IconView.FOLDER, Theme.ACCENT), new LinearLayout.LayoutParams(Theme.dp(20), Theme.dp(20)));
+        FrameLayout h = new FrameLayout(act);
+        TextView t = Theme.text(act, tabNames[idx], 11, Theme.TEXT, true);
+        t.setSingleLine(true);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        t.setGravity(Gravity.CENTER);
+        t.setRotation(right() ? 90f : -90f);   // solda: telefonu sağa çevirince, sağda: sola çevirince okunur
+        h.addView(t, new FrameLayout.LayoutParams(Theme.dp(160), Theme.dp(18), Gravity.CENTER));
+        c.addView(h, new LinearLayout.LayoutParams(-1, Theme.dp(164)));
+        c.setOnClickListener(v -> { if (tabSel != null) tabSel.accept(1 - idx); });
+        c.setOnLongClickListener(v -> { if (tabLong != null) tabLong.accept(idx); return true; });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.setMargins(Theme.dp(3), Theme.dp(2), Theme.dp(3), Theme.dp(2));
+        tabBox.addView(c, lp);
     }
 
     private String info = "";
