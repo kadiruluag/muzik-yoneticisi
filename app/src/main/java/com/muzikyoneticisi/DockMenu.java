@@ -47,6 +47,14 @@ public final class DockMenu {
 
     /** Çubuğun yaslandığı görünüm (listenin üstü) ve kenar payı bildirimi: liste çubuğun altında kalmasın. */
     public static View anchor;
+    /** Çubuğun üstten başlayacağı görünüm (mini oynatıcı görünürse o); yoksa anchor. */
+    public static View topView;
+
+    public static void refit() {
+        final DockMenu d = current;
+        if (d == null || d.dismissed || d.root == null) return;
+        d.root.post(() -> { if (!d.dismissed) d.fit(); });
+    }
     public static java.util.function.BiConsumer<Boolean, Integer> inset;
 
     private void notifyInset(boolean on) {
@@ -113,7 +121,8 @@ public final class DockMenu {
     }
 
     private void fit() {
-        int top = anchor != null ? anchor.getTop() : Theme.dp(56);
+        View tv = topView != null && topView.getVisibility() == View.VISIBLE && topView.getHeight() > 0 ? topView : anchor;
+        int top = tv != null ? tv.getTop() : Theme.dp(56);
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) panel.getLayoutParams();
         lp.topMargin = top;
         lp.height = Math.max(Theme.dp(160), root.getHeight() - top);

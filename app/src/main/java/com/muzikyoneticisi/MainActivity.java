@@ -249,12 +249,17 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         }
 
         DockMenu.anchor = pager != null ? pager : column.getChildAt(column.getChildCount() - 1);
+        DockMenu.topView = xp ? null : playerUi.compact;
+        if (!xp) playerUi.onCompactVis = DockMenu::refit;
         DockMenu.inset = (right, w) -> {
-            View t = DockMenu.anchor;
-            if (t == null || !(t.getLayoutParams() instanceof LinearLayout.LayoutParams)) return;
-            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) t.getLayoutParams();
-            if (right) lp.rightMargin = w; else lp.leftMargin = w;
-            t.setLayoutParams(lp);
+            // liste ve mini oynatıcı çubuğun yanında kalır (oynatıcı biraz yana kayar)
+            View[] vs = {DockMenu.anchor, xp ? null : playerUi.compact};
+            for (View t : vs) {
+                if (t == null || !(t.getLayoutParams() instanceof LinearLayout.LayoutParams)) continue;
+                LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) t.getLayoutParams();
+                if (right) lp.rightMargin = w; else lp.leftMargin = w;
+                t.setLayoutParams(lp);
+            }
         };
         buildPasteBar();
         buildSelectionBar();
