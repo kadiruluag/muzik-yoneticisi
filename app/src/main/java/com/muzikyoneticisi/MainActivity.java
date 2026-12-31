@@ -1757,7 +1757,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         boolean dir = f.isDirectory();
         boolean audio = !dir && Utils.kindOf(f) == Utils.K_AUDIO;
         boolean inTrash = FileOps.inTrash(p.dir());
-        BubbleMenu m = new BubbleMenu(this, f.getName());
+        DockMenu m = new DockMenu(this, rootFrame, f.getName());
         if (dir) m.item(IconView.FOLDER, "Klasörü aç", () -> p.openItem(f));
         else if (audio) m.item(IconView.PLAY, "Çal", () -> p.openItem(f));
         else m.item(IconView.FILE, "Aç", () -> p.openItem(f));
@@ -1792,7 +1792,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         if (Utils.isTaggable(f)) m.item(IconView.TAG_EDIT, "Etiketi düzenle", () -> openTagEditor(new ArrayList<>(one), 0));
         if (!dir) m.item(IconView.SHARE, "Paylaş", () -> { p.selectOnly(f); shareSelected(); });
         m.item(IconView.INFO, "Bilgi", () -> showProperties(one));
-        m.show(x, y);
+        m.show();
     }
 
     private void setClip(boolean cut) { setClip(active().selectedFiles(), cut); }
@@ -2229,6 +2229,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         if (radioView != null) { radioView.back(); return; }
         if (playlistView != null) { playlistView.back(); return; }
         if (!uiBuilt) { super.onBackPressed(); return; }
+        if (DockMenu.dismissCurrent()) return;
         if (playerUi.isPopupShown()) { playerUi.hidePopup(); return; }
         if (drawerOpen && drawerEdit) { drawerEdit = false; rebuildDrawer(); return; }
         if (drawerOpen) { closeDrawer(); return; }

@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Sağ üstteki ⇄ düğmesi artık Çoklu seçim düğmesi: açıkken dokunduğun her dosya seçilir. Albüm kapağına bir kez dokununca çalan şarkı duraklar / devam eder. Çalma seçenekleri uygulamanın diğer menüleri gibi açılan menüye çevrildi, gruplara ayrıldı.\n"
+            "Dosyaya uzun basınca açılan menü artık ekranın kenarına gömülü dikey simge çubuğu: her simgenin altında küçük açıklama var. Üstteki tutamacı yana sürükleyince çubuk karşı kenara geçer (seçimin kaydolur). Bir simgeye yaklaşık 1,5 saniye basılı tutup sürükleyince sıra değişir; bırakınca animasyonla yerine oturur ve kaydolur.\n"
+          + "Sağ üstteki ⇄ düğmesi artık Çoklu seçim düğmesi: açıkken dokunduğun her dosya seçilir. Albüm kapağına bir kez dokununca çalan şarkı duraklar / devam eder. Çalma seçenekleri uygulamanın diğer menüleri gibi açılan menüye çevrildi, gruplara ayrıldı.\n"
           + "Müzik kütüphanesi ve çalma listelerinden bir şarkı başlatınca oynatıcı artık en öne gelir; şarkı arka planda çalıp oynatıcı görünmez kalmaz. Geri tuşu oynatıcıyı kapatıp listeye döner.\n"
           + "Çalma seçenekleri yeniden sıralandı: en üstte Şarkı bilgisi, sonra Dosya adını kopyala, Klasöre kopyala, Klasöre taşı, Yeniden adlandır, Etiketleri düzenle, Klasöründe göster, paylaş, kırparak paylaş ve Şarkıyı sil; ayarlar (uyku, hız, söz, kapak efektleri) bunların altında.\n"
           + "Oynatıcıdaki “Listeler” artık şu an çalan listeyi (kuyruk) açar; şarkıları sürükleyip sıralayabilir, silebilirsin. Sol menüdeki “Müzik kütüphanesi” listelerle aynı ekranı açar ve “Son eklenen şarkılar” hemen açılır. Liste sırası: Son eklenen şarkılar, Favori şarkılar, kendi listelerin, sonra diğer listeler (Tüm şarkılar, Albümler, Sanatçılar, Son yürütülen, En çok çalınan).\n"

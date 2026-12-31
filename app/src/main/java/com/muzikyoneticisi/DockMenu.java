@@ -1,0 +1,406 @@
+package com.muzikyoneticisi;
+
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.app.Activity;
+import android.graphics.Color;
+import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewConfiguration;
+import android.view.animation.DecelerateInterpolator;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Dosya menüsü: ekranın bir kenarına gömülü dikey simge çubuğu. Her simgenin hemen altında küçük bir yazı var.
+ * Üstteki tutamacı yana sürükleyince çubuk karşı kenara geçer; bir simgeye uzun basıp sürükleyince sıra değişir (animasyonlu, bırakınca kaydolur).
+ */
+public final class DockMenu {
+    private static DockMenu current;
+
+    public static boolean dismissCurrent() {
+        if (current == null) return false;
+        current.dismiss();
+        return true;
+    }
+
+    private static final class Item {
+        String key, label;
+        int icon, color;
+        Runnable r;
+        View cell;
+    }
+
+    private static final int LIFT_MS = 1500;      // sıralamak için uzun basma süresi
+    private static final Map<String, String> SHORT = new HashMap<>();
+    static {
+        SHORT.put("Klasörü aç", "Aç");
+        SHORT.put("Aç", "Aç");
+        SHORT.put("Çal", "Çal");
+        SHORT.put("Seç (çoklu seçim)", "Seç");
+        SHORT.put("Kalıcı olarak sil", "Sil");
+        SHORT.put("Çöp kutusuna at", "Çöp");
+        SHORT.put("Panoya kopyala", "Kopyala");
+        SHORT.put("Panoya kes (taşımak için)", "Kes");
+        SHORT.put("Klasöre kopyala…", "Klasöre kopya");
+        SHORT.put("Klasöre taşı…", "Klasöre taşı");
+        SHORT.put("Yeniden adlandır", "Yeniden ad");
+        SHORT.put("Dosya adını kopyala", "Adı kopyala");
+        SHORT.put("YouTube’da ara", "YouTube");
+        SHORT.put("Görselleştirici şablonu olarak ekle", "Şablon");
+        SHORT.put("Favorilerden çıkar", "Favori");
+        SHORT.put("Favorilere ekle", "Favori");
+        SHORT.put("Çalma listesine ekle…", "Listeye ekle");
+        SHORT.put("Ses kes (MP3 / WAV / M4A)", "Ses kes");
+        SHORT.put("Etiketi düzenle", "Etiket");
+        SHORT.put("Paylaş", "Paylaş");
+        SHORT.put("Bilgi", "Bilgi");
+    }
+
+    private final Activity act;
+    private final FrameLayout root;
+    private final String title;
+    private final List<Item> items = new ArrayList<>();
+    private List<Item> ord;
+    private FrameLayout overlay, panel;
+    private LinearLayout col;
+    private ScrollView sv;
+    private boolean dismissed;
+    private int panelW, margin, cellH;
+
+    public DockMenu(Activity a, FrameLayout root, String title) {
+        this.act = a;
+        this.root = root;
+        this.title = title;
+    }
+
+    public DockMenu item(int icon, String label, Runnable r) { return add(icon, label, Theme.TEXT2, r); }
+
+    public DockMenu danger(int icon, String label, Runnable r) { return add(icon, label, 0xFFD32F2F, r); }
+
+    /** Çubukta ayırıcı yok; sıra kullanıcıya ait. */
+    public DockMenu divider() { return this; }
+
+    private DockMenu add(int icon, String label, int color, Runnable r) {
+        Item it = new Item();
+        it.label = SHORT.containsKey(label) ? SHORT.get(label) : (label.length() > 12 ? label.substring(0, 11) + "…" : label);
+        it.key = it.label;
+        it.icon = icon;
+        it.color = color;
+        it.r = r;
+        items.add(it);
+        return this;
+    }
+
+    // ------------------------------------------------------------ sıra kaydı
+
+    private static List<String> savedOrder() {
+        List<String> l = new ArrayList<>();
+        String v = Prefs.get("dock_order", "");
+        if (!v.isEmpty()) Collections.addAll(l, v.split("\\|"));
+        return l;
+    }
+
+    private void saveOrder() {
+        List<String> saved = savedOrder();
+        List<String> vis = new ArrayList<>();
+        for (Item it : ord) vis.add(it.key);
+        List<String> out = new ArrayList<>();
+        int vi = 0;
+        for (String k : saved) {
+            if (vis.contains(k)) { if (vi < vis.size()) out.add(vis.get(vi++)); }
+            else out.add(k);
+        }
+        while (vi < vis.size()) { String k = vis.get(vi++); if (!out.contains(k)) out.add(k); }
+        Prefs.put("dock_order", android.text.TextUtils.join("|", out));
+    }
+
+    // ------------------------------------------------------------ görünüm
+
+    public void show() {
+        if (current != null) current.dismiss();
+        current = this;
+        final List<String> saved = savedOrder();
+        ord = new ArrayList<>(items);
+        Collections.sort(ord, (x, y) -> {
+            int ix = saved.indexOf(x.key), iy = saved.indexOf(y.key);
+            if (ix < 0) ix = 1000 + items.indexOf(x);
+            if (iy < 0) iy = 1000 + items.indexOf(y);
+            return ix - iy;
+        });
+        panelW = Theme.dp(68);
+        margin = Theme.dp(6);
+        cellH = Theme.dp(56);
+
+        overlay = new FrameLayout(act);
+        overlay.setBackgroundColor(0x33000000);
+        overlay.setClickable(true);
+        overlay.setOnClickListener(v -> dismiss());
+        overlay.setAlpha(0f);
+
+        panel = new FrameLayout(act);
+        panel.setBackground(Theme.rounded(Theme.SURFACE, 24));
+        panel.setElevation(Theme.dp(12));
+        panel.setClickable(true);
+
+        LinearLayout inner = new LinearLayout(act);
+        inner.setOrientation(LinearLayout.VERTICAL);
+        inner.setGravity(Gravity.CENTER_HORIZONTAL);
+
+        // tutamaç: yana sürükleyince çubuk karşı kenara geçer
+        FrameLayout handle = new FrameLayout(act);
+        View pill = new View(act);
+        pill.setBackground(Theme.rounded(Theme.SURFACE3, 4));
+        handle.addView(pill, new FrameLayout.LayoutParams(Theme.dp(30), Theme.dp(5), Gravity.CENTER));
+        inner.addView(handle, new LinearLayout.LayoutParams(-1, Theme.dp(24)));
+        attachSideDrag(handle);
+
+        sv = new ScrollView(act);
+        sv.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        sv.setVerticalScrollBarEnabled(false);
+        col = new LinearLayout(act);
+        col.setOrientation(LinearLayout.VERTICAL);
+        sv.addView(col, new FrameLayout.LayoutParams(-1, -2));
+        buildCells();
+        inner.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
+        panel.addView(inner, new FrameLayout.LayoutParams(-1, -1));
+
+        int maxH = Math.max(Theme.dp(160), root.getHeight() - Theme.dp(56));
+        int want = Theme.dp(24) + ord.size() * cellH + Theme.dp(8);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(panelW, Math.min(maxH, want));
+        lp.gravity = (right() ? Gravity.END : Gravity.START) | Gravity.CENTER_VERTICAL;
+        lp.leftMargin = margin;
+        lp.rightMargin = margin;
+        overlay.addView(panel, lp);
+        root.addView(overlay, new FrameLayout.LayoutParams(-1, -1));
+
+        panel.setTranslationX(right() ? panelW + margin : -(panelW + margin));
+        panel.animate().translationX(0).setDuration(Anim.dur(220)).setInterpolator(new DecelerateInterpolator()).start();
+        overlay.animate().alpha(1f).setDuration(Anim.dur(180)).start();
+    }
+
+    private boolean right() { return !"left".equals(Prefs.get("dock_side", "right")); }
+
+    private void buildCells() {
+        col.removeAllViews();
+        for (Item it : ord) {
+            LinearLayout cell = new LinearLayout(act);
+            cell.setOrientation(LinearLayout.VERTICAL);
+            cell.setGravity(Gravity.CENTER);
+            cell.setPadding(Theme.dp(2), Theme.dp(4), Theme.dp(2), Theme.dp(2));
+            ImageView iv = new ImageView(act);
+            iv.setImageDrawable(new IconDrawable(it.icon, Sheet.tileColor(it.icon, it.color == Theme.TEXT2 ? Theme.TEXT : it.color)).scale(0.8f));
+            cell.addView(iv, new LinearLayout.LayoutParams(Theme.dp(32), Theme.dp(32)));
+            TextView t = Theme.medium(Theme.text(act, it.label, 9, it.color, false));
+            t.setSingleLine(true);
+            t.setGravity(Gravity.CENTER);
+            t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-1, -2);
+            tl.topMargin = Theme.dp(2);
+            cell.addView(t, tl);
+            it.cell = cell;
+            attachCell(it);
+            col.addView(cell, new LinearLayout.LayoutParams(-1, cellH));
+        }
+    }
+
+    // ------------------------------------------------------------ dokunma / sıralama
+
+    private Item dragItem;
+    private boolean lifted;
+    private int startIdx, targetIdx;
+    private float downY, downRawX;
+    private int scrollAtDown;
+    private float lastRawY;
+    private final Runnable autoScroll = new Runnable() {
+        @Override public void run() {
+            if (!lifted || dragItem == null) return;
+            int[] loc = new int[2];
+            sv.getLocationOnScreen(loc);
+            float y = lastRawY - loc[1];
+            int step = 0;
+            if (y < Theme.dp(44)) step = -Theme.dp(7);
+            else if (y > sv.getHeight() - Theme.dp(44)) step = Theme.dp(7);
+            if (step != 0) { sv.scrollBy(0, step); updateDrag(); }
+            sv.postDelayed(this, 16);
+        }
+    };
+
+    private void attachCell(final Item it) {
+        final int slop = ViewConfiguration.get(act).getScaledTouchSlop();
+        final Runnable lift = () -> {
+            if (dragItem != it) return;
+            lifted = true;
+            it.cell.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+            it.cell.setElevation(Theme.dp(10));
+            it.cell.setBackground(Theme.rounded(Theme.SURFACE3, 14));
+            it.cell.animate().cancel();
+            it.cell.animate().scaleX(1.18f).scaleY(1.18f).setDuration(120).start();
+            for (View p = it.cell; p.getParent() instanceof View; p = (View) p.getParent()) p.getParent().requestDisallowInterceptTouchEvent(true);
+            startIdx = targetIdx = ord.indexOf(it);
+            scrollAtDown = sv.getScrollY();
+            sv.post(autoScroll);
+        };
+        it.cell.setOnTouchListener((v, e) -> {
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    dragItem = it;
+                    lifted = false;
+                    downY = e.getRawY();
+                    downRawX = e.getRawX();
+                    lastRawY = downY;
+                    scrollAtDown = sv.getScrollY();
+                    v.setPressed(true);
+                    // basılı tutuldukça simge yavaşça küçülür: "sıralama için basılı tut" geri bildirimi
+                    v.animate().scaleX(0.9f).scaleY(0.9f).setDuration(LIFT_MS).start();
+                    v.postDelayed(lift, LIFT_MS);
+                    return true;
+                case MotionEvent.ACTION_MOVE:
+                    lastRawY = e.getRawY();
+                    if (!lifted) {
+                        if (Math.abs(e.getRawY() - downY) > slop || Math.abs(e.getRawX() - downRawX) > slop) {
+                            v.removeCallbacks(lift);
+                            v.animate().cancel();
+                            v.setScaleX(1f); v.setScaleY(1f);
+                            v.setPressed(false);
+                            dragItem = null;
+                            return false;   // kaydırma ScrollView'a geçsin
+                        }
+                        return true;
+                    }
+                    updateDrag();
+                    return true;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL: {
+                    v.removeCallbacks(lift);
+                    v.setPressed(false);
+                    boolean wasLifted = lifted;
+                    boolean click = !wasLifted && dragItem == it && e.getActionMasked() == MotionEvent.ACTION_UP
+                            && Math.abs(e.getRawY() - downY) <= slop && Math.abs(e.getRawX() - downRawX) <= slop;
+                    if (!wasLifted) {
+                        v.animate().cancel();
+                        v.setScaleX(1f); v.setScaleY(1f);
+                        dragItem = null;
+                        if (click) { final Runnable r = it.r; v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); dismiss(); if (r != null) v.postDelayed(r, 120); }
+                        return true;
+                    }
+                    finishDrag(it);
+                    return true;
+                }
+            }
+            return false;
+        });
+    }
+
+    private void updateDrag() {
+        final Item it = dragItem;
+        if (it == null || !lifted) return;
+        float h = cellH;
+        float dy = (lastRawY - downY) + (sv.getScrollY() - scrollAtDown);
+        it.cell.setTranslationY(dy);
+        int nt = Math.max(0, Math.min(ord.size() - 1, Math.round(startIdx + dy / h)));
+        if (nt != targetIdx) {
+            targetIdx = nt;
+            it.cell.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+        }
+        for (int j = 0; j < ord.size(); j++) {
+            if (j == startIdx) continue;
+            float to = 0;
+            if (startIdx < j && j <= targetIdx) to = -h;
+            else if (targetIdx <= j && j < startIdx) to = h;
+            View c = ord.get(j).cell;
+            if (c.getTranslationY() != to) c.animate().translationY(to).setDuration(Anim.dur(170)).setInterpolator(new DecelerateInterpolator()).start();
+        }
+    }
+
+    private void finishDrag(final Item it) {
+        lifted = false;
+        dragItem = null;
+        sv.removeCallbacks(autoScroll);
+        final int from = startIdx, to = targetIdx;
+        float slot = (to - from) * (float) cellH;
+        // bırakılınca öğe kendi yerine akarak oturur, sıra o an kaydolur
+        it.cell.animate().translationY(slot).scaleX(1f).scaleY(1f).setDuration(Anim.dur(220)).setInterpolator(new DecelerateInterpolator())
+                .setListener(new AnimatorListenerAdapter() {
+                    @Override public void onAnimationEnd(Animator a) {
+                        it.cell.animate().setListener(null);
+                        if (dismissed) return;
+                        for (Item o : ord) { o.cell.animate().cancel(); o.cell.setTranslationY(0); o.cell.setScaleX(1f); o.cell.setScaleY(1f); o.cell.setElevation(0); }
+                        if (from != to) {
+                            ord.remove(it);
+                            ord.add(to, it);
+                            saveOrder();
+                        }
+                        it.cell.setBackground(null);
+                        int sy = sv.getScrollY();
+                        buildCells();
+                        sv.scrollTo(0, sy);
+                    }
+                }).start();
+    }
+
+    // ------------------------------------------------------------ kenar değiştirme
+
+    private void attachSideDrag(View handle) {
+        final float[] d = new float[1];
+        handle.setOnTouchListener((v, e) -> {
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    d[0] = e.getRawX();
+                    for (View p = v; p.getParent() instanceof View; p = (View) p.getParent()) p.getParent().requestDisallowInterceptTouchEvent(true);
+                    return true;
+                case MotionEvent.ACTION_MOVE:
+                    panel.setTranslationX(e.getRawX() - d[0]);
+                    return true;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL: {
+                    float dx = e.getRawX() - d[0];
+                    boolean r = right();
+                    if ((r && dx < -Theme.dp(70)) || (!r && dx > Theme.dp(70))) flipSide();
+                    else panel.animate().translationX(0).setDuration(Anim.dur(180)).start();
+                    return true;
+                }
+            }
+            return false;
+        });
+    }
+
+    private void flipSide() {
+        final boolean wasRight = right();
+        int sw = root.getWidth();
+        float dist = sw - panelW - 2 * margin;
+        panel.animate().translationX(wasRight ? -dist : dist).setDuration(Anim.dur(240)).setInterpolator(new DecelerateInterpolator())
+                .withEndAction(() -> {
+                    if (dismissed) return;
+                    Prefs.put("dock_side", wasRight ? "left" : "right");
+                    FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) panel.getLayoutParams();
+                    lp.gravity = (wasRight ? Gravity.START : Gravity.END) | Gravity.CENTER_VERTICAL;
+                    panel.setLayoutParams(lp);
+                    panel.setTranslationX(0);
+                    panel.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+                }).start();
+    }
+
+    // ------------------------------------------------------------ kapat
+
+    public void dismiss() {
+        if (dismissed) return;
+        dismissed = true;
+        if (current == this) current = null;
+        if (sv != null) sv.removeCallbacks(autoScroll);
+        final FrameLayout ov = overlay;
+        if (ov == null) return;
+        panel.animate().translationX(right() ? panelW + margin : -(panelW + margin)).setDuration(Anim.dur(160)).start();
+        ov.animate().alpha(0f).setDuration(Anim.dur(160)).withEndAction(() -> root.removeView(ov)).start();
+    }
+}
