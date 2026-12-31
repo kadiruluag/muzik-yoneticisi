@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Kenar çubuğu sağ-sol geçişinde hızlı ve tatlı bir animasyon: hafif yana yatıp karşı kenara uçar, duvara çarpıp yaylanarak yerine oturur.\n"
+            "Kenar çubuğu geçişi sadeleşti: çubuk parmağı takip etmiyor, kaydırma eşiği geçilince anında (çok kısa bir kayışla) karşı kenara geçiyor; yatma ve yaylanma efekti kaldırıldı.\n"
+          + "Kenar çubuğu sağ-sol geçişinde hızlı ve tatlı bir animasyon: hafif yana yatıp karşı kenara uçar, duvara çarpıp yaylanarak yerine oturur.\n"
           + "Çubuktaki klasör adlarının yönü kenara göre değişir: solda telefonu sağa çevirince, sağda telefonu sola çevirince okunur. Simge üstte, ad altta.\n"
           + "Listede yana kaydırınca artık sayfa değil kenar çubuğu yer değiştirir: sola kaydırınca çubuk en sola, sağa kaydırınca en sağa animasyonla geçer. İki panel (klasör) üstteki sekme satırından çıkıp çubuğun en üstüne taşındı: klasör simgesi ve altında yana yatık klasör adı; dokununca panel değişir, uzun basınca kök klasöre gider.\n"
           + "Kenar çubuğu üzerinde herhangi bir yerden sola kaydırınca animasyonla sola, sağa kaydırınca sağa geçer.\n"

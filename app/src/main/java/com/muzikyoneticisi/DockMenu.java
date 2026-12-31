@@ -63,12 +63,13 @@ public final class DockMenu {
         if (current != null && !current.dismissed) current.buildTabs();
     }
 
+    /** Kaydırma eşiği geçilince çubuk anında (şak diye) karşı kenara geçer; parmağı takip etmez. */
     public static void dragBy(float dx) {
-        if (current != null && !current.dismissed && current.panel != null) current.panel.setTranslationX(dx);
+        if (current != null && !current.dismissed && current.panel != null) current.snapIfPast(dx);
     }
 
     public static void settle(float dx) {
-        if (current != null && !current.dismissed && current.panel != null) current.settleSide(dx);
+        if (current != null) current.snapped = false;
     }
 
     private void buildTabs() {
@@ -261,11 +262,11 @@ public final class DockMenu {
                 switch (e.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN: return true;
                     case MotionEvent.ACTION_MOVE:
-                        if (swiping) setTranslationX(e.getRawX() - dx0);
+                        if (swiping) snapIfPast(e.getRawX() - dx0);
                         return true;
                     case MotionEvent.ACTION_UP:
                     case MotionEvent.ACTION_CANCEL:
-                        if (swiping) { swiping = false; settleSide(e.getRawX() - dx0); }
+                        if (swiping) { swiping = false; snapped = false; }
                         return true;
                 }
                 return true;
@@ -488,11 +489,11 @@ public final class DockMenu {
                     for (View p = v; p.getParent() instanceof View; p = (View) p.getParent()) p.getParent().requestDisallowInterceptTouchEvent(true);
                     return true;
                 case MotionEvent.ACTION_MOVE:
-                    panel.setTranslationX(e.getRawX() - d[0]);
+                    snapIfPast(e.getRawX() - d[0]);
                     return true;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL: {
-                    settleSide(e.getRawX() - d[0]);
+                    snapped = false;
                     return true;
                 }
             }
@@ -500,25 +501,21 @@ public final class DockMenu {
         });
     }
 
-    /** Sola kaydırınca çubuk sola, sağa kaydırınca sağa geçer; yetmezse yerine döner. */
-    private void settleSide(float dx) {
+    private boolean snapped;
+
+    private void snapIfPast(float dx) {
+        if (snapped) return;
         boolean r = right();
-        float thr = Theme.dp(50);
-        if (dx < -thr && r) flipSide();
-        else if (dx > thr && !r) flipSide();
-        else panel.animate().translationX(0).setDuration(Anim.dur(180)).setInterpolator(new DecelerateInterpolator()).start();
+        float thr = Theme.dp(40);
+        if ((dx < -thr && r) || (dx > thr && !r)) { snapped = true; flipSide(); }
     }
 
     private void flipSide() {
         final boolean wasRight = right();
-        int sw = root.getWidth();
-        float dist = sw - panelW;
-        panel.setCameraDistance(act.getResources().getDisplayMetrics().density * 9000f);
-        panel.setPivotX(panelW / 2f);
-        panel.setPivotY(panel.getHeight() / 2f);
-        // hızlı uçuş: hafif yana yatarak karşı kenara
-        panel.animate().translationX(wasRight ? -dist : dist).rotationY(wasRight ? 14f : -14f)
-                .setDuration(Anim.dur(190)).setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator())
+        float dist = root.getWidth() - panelW;
+        panel.animate().cancel();
+        // şak: çok kısa, süssüz kayış
+        panel.animate().translationX(wasRight ? -dist : dist).setDuration(Anim.dur(70)).setInterpolator(new DecelerateInterpolator())
                 .withEndAction(() -> {
                     if (dismissed) return;
                     Prefs.put("dock_side", wasRight ? "left" : "right");
@@ -527,14 +524,7 @@ public final class DockMenu {
                     panel.setLayoutParams(lp);
                     if (inset != null) { inset.accept(wasRight, 0); inset.accept(!wasRight, panelW); }
                     panel.setTranslationX(0);
-                    panel.setRotationY(0f);
                     buildTabs();
-                    panel.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
-                    // duvara çarpıp yaylanma: kenara yaslı yassılıp toparlanır
-                    panel.setPivotX(wasRight ? 0f : panelW);
-                    panel.setScaleX(0.72f);
-                    panel.animate().scaleX(1f).setDuration(Anim.dur(240))
-                            .setInterpolator(new android.view.animation.OvershootInterpolator(2.4f)).start();
                 }).start();
     }
 
