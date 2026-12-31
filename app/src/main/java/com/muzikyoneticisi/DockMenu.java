@@ -193,7 +193,38 @@ public final class DockMenu {
         margin = 0;
         cellH = Theme.dp(48);
 
-        panel = new FrameLayout(act);
+        final int slop = ViewConfiguration.get(act).getScaledTouchSlop();
+        panel = new FrameLayout(act) {
+            float dx0, dy0, tx0;
+            boolean swiping;
+
+            @Override public boolean onInterceptTouchEvent(MotionEvent e) {
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN: dx0 = e.getRawX(); dy0 = e.getRawY(); swiping = false; break;
+                    case MotionEvent.ACTION_MOVE:
+                        if (!lifted && !swiping) {
+                            float dx = e.getRawX() - dx0, dy = e.getRawY() - dy0;
+                            if (Math.abs(dx) > slop * 2 && Math.abs(dx) > Math.abs(dy) * 1.2f) { swiping = true; return true; }
+                        }
+                        break;
+                }
+                return false;
+            }
+
+            @Override public boolean onTouchEvent(MotionEvent e) {
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN: return true;
+                    case MotionEvent.ACTION_MOVE:
+                        if (swiping) setTranslationX(e.getRawX() - dx0);
+                        return true;
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL:
+                        if (swiping) { swiping = false; settleSide(e.getRawX() - dx0); }
+                        return true;
+                }
+                return true;
+            }
+        };
         panel.setBackgroundColor(Theme.SURFACE);
         panel.setClickable(true);
 
@@ -411,15 +442,21 @@ public final class DockMenu {
                     return true;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL: {
-                    float dx = e.getRawX() - d[0];
-                    boolean r = right();
-                    if ((r && dx < -Theme.dp(70)) || (!r && dx > Theme.dp(70))) flipSide();
-                    else panel.animate().translationX(0).setDuration(Anim.dur(180)).start();
+                    settleSide(e.getRawX() - d[0]);
                     return true;
                 }
             }
             return false;
         });
+    }
+
+    /** Sola kaydırınca çubuk sola, sağa kaydırınca sağa geçer; yetmezse yerine döner. */
+    private void settleSide(float dx) {
+        boolean r = right();
+        float thr = Theme.dp(50);
+        if (dx < -thr && r) flipSide();
+        else if (dx > thr && !r) flipSide();
+        else panel.animate().translationX(0).setDuration(Anim.dur(180)).setInterpolator(new DecelerateInterpolator()).start();
     }
 
     private void flipSide() {

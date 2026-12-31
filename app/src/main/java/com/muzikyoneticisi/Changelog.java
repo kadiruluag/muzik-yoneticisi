@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Kenar çubuğu inceltildi (daha az yer kaplıyor), simgeler ve yazılar küçüldü.\n"
+            "Kenar çubuğu üzerinde herhangi bir yerden sola kaydırınca animasyonla sola, sağa kaydırınca sağa geçer.\n"
+          + "Kenar çubuğu inceltildi (daha az yer kaplıyor), simgeler ve yazılar küçüldü.\n"
           + "Kenar çubuğunda artık eski dosya menüsündeki tüm işlemler (Çal, Seç, Çöp, Panoya kopyala/kes, Klasöre kopyala/taşı, Yeniden adlandır, Adı kopyala, YouTube, Favori, Listeye ekle, Ses kes, Etiket, Paylaş, Bilgi) sade simgelerle hep görünür; uzun basmaya gerek yok. Seçili öğelere uygulanır, seçim yoksa uyarı verir. Oynatıcı ve menüler çubuğun üstünde açılır.\n"
           + "Kenar çubuğu artık üstteki oynatıcı kartının altından başlayıp ekranın dibine kadar uzanan, kenara yapışık düz bir sütun; liste çubuğun yanında kalıyor, üstüne binmiyor.\n"
           + "Alttaki seçim çubuğu kalktı. Kenar çubuğu artık pop-up değil, ekranın kenarına gömülü ve hep açık: Ara, çoklu seçim, tümünü seç; bir dosyaya uzun basınca ya da seçince dosya işlemleri de aynı çubukta. Tutamaçtan karşı kenara kaydırılabilir. Üstteki Ara düğmesi çubuğa taşındı.\n"
