@@ -242,6 +242,14 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             column.addView(pager, new LinearLayout.LayoutParams(-1, 0, 1f));
         }
 
+        DockMenu.anchor = pager != null ? pager : column.getChildAt(column.getChildCount() - 1);
+        DockMenu.inset = (right, w) -> {
+            View t = DockMenu.anchor;
+            if (t == null || !(t.getLayoutParams() instanceof LinearLayout.LayoutParams)) return;
+            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) t.getLayoutParams();
+            if (right) lp.rightMargin = w; else lp.leftMargin = w;
+            t.setLayoutParams(lp);
+        };
         buildPasteBar();
         buildSelectionBar();
         buildDrawer();

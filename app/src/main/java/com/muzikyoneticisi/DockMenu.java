@@ -45,6 +45,14 @@ public final class DockMenu {
         if (fresh) d.show(); else d.refresh();
     }
 
+    /** Çubuğun yaslandığı görünüm (listenin üstü) ve kenar payı bildirimi: liste çubuğun altında kalmasın. */
+    public static View anchor;
+    public static java.util.function.BiConsumer<Boolean, Integer> inset;
+
+    private void notifyInset(boolean on) {
+        if (inset != null) inset.accept(right(), on ? panelW : 0);
+    }
+
     private String info = "";
     private TextView infoTv;
 
@@ -60,10 +68,10 @@ public final class DockMenu {
     }
 
     private void fit() {
-        int maxH = Math.max(Theme.dp(160), root.getHeight() - Theme.dp(56));
-        int want = Theme.dp(24) + Theme.dp(18) + ord.size() * cellH + Theme.dp(8);
+        int top = anchor != null ? anchor.getTop() : Theme.dp(56);
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) panel.getLayoutParams();
-        lp.height = Math.min(maxH, want);
+        lp.topMargin = top;
+        lp.height = Math.max(Theme.dp(160), root.getHeight() - top);
         panel.setLayoutParams(lp);
         infoTv.setText(info);
     }
@@ -181,13 +189,12 @@ public final class DockMenu {
         if (current != null) current.dismiss();
         current = this;
         sortItems();
-        panelW = Theme.dp(68);
-        margin = Theme.dp(6);
+        panelW = Theme.dp(64);
+        margin = 0;
         cellH = Theme.dp(56);
 
         panel = new FrameLayout(act);
-        panel.setBackground(Theme.rounded(Theme.SURFACE, 24));
-        panel.setElevation(Theme.dp(12));
+        panel.setBackgroundColor(Theme.SURFACE);
         panel.setClickable(true);
 
         LinearLayout inner = new LinearLayout(act);
@@ -217,13 +224,14 @@ public final class DockMenu {
         panel.addView(inner, new FrameLayout.LayoutParams(-1, -1));
 
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(panelW, Theme.dp(200));
-        lp.gravity = (right() ? Gravity.END : Gravity.START) | Gravity.CENTER_VERTICAL;
-        lp.leftMargin = margin;
-        lp.rightMargin = margin;
+        lp.gravity = (right() ? Gravity.END : Gravity.START) | Gravity.TOP;
         root.addView(panel, lp);
         fit();
+        root.post(() -> { if (!dismissed) fit(); });
+        root.postDelayed(() -> { if (!dismissed) fit(); }, 300);
 
-        panel.setTranslationX(right() ? panelW + margin : -(panelW + margin));
+        notifyInset(true);
+        panel.setTranslationX(right() ? panelW : -panelW);
         panel.animate().translationX(0).setDuration(Anim.dur(220)).setInterpolator(new DecelerateInterpolator()).start();
     }
 
@@ -416,14 +424,15 @@ public final class DockMenu {
     private void flipSide() {
         final boolean wasRight = right();
         int sw = root.getWidth();
-        float dist = sw - panelW - 2 * margin;
+        float dist = sw - panelW;
         panel.animate().translationX(wasRight ? -dist : dist).setDuration(Anim.dur(240)).setInterpolator(new DecelerateInterpolator())
                 .withEndAction(() -> {
                     if (dismissed) return;
                     Prefs.put("dock_side", wasRight ? "left" : "right");
                     FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) panel.getLayoutParams();
-                    lp.gravity = (wasRight ? Gravity.START : Gravity.END) | Gravity.CENTER_VERTICAL;
+                    lp.gravity = (wasRight ? Gravity.START : Gravity.END) | Gravity.TOP;
                     panel.setLayoutParams(lp);
+                    if (inset != null) { inset.accept(wasRight, 0); inset.accept(!wasRight, panelW); }
                     panel.setTranslationX(0);
                     panel.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
                 }).start();
@@ -438,6 +447,7 @@ public final class DockMenu {
         if (sv != null) sv.removeCallbacks(autoScroll);
         final FrameLayout pn = panel;
         if (pn == null) return;
-        pn.animate().translationX(right() ? panelW + margin : -(panelW + margin)).setDuration(Anim.dur(160)).withEndAction(() -> root.removeView(pn)).start();
+        if (inset != null) { inset.accept(true, 0); inset.accept(false, 0); }
+        pn.animate().translationX(right() ? panelW : -panelW).setDuration(Anim.dur(160)).withEndAction(() -> root.removeView(pn)).start();
     }
 }
