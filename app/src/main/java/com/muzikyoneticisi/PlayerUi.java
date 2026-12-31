@@ -32,6 +32,8 @@ public final class PlayerUi implements Player.Listener {
         default void openLibrary(int tab) { openLibrary(); }
         default void openLibrarySearch() { openLibrary(0); }
         default void filesChanged() { }
+        /** Çalan şarkı için dosya işlemi: 0 özellikler, 1 adı kopyala, 2 kopyala, 3 taşı, 4 yeniden adlandır, 5 klasörde göster, 6 sil. */
+        default void songAction(int what, File f) { }
         /** Açık klasör (arama değilse); çalan şarkıyı sürükleyip bırakmak için. */
         default File currentDir() { return null; }
         default File dirAt(float rx, float ry) { return null; }

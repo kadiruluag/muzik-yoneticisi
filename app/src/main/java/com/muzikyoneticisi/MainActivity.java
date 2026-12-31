@@ -1655,6 +1655,21 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
 
     @Override public void filesChanged() { reloadAll(); rebuildDrawer(); }
 
+    @Override public void songAction(int what, File f) {
+        if (f == null || !f.exists()) return;
+        List<File> one = Collections.singletonList(f);
+        switch (what) {
+            case 0: showProperties(one); break;
+            case 1: Utils.copyNames(this, one); break;
+            case 2: pickAndTransfer(one, false); break;
+            case 3: pickAndTransfer(one, true); break;
+            case 4: rename(f); break;
+            case 5: reveal(f, true); break;
+            case 6: deletePlaying(f); break;
+            default: break;
+        }
+    }
+
     @Override public File dirAt(float rx, float ry) {
         if (!uiBuilt || panes[0] == null || panes[1] == null) return null;
         PaneView p = active();

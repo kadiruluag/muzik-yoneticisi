@@ -11,8 +11,15 @@ public final class PlayOptions {
         final Player pl = Player.get(act);
         Sheet s = new Sheet(act).title("Çalma seçenekleri");
         final java.io.File cur = pl.current();
-        if (cur != null && cur.isFile() && Utils.isTaggable(cur) && act instanceof PlayerUi.Host) s.item(IconView.TAG_EDIT, "Etiketleri düzenle", () -> ((PlayerUi.Host) act).editTags(cur));
-        if (cur != null && cur.isFile()) {
+        if (cur != null && cur.isFile() && act instanceof PlayerUi.Host) {
+            final PlayerUi.Host hh = (PlayerUi.Host) act;
+            s.item(IconView.INFO, "Şarkı bilgisi", () -> hh.songAction(0, cur));
+            s.item(IconView.COPY, "Dosya adını kopyala", () -> hh.songAction(1, cur));
+            s.item(IconView.COPY, "Klasöre kopyala", () -> hh.songAction(2, cur));
+            s.item(IconView.MOVE, "Klasöre taşı", () -> hh.songAction(3, cur));
+            s.item(IconView.EDIT, "Yeniden adlandır", () -> hh.songAction(4, cur));
+            if (Utils.isTaggable(cur)) s.item(IconView.TAG_EDIT, "Etiketleri düzenle", () -> hh.editTags(cur));
+            s.item(IconView.FOLDER, "Klasöründe göster", () -> hh.songAction(5, cur));
             s.item(IconView.SHARE, "Dosyayı paylaş", () -> {
                 try {
                     android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND);
@@ -24,22 +31,8 @@ public final class PlayOptions {
             });
             if (AudioCut.supports(cur)) s.item(IconView.SCISSORS, "Kırparak paylaş", () ->
                     act.startActivity(new android.content.Intent(act, CutActivity.class).putExtra("path", cur.getAbsolutePath())));
+            s.item(IconView.TRASH, "Şarkıyı sil", () -> hh.songAction(6, cur));
         }
-        if (cur != null && cur.isFile()) s.item(IconView.TRASH, "Şarkıyı sil", () ->
-                Sheet.confirm(act, "Bu şarkı silinsin mi?", cur.getName() + "\n\nÇöp kutusuna atılır; oradan geri alabilirsin.", "Sil", true, () -> {
-                    // önce başka şarkıya geç / dur, sonra dosyayı taşı
-                    if (pl.queueSize() > 1) pl.next(false); else pl.stop();
-                    final java.io.File bin = FileOps.trashDir();
-                    FileOps.run(act, "Çöp kutusuna atılıyor", prog -> {
-                        prog.total(1);
-                        FileOps.move(cur, bin, prog);
-                        Thumbs.get().invalidate(cur);
-                        prog.add(1);
-                    }, () -> {
-                        Utils.toast(act, "Şarkı çöp kutusuna atıldı");
-                        if (act instanceof PlayerUi.Host) ((PlayerUi.Host) act).filesChanged();
-                    });
-                }));
         long left = pl.sleepLeftMs();
         String sleepInfo = pl.sleepAtEnd() ? "Bu şarkı bitince durur" : left > 0 ? (left / 60000 + 1) + " dk sonra durur" : "Kapalı";
         final Runnable back = () -> act.getWindow().getDecorView().post(() -> show(act));
