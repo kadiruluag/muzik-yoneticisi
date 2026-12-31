@@ -34,6 +34,48 @@ public final class DockMenu {
         return true;
     }
 
+    /** Seçim çubuğu: açıksa içeriğini yeniler (animasyonsuz), değilse kenardan kaydırarak açar. */
+    public static void sync(Activity a, FrameLayout root, String info, List<Object[]> acts) {
+        DockMenu d = current;
+        boolean fresh = d == null || d.dismissed || d.root != root;
+        if (fresh) d = new DockMenu(a, root, info);
+        d.items.clear();
+        for (Object[] o : acts) d.add((Integer) o[0], (String) o[1], (String) o[2], (Boolean) o[4], (Runnable) o[3]);
+        d.info = info;
+        if (fresh) d.show(); else d.refresh();
+    }
+
+    private String info = "";
+    private TextView infoTv;
+
+    private void sortItems() {
+        final List<String> saved = savedOrder();
+        ord = new ArrayList<>(items);
+        Collections.sort(ord, (x, y) -> {
+            int ix = saved.indexOf(x.key), iy = saved.indexOf(y.key);
+            if (ix < 0) ix = 1000 + items.indexOf(x);
+            if (iy < 0) iy = 1000 + items.indexOf(y);
+            return ix - iy;
+        });
+    }
+
+    private void fit() {
+        int maxH = Math.max(Theme.dp(160), root.getHeight() - Theme.dp(56));
+        int want = Theme.dp(24) + Theme.dp(18) + ord.size() * cellH + Theme.dp(8);
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) panel.getLayoutParams();
+        lp.height = Math.min(maxH, want);
+        panel.setLayoutParams(lp);
+        infoTv.setText(info);
+    }
+
+    private void refresh() {
+        sortItems();
+        int sy = sv.getScrollY();
+        buildCells();
+        sv.scrollTo(0, sy);
+        fit();
+    }
+
     private static final class Item {
         String key, label;
         int icon, color;
@@ -72,7 +114,7 @@ public final class DockMenu {
     private final String title;
     private final List<Item> items = new ArrayList<>();
     private List<Item> ord;
-    private FrameLayout overlay, panel;
+    private FrameLayout panel;
     private LinearLayout col;
     private ScrollView sv;
     private boolean dismissed;
@@ -90,6 +132,14 @@ public final class DockMenu {
 
     /** Çubukta ayırıcı yok; sıra kullanıcıya ait. */
     public DockMenu divider() { return this; }
+
+    public DockMenu add(int icon, String label, String shortLabel, boolean danger, Runnable r) {
+        add(icon, label, danger ? 0xFFD32F2F : Theme.TEXT2, r);
+        Item it = items.get(items.size() - 1);
+        it.label = shortLabel;
+        it.key = label;
+        return this;
+    }
 
     private DockMenu add(int icon, String label, int color, Runnable r) {
         Item it = new Item();
@@ -130,23 +180,10 @@ public final class DockMenu {
     public void show() {
         if (current != null) current.dismiss();
         current = this;
-        final List<String> saved = savedOrder();
-        ord = new ArrayList<>(items);
-        Collections.sort(ord, (x, y) -> {
-            int ix = saved.indexOf(x.key), iy = saved.indexOf(y.key);
-            if (ix < 0) ix = 1000 + items.indexOf(x);
-            if (iy < 0) iy = 1000 + items.indexOf(y);
-            return ix - iy;
-        });
+        sortItems();
         panelW = Theme.dp(68);
         margin = Theme.dp(6);
         cellH = Theme.dp(56);
-
-        overlay = new FrameLayout(act);
-        overlay.setBackgroundColor(0x33000000);
-        overlay.setClickable(true);
-        overlay.setOnClickListener(v -> dismiss());
-        overlay.setAlpha(0f);
 
         panel = new FrameLayout(act);
         panel.setBackground(Theme.rounded(Theme.SURFACE, 24));
@@ -164,6 +201,10 @@ public final class DockMenu {
         handle.addView(pill, new FrameLayout.LayoutParams(Theme.dp(30), Theme.dp(5), Gravity.CENTER));
         inner.addView(handle, new LinearLayout.LayoutParams(-1, Theme.dp(24)));
         attachSideDrag(handle);
+        infoTv = Theme.text(act, info, 11, Theme.ACCENT, true);
+        infoTv.setGravity(Gravity.CENTER);
+        infoTv.setSingleLine(true);
+        inner.addView(infoTv, new LinearLayout.LayoutParams(-1, Theme.dp(18)));
 
         sv = new ScrollView(act);
         sv.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -175,18 +216,15 @@ public final class DockMenu {
         inner.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
         panel.addView(inner, new FrameLayout.LayoutParams(-1, -1));
 
-        int maxH = Math.max(Theme.dp(160), root.getHeight() - Theme.dp(56));
-        int want = Theme.dp(24) + ord.size() * cellH + Theme.dp(8);
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(panelW, Math.min(maxH, want));
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(panelW, Theme.dp(200));
         lp.gravity = (right() ? Gravity.END : Gravity.START) | Gravity.CENTER_VERTICAL;
         lp.leftMargin = margin;
         lp.rightMargin = margin;
-        overlay.addView(panel, lp);
-        root.addView(overlay, new FrameLayout.LayoutParams(-1, -1));
+        root.addView(panel, lp);
+        fit();
 
         panel.setTranslationX(right() ? panelW + margin : -(panelW + margin));
         panel.animate().translationX(0).setDuration(Anim.dur(220)).setInterpolator(new DecelerateInterpolator()).start();
-        overlay.animate().alpha(1f).setDuration(Anim.dur(180)).start();
     }
 
     private boolean right() { return !"left".equals(Prefs.get("dock_side", "right")); }
@@ -291,7 +329,7 @@ public final class DockMenu {
                         v.animate().cancel();
                         v.setScaleX(1f); v.setScaleY(1f);
                         dragItem = null;
-                        if (click) { final Runnable r = it.r; v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); dismiss(); if (r != null) v.postDelayed(r, 120); }
+                        if (click) { final Runnable r = it.r; v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); if (r != null) r.run(); }
                         return true;
                     }
                     finishDrag(it);
@@ -398,9 +436,8 @@ public final class DockMenu {
         dismissed = true;
         if (current == this) current = null;
         if (sv != null) sv.removeCallbacks(autoScroll);
-        final FrameLayout ov = overlay;
-        if (ov == null) return;
-        panel.animate().translationX(right() ? panelW + margin : -(panelW + margin)).setDuration(Anim.dur(160)).start();
-        ov.animate().alpha(0f).setDuration(Anim.dur(160)).withEndAction(() -> root.removeView(ov)).start();
+        final FrameLayout pn = panel;
+        if (pn == null) return;
+        pn.animate().translationX(right() ? panelW + margin : -(panelW + margin)).setDuration(Anim.dur(160)).withEndAction(() -> root.removeView(pn)).start();
     }
 }

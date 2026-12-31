@@ -377,7 +377,6 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         LongPress.on(tc, 450, () -> { active().open(Storage.primary()); Utils.toast(this, "Kök klasör (0)"); });
         topBar.addView(tc, tp);
         if (!xp) {
-            topBar.addView(iconButton(IconView.SEARCH, this::toggleSearch), new LinearLayout.LayoutParams(Theme.dp(48), Theme.dp(48)));
             topBar.addView(iconButton(IconView.SORT, this::sortMenu), new LinearLayout.LayoutParams(Theme.dp(48), Theme.dp(48)));
         }
         moreBtn = iconButton(IconView.MORE, this::moreMenu);
@@ -708,13 +707,28 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         else addSelAction(IconView.TRASH, "Sil", "Sil", this::trashSelected);
         hintLabels = false;
         final int cnt = sel.size();
-        selButton(IconView.CLOSE, "İptal et", false, v -> p.clearSelection(), false);
-        selButton(IconView.SELECT_ALL, "Gelişmiş", false, v -> advancedSelectionMenu(v), true);
-        selButton(IconView.COPY, "Kopyala", false, v -> pickAndTransfer(sel, false), false);
-        selButton(IconView.MOVE, "Taşı", false, v -> pickAndTransfer(sel, true), false);
-        if (anyMp3) selButton(IconView.TAG_EDIT, "Etiket", false, v -> tagAction(), false);
-        selButton(IconView.TRASH, "Sil", true, v -> { if (inTrash) deleteSelected(); else trashSelected(); }, false);
-        selButton(IconView.MENU, "Seçenekler", false, v -> selectionOptionsSheet(cnt, v), false);
+        // kenara gömülü çubuk: İptal en üstte, silme en altta
+        List<Object[]> dock = new ArrayList<>();
+        dock.add(new Object[]{IconView.CLOSE, "Seçimi bırak", "Bırak", (Runnable) p::clearSelection, false});
+        dock.add(new Object[]{IconView.SEARCH, "Ara", "Ara", (Runnable) this::toggleSearch, false});
+        for (Object[] a : selActs) {
+            if (a[0] == null) continue;
+            boolean del = (Integer) a[0] == IconView.TRASH;
+            dock.add(new Object[]{a[0], a[1], a[3], a[2], del});
+        }
+        if (single) {
+            final File f1 = sel.get(0);
+            final List<File> one = Collections.singletonList(f1);
+            dock.add(dock.size() - 1, new Object[]{IconView.COPY, "Panoya kopyala", "Pano", (Runnable) () -> setClip(one, false), false});
+            dock.add(dock.size() - 1, new Object[]{IconView.MOVE, "Panoya kes (taşımak için)", "Kes", (Runnable) () -> setClip(one, true), false});
+            if (!f1.isDirectory() && Utils.kindOf(f1) == Utils.K_AUDIO) {
+                dock.add(dock.size() - 1, new Object[]{IconView.SEARCH, "YouTube’da ara", "YouTube", (Runnable) () -> Utils.youtubeSearch(this, f1), false});
+                dock.add(dock.size() - 1, new Object[]{IconView.STAR, "Favorilere ekle / çıkar", "Favori", (Runnable) () -> PlaylistView.toggleFav(this, f1), false});
+            }
+            if (!f1.isDirectory() && AudioCut.supports(f1))
+                dock.add(dock.size() - 1, new Object[]{IconView.SCISSORS, "Ses kes", "Ses kes", (Runnable) () -> startActivity(new Intent(this, CutActivity.class).putExtra("path", f1.getAbsolutePath())), false});
+        }
+        DockMenu.sync(this, rootFrame, String.valueOf(cnt), dock);
     }
 
     private List<File> audioIn(File dir) {
@@ -730,7 +744,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     private boolean hintLabels;
 
     private void addSelAction(int icon, String label, String shortLabel, Runnable r) {
-        selActs.add(new Object[]{icon, label, r});
+        selActs.add(new Object[]{icon, label, r, shortLabel});
     }
 
     private void addSelDivider() { selActs.add(new Object[]{null, null, null}); }
@@ -1541,15 +1555,18 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             title.setText(p.selectedCount() + " seçili");
             subtitle.setText("Eylem seç ya da ✕ ile bırak");
             navIcon.set(IconView.CLOSE);
-            if (selBar.getVisibility() != View.VISIBLE) hintLabels = true;
             rebuildSelectionBar();
-            selBar.setVisibility(View.VISIBLE);
         } else {
             File d = p.dir();
             title.setText(p.isSearch() ? "Arama sonuçları" : (d == null ? "" : (d.getParentFile() == null ? "Kök" : d.getName())));
             subtitle.setText(d == null ? "" : crumbs(d));
             navIcon.set(IconView.MENU);
-            selBar.setVisibility(View.GONE);
+            final PaneView pp = p;
+            List<Object[]> dock = new ArrayList<>();
+            dock.add(new Object[]{IconView.SEARCH, "Ara", "Ara", (Runnable) this::toggleSearch, false});
+            dock.add(new Object[]{IconView.SELECT_ALL, "Çoklu seçim", "Seç", (Runnable) () -> { pp.setSelectMode(!pp.selectMode()); updateBars(); }, false});
+            dock.add(new Object[]{IconView.SWAP, "Tümünü seç", "Tümü", (Runnable) pp::selectAll, false});
+            DockMenu.sync(this, rootFrame, "", dock);
         }
         xpSync();
         if (!clip.isEmpty()) {
@@ -1753,46 +1770,8 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
 
     @Override
     public void onItemMenu(PaneView p, File f, float x, float y) {
-        final List<File> one = Collections.singletonList(f);
-        boolean dir = f.isDirectory();
-        boolean audio = !dir && Utils.kindOf(f) == Utils.K_AUDIO;
-        boolean inTrash = FileOps.inTrash(p.dir());
-        DockMenu m = new DockMenu(this, rootFrame, f.getName());
-        if (dir) m.item(IconView.FOLDER, "Klasörü aç", () -> p.openItem(f));
-        else if (audio) m.item(IconView.PLAY, "Çal", () -> p.openItem(f));
-        else m.item(IconView.FILE, "Aç", () -> p.openItem(f));
-        m.item(IconView.CHECK, "Seç (çoklu seçim)", () -> p.selectOnly(f));
-        if (inTrash) m.danger(IconView.TRASH, "Kalıcı olarak sil", () -> { p.selectOnly(f); deleteSelected(); });
-        else m.danger(IconView.TRASH, "Çöp kutusuna at", () -> { p.selectOnly(f); trashSelected(); });
-        m.divider();
-        m.item(IconView.COPY, "Panoya kopyala", () -> setClip(one, false));
-        m.item(IconView.MOVE, "Panoya kes (taşımak için)", () -> setClip(one, true));
-        m.item(IconView.COPY, "Klasöre kopyala…", () -> pickAndTransfer(one, false));
-        m.item(IconView.MOVE, "Klasöre taşı…", () -> pickAndTransfer(one, true));
-        m.item(IconView.EDIT, "Yeniden adlandır", () -> rename(f));
-        m.item(IconView.COPY, "Dosya adını kopyala", () -> Utils.copyName(this, f));
-        if (audio) m.item(IconView.SEARCH, "YouTube’da ara", () -> Utils.youtubeSearch(this, f));
-        if (!dir && Templates.looksLikeTemplate(f)) m.item(IconView.WAND, "Görselleştirici şablonu olarak ekle", () -> {
-            Utils.toast(this, "Şablon ekleniyor…");
-            new Thread(() -> {
-                final String n = Templates.importFile(this, f);
-                runOnUiThread(() -> {
-                    if (n == null) { Utils.toastLong(this, "Bu dosya geçerli bir Avee Player şablonu değil."); return; }
-                    Templates.select(n);
-                    if (playerUi != null) playerUi.applyTemplate();
-                    Utils.toast(this, "Şablon eklendi: " + n);
-                });
-            }).start();
-        });
-        if (audio) {
-            m.item(IconView.STAR, Playlists.isFav(f.getAbsolutePath()) ? "Favorilerden çıkar" : "Favorilere ekle", () -> PlaylistView.toggleFav(this, f));
-            m.item(IconView.LIST, "Çalma listesine ekle…", () -> PlaylistView.pickAndAdd(this, new ArrayList<>(one)));
-        }
-        if (!dir && AudioCut.supports(f)) m.item(IconView.SCISSORS, "Ses kes (MP3 / WAV / M4A)", () -> startActivity(new Intent(this, CutActivity.class).putExtra("path", f.getAbsolutePath())));
-        if (Utils.isTaggable(f)) m.item(IconView.TAG_EDIT, "Etiketi düzenle", () -> openTagEditor(new ArrayList<>(one), 0));
-        if (!dir) m.item(IconView.SHARE, "Paylaş", () -> { p.selectOnly(f); shareSelected(); });
-        m.item(IconView.INFO, "Bilgi", () -> showProperties(one));
-        m.show();
+        // dosya menüsü kenara gömülü çubuktur: dosyayı seçince çubuk kendiliğinden açılır
+        if (!p.selectedFiles().contains(f)) p.selectOnly(f);
     }
 
     private void setClip(boolean cut) { setClip(active().selectedFiles(), cut); }
@@ -2229,7 +2208,6 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         if (radioView != null) { radioView.back(); return; }
         if (playlistView != null) { playlistView.back(); return; }
         if (!uiBuilt) { super.onBackPressed(); return; }
-        if (DockMenu.dismissCurrent()) return;
         if (playerUi.isPopupShown()) { playerUi.hidePopup(); return; }
         if (drawerOpen && drawerEdit) { drawerEdit = false; rebuildDrawer(); return; }
         if (drawerOpen) { closeDrawer(); return; }
