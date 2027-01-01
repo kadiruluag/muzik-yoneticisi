@@ -29,6 +29,14 @@ public final class VideoViewer extends FrameLayout {
     private final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
     private MediaPlayer mp;
     private boolean bars = true, closed, tracking, failed;
+    private boolean locked;
+    private TextView hud;              // ortadaki parlaklık / ses / sarma göstergesi
+    private FrameLayout lockBtn;
+    private IconView lockIcon;
+    private float dX, dY, startBright, gestAmt;
+    private int gMode, startVol, startPos, seekTarget;   // gMode: 0 yok, 1 parlaklık, 2 ses, 3 sarma
+    private final Runnable hideHud = new Runnable() { @Override public void run() { if (hud != null) hud.setVisibility(View.GONE); } };
+    private final Runnable hideLock = new Runnable() { @Override public void run() { if (locked && lockBtn != null) lockBtn.animate().alpha(0f).setDuration(200).start(); } };
     private long seekingUntil;   // atlama bitene kadar çubuk eski konuma geri sıçramasın
     private final float[] speeds = {1f, 1.25f, 1.5f, 2f, 0.75f};
     private int speedIdx;
@@ -66,8 +74,25 @@ public final class VideoViewer extends FrameLayout {
         vv = new VideoView(a);
         addView(vv, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
         View tap = new View(a);
-        tap.setOnClickListener(v -> toggleBars());
+        tap.setOnTouchListener((v, ev) -> onGesture(v, ev));
         addView(tap, new FrameLayout.LayoutParams(-1, -1));
+
+        hud = Theme.text(a, "", 18, Color.WHITE, true);
+        hud.setGravity(Gravity.CENTER);
+        hud.setPadding(Theme.dp(18), Theme.dp(10), Theme.dp(18), Theme.dp(10));
+        hud.setBackground(Theme.rounded(0xB3000000, 18));
+        hud.setVisibility(View.GONE);
+        addView(hud, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+
+        // ekranın en sağ kenarında kilit düğmesi
+        lockBtn = new FrameLayout(a);
+        lockBtn.setBackground(Theme.rounded(0xB3000000, 26));
+        lockIcon = new IconView(a, IconView.LOCK, Color.WHITE);
+        lockBtn.addView(lockIcon, new FrameLayout.LayoutParams(Theme.dp(24), Theme.dp(24), Gravity.CENTER));
+        lockBtn.setOnClickListener(v -> setLocked(!locked));
+        FrameLayout.LayoutParams lkp = new FrameLayout.LayoutParams(Theme.dp(48), Theme.dp(48), Gravity.END | Gravity.CENTER_VERTICAL);
+        lkp.rightMargin = Theme.dp(8);
+        addView(lockBtn, lkp);
 
         top = new LinearLayout(a);
         top.setGravity(Gravity.CENTER_VERTICAL);
@@ -171,16 +196,115 @@ public final class VideoViewer extends FrameLayout {
         } catch (Throwable t) { Utils.toast(a, "Bu videoda hız değiştirilemiyor"); }
     }
 
+    private void setLocked(boolean on) {
+        locked = on;
+        lockIcon.set(on ? IconView.LOCK : IconView.UNLOCK);
+        h.removeCallbacks(hideLock);
+        if (on) {
+            if (bars) toggleBars();
+            lockBtn.setAlpha(1f);
+            h.postDelayed(hideLock, 2000);
+            Utils.toast(a, "Ekran kilitlendi — sağ kenardaki kilide dokunarak aç");
+        } else {
+            lockBtn.setAlpha(1f);
+            if (!bars) toggleBars();
+        }
+    }
+
+    private void showHud(String t) {
+        hud.setText(t);
+        hud.setVisibility(View.VISIBLE);
+        h.removeCallbacks(hideHud);
+        h.postDelayed(hideHud, 900);
+    }
+
+    /** Sol yarıda dikey kaydırma = parlaklık, sağ yarıda = ses, yatay kaydırma = ileri/geri sarma, dokunma = çubukları göster. */
+    private boolean onGesture(View v, MotionEvent ev) {
+        int w = Math.max(1, getWidth()), hh = Math.max(1, getHeight());
+        switch (ev.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                dX = ev.getX(); dY = ev.getY(); gMode = 0;
+                return true;
+            case MotionEvent.ACTION_MOVE: {
+                if (locked) return true;
+                float dx = ev.getX() - dX, dy = ev.getY() - dY;
+                if (gMode == 0) {
+                    float slop = Theme.dp(14);
+                    if (Math.abs(dx) < slop && Math.abs(dy) < slop) return true;
+                    if (Math.abs(dy) > Math.abs(dx)) {
+                        if (dX < w / 2f) {
+                            gMode = 1;
+                            float b = a.getWindow().getAttributes().screenBrightness;
+                            if (b < 0) {
+                                try { b = android.provider.Settings.System.getInt(a.getContentResolver(), android.provider.Settings.System.SCREEN_BRIGHTNESS) / 255f; }
+                                catch (Throwable t) { b = 0.5f; }
+                            }
+                            startBright = b;
+                        } else {
+                            gMode = 2;
+                            try { startVol = ((android.media.AudioManager) a.getSystemService(android.content.Context.AUDIO_SERVICE)).getStreamVolume(android.media.AudioManager.STREAM_MUSIC); }
+                            catch (Throwable t) { startVol = 0; }
+                        }
+                    } else if (vv.getDuration() > 0) {
+                        gMode = 3;
+                        startPos = vv.getCurrentPosition();
+                    } else return true;
+                    dX = ev.getX(); dY = ev.getY();   // eşik sonrası yeniden say
+                    dx = 0; dy = 0;
+                }
+                if (gMode == 1) {
+                    float nb = Math.max(0.02f, Math.min(1f, startBright - dy / (hh * 0.75f)));
+                    android.view.WindowManager.LayoutParams lp = a.getWindow().getAttributes();
+                    lp.screenBrightness = nb;
+                    a.getWindow().setAttributes(lp);
+                    showHud("Parlaklık  %" + Math.round(nb * 100));
+                } else if (gMode == 2) {
+                    try {
+                        android.media.AudioManager am = (android.media.AudioManager) a.getSystemService(android.content.Context.AUDIO_SERVICE);
+                        int max = Math.max(1, am.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC));
+                        int nv = Math.max(0, Math.min(max, Math.round(startVol - dy / (hh * 0.75f) * max)));
+                        am.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, nv, 0);
+                        showHud((nv == 0 ? "Ses kapalı" : "Ses  %" + Math.round(nv * 100f / max)));
+                    } catch (Throwable t) { }
+                } else if (gMode == 3) {
+                    int dur = vv.getDuration();
+                    int span = Math.min(dur, 120000);   // ekranın tamamı ≈ 2 dk
+                    seekTarget = Math.max(0, Math.min(dur, startPos + Math.round(dx / w * span)));
+                    int diff = (seekTarget - startPos) / 1000;
+                    showHud((diff >= 0 ? "+" : "−") + fmt(Math.abs(diff) * 1000) + "\n" + fmt(seekTarget) + " / " + fmt(dur));
+                }
+                return true;
+            }
+            case MotionEvent.ACTION_UP:
+                if (gMode == 3) goTo(seekTarget);
+                else if (gMode == 0 && Math.abs(ev.getX() - dX) < Theme.dp(14) && Math.abs(ev.getY() - dY) < Theme.dp(14)) {
+                    if (locked) {   // kilitliyken dokununca yalnızca kilit düğmesi görünür
+                        lockBtn.animate().cancel();
+                        lockBtn.setAlpha(1f);
+                        h.removeCallbacks(hideLock);
+                        h.postDelayed(hideLock, 2000);
+                    } else toggleBars();
+                }
+                gMode = 0;
+                return true;
+            case MotionEvent.ACTION_CANCEL:
+                gMode = 0;
+                return true;
+        }
+        return true;
+    }
+
     private void toggleBars() {
         bars = !bars;
         h.removeCallbacks(autoHide);
         float dy = Theme.dp(110);
+        lockBtn.animate().alpha(bars || locked ? 1f : 0f).setDuration(160).start();
         top.animate().translationY(bars ? 0 : -dy).alpha(bars ? 1 : 0).setDuration(160).start();
         bottom.animate().translationY(bars ? 0 : dy).alpha(bars ? 1 : 0).setDuration(160).start();
         if (bars) h.postDelayed(autoHide, 4000);
     }
 
-    public void back() { close(); }
+    public void back() { if (locked) { Utils.toast(a, "Ekran kilitli"); return; } close(); }
 
     private void close() {
         if (closed) return;
