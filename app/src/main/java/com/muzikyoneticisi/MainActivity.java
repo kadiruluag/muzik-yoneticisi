@@ -185,7 +185,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     // ------------------------------------------------------------ arayüz kurulumu
 
     private void buildUi() {
-        uiBuilt = true;
+        uiBuilt = true; uiBuiltAt = System.currentTimeMillis();
         roots = Storage.roots(this);
         column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
@@ -1873,6 +1873,9 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         if (p == active()) { updateBars(); autoEbookTarget(p); }
     }
 
+    private final boolean[] pickedPane = new boolean[2];
+    private boolean autoOpening;
+    private long uiBuiltAt = System.currentTimeMillis();
     private boolean ebookAuto;   // bu seçim için karşı panel zaten hazırlandı mı
 
     /** PDF seçilince karşı paneli Books/E-Kitap Arşivi klasörüne açar (kopyala/taşı hedefi hazır olsun). */
@@ -1890,17 +1893,22 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         if (arch == null) return;
         PaneView o = other();
         if (o == p || o.isSearch()) return;
+        if (pickedPane[1 - curPage()]) return;   // karşı panelde kendi seçtiği klasör kalsın
         if (o.dir() != null) {   // karşı panel zaten Books içinde (alt klasör dahil) ise dokunma
             String od = o.dir().getAbsolutePath(), bk = new File(base, "Books").getAbsolutePath();
             if (od.equals(bk) || od.startsWith(bk + "/")) return;
         }
         if (p.dir() != null && p.dir().equals(arch)) return;
-        o.open(arch, false);
+        autoOpening = true;
+        try { o.open(arch, false); } finally { autoOpening = false; }
         Utils.toast(this, "Karşı panel: E-Kitap Arşivi hazır");
     }
 
     @Override
     public void onLocationChanged(PaneView p) {
+        if (uiBuilt && !autoOpening && System.currentTimeMillis() - uiBuiltAt > 2500) {
+            for (int i = 0; i < 2; i++) if (panes[i] == p) pickedPane[i] = true;   // klasörü kendi seçti: dokunulmasın
+        }
         updateTabs();
         if (p == active()) updateBars();
     }
