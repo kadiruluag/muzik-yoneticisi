@@ -502,10 +502,10 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
                     } else a = 0.12f + 0.1f * (float) Math.abs(Math.sin(i * 0.7));
                     float x = i * (bw + gap);
                     boolean played = (i + 0.5f) / n <= prog;
-                    int col = played ? PlayerUi.RED : Theme.TEXT3;
+                    int col = PlayerUi.RED;
                     float up = mid * a, dn = (h - mid) * a * 0.7f;
                     pt.setColor(col);
-                    pt.setAlpha(played ? 255 : 150);
+                    pt.setAlpha(played ? 255 : 120);
                     cv.drawRoundRect(new android.graphics.RectF(x, mid - up, x + bw, mid), bw / 2, bw / 2, pt);
                     pt.setAlpha(played ? 110 : 60);   // alttaki yansıma
                     cv.drawRoundRect(new android.graphics.RectF(x, mid + Theme.dp(0.6f), x + bw, mid + Theme.dp(0.6f) + dn), bw / 2, bw / 2, pt);
