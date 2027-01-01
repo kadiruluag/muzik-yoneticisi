@@ -1316,33 +1316,55 @@ public class PaneView extends LinearLayout {
             invalidate();
         }
 
+        private boolean pending;
+        private float dx0, dy0;
+
         @Override public boolean onTouchEvent(android.view.MotionEvent ev) {
             if (hidden) return false;
-            if (!drag && ev.getActionMasked() == android.view.MotionEvent.ACTION_DOWN && ev.getX() < getWidth() - Theme.dp(34)) return false;
+            if (!drag && !pending && ev.getActionMasked() == android.view.MotionEvent.ACTION_DOWN && ev.getX() < getWidth() - Theme.dp(34)) return false;
             switch (ev.getActionMasked()) {
                 case android.view.MotionEvent.ACTION_DOWN: {
                     int th = thumbH();
                     float top = frac * (getHeight() - th);
                     float y = ev.getY();
-                    drag = true;
-                    // tutamaca dokunduysan olduğu yerden tut; sütunun boş yerine dokunduysan tutamaç ortalanır
-                    grab = (y >= top - Theme.dp(10) && y <= top + th + Theme.dp(10)) ? y - top : th / 2f;
-                    if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
-                    wake();
-                    moveTo(y);
+                    dx0 = ev.getX(); dy0 = y;
+                    if (y >= top - Theme.dp(10) && y <= top + th + Theme.dp(10)) {
+                        // tutamacın kendisine dokunuldu: hemen tut
+                        grab = y - top;
+                        startDrag(y);
+                    } else {
+                        pending = true;   // sağa-sola kaydırma olabilir: dikey hareket görene kadar bekle
+                    }
                     return true;
                 }
                 case android.view.MotionEvent.ACTION_MOVE:
-                    if (drag) moveTo(ev.getY());
+                    if (drag) { moveTo(ev.getY()); return true; }
+                    if (pending) {
+                        float ax = Math.abs(ev.getX() - dx0), ay = Math.abs(ev.getY() - dy0);
+                        if (ay > Theme.dp(12) && ay > ax * 1.5f) {
+                            pending = false;
+                            grab = thumbH() / 2f;
+                            startDrag(ev.getY());
+                        } else if (ax > Theme.dp(12) && ax > ay) {
+                            pending = false;   // yatay kaydırma: bırak, üst görünüm devralsın
+                            return false;
+                        }
+                    }
                     return true;
                 case android.view.MotionEvent.ACTION_UP:
                 case android.view.MotionEvent.ACTION_CANCEL:
-                    drag = false;
-                    settle();
-                    invalidate();
+                    pending = false;
+                    if (drag) { drag = false; settle(); invalidate(); }
                     return true;
                 default: return true;
             }
+        }
+
+        private void startDrag(float y) {
+            drag = true;
+            if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+            wake();
+            moveTo(y);
         }
 
         @Override protected void onDraw(android.graphics.Canvas cv) {
