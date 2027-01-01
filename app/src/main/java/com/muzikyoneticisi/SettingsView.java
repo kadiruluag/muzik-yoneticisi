@@ -99,8 +99,6 @@ public final class SettingsView extends FrameLayout {
         toggle(DemoView.THEME, "AMOLED siyah (koyu temada)", "amoled", false,
                 "Arka planı tam siyah yapar; OLED ekranlarda pil tasarrufu sağlar ve siyahlar derinleşir.", host::refresh);
         startGroup("Dosyalar");
-        toggle(DemoView.MUSIC_ONLY, "X-plore düzeni (deneme)", "xplore", false,
-                "Klasörler satırın içinde açılır (ağaç görünümü), iki bölme alt alta durur, sağda dikey araç çubuğu çıkar ve mini oynatıcı üst çubuğa gömülür. Kapalıyken eski düzen kullanılır. Değişince arayüz yeniden kurulur.", host::recreateUi);
         toggle(DemoView.MUSIC_ONLY, "Yalnızca müzikleri göster", "music_only", false,
                 "Açıkken klasörlerde sadece müzik dosyaları (mp3, flac, wav…) ve klasörler görünür; resim, belge gibi dosyalar gizlenir.", host::reload);
         toggle(DemoView.MUSIC_ONLY, "PDF seçince karşı panel E-Kitap Arşivi olsun", "ebook_auto", true,

@@ -54,6 +54,7 @@ public final class DockMenu {
     public static View topView;
     /** Mini çalar altta ise çubuk onun üstünde biter. */
     public static View bottomView;
+    public static View barView;   // üst çubuk: yan panel bunun bittiği yerden başlar
     /** Tam ekran oynatıcı açıkken çubuk en üstten (oynatıcı alanıyla aynı hizadan) başlar, üstte boşluk kalmaz. */
     public static java.util.function.BooleanSupplier popupProbe;
     /** Kenar değişince çağrılır (true: sağ). Ana ekran buna göre soldaki / sağdaki klasör panelini açar. */
@@ -164,6 +165,8 @@ public final class DockMenu {
                 if (c.getVisibility() == View.VISIBLE && c.getHeight() > 0) { top = c.getTop(); break; }
             }
         }
+        boolean popupUp = popupProbe != null && popupProbe.getAsBoolean();
+        if (!popupUp && barView != null && barView.getParent() != null && barView.getVisibility() == View.VISIBLE && barView.getHeight() > 0) top = Math.max(top, barView.getBottom());
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) panel.getLayoutParams();
         lp.topMargin = top;
         int bottomEdge = root.getHeight();

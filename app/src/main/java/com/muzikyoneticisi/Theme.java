@@ -40,7 +40,7 @@ public final class Theme {
 
     /** Fotoğraf arka planı açıkken panellerin yerinde şeffaf, değilse düz arka plan rengi. */
     /** X-plore görünümü: açık turkuaz (koyu temada koyu petrol) panel zemini. */
-    public static boolean xplore() { return Prefs.flag("xplore", false); }
+    public static boolean xplore() { return false; }   // X-plore düzeni kaldırıldı
     public static int xpToolBg() { return light ? 0xFFB9E6EB : 0xFF0A2226; }
     public static int paneBg() {
         if (xplore()) return light ? 0xFFD3F7FA : 0xFF0D2B30;

@@ -486,7 +486,7 @@ public class PaneView extends LinearLayout {
         return out;
     }
 
-    private boolean tree() { return Prefs.flag("xplore", false) && !searchMode; }
+    private boolean tree() { return false; }   // ağaç (X-plore) düzeni kaldırıldı
 
     private void addTree(Entry e, int depth) {
         e.depth = depth;

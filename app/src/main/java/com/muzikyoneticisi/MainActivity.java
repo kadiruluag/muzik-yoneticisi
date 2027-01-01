@@ -191,7 +191,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         column.setOrientation(LinearLayout.VERTICAL);
         rootFrame.addView(column, new FrameLayout.LayoutParams(-1, -1));
 
-        xp = Prefs.flag("xplore", false);
+        xp = false;   // X-plore düzeni kaldırıldı
         buildTopBar();
         buildSearchBar();
         if (!xp) buildTabs();
@@ -426,6 +426,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         moreBtn = iconButton(IconView.MORE, this::moreMenu);
         topBar.addView(moreBtn, new LinearLayout.LayoutParams(Theme.dp(48), Theme.dp(48)));
         column.addView(topBar, new LinearLayout.LayoutParams(-1, -2));
+        DockMenu.barView = topBar;
     }
 
     private void buildSearchBar() {

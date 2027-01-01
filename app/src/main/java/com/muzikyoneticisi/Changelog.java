@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Yeni görüntüleme seçenekleri: kompakt liste, ayrıntılı liste ve üç boyutta ızgara (fotoğraf, video, kapak ve PDF önizlemeleriyle). Listede iki parmakla açıp kapatarak geçiş yapılıyor (animasyonlu); ⋮ menüsünde “Görünüm” de var.\n"
+            "Yan panel artık üst çubuğun bittiği yerden başlıyor. X-plore düzeni (deneme) kaldırıldı.\n"
+          + "Yeni görüntüleme seçenekleri: kompakt liste, ayrıntılı liste ve üç boyutta ızgara (fotoğraf, video, kapak ve PDF önizlemeleriyle). Listede iki parmakla açıp kapatarak geçiş yapılıyor (animasyonlu); ⋮ menüsünde “Görünüm” de var.\n"
           + "Video oynatıcının düğmeleri ve çubuğu müzik çalar gibi kıpkırmızı oldu.\n"
           + "Fotoğraf görüntüleyiciye “Sil” düğmesi eklendi: gösterilen fotoğraf çöp kutusuna atılır ve sıradaki açılır.\n"
           + "Zip dosyaları listede yeni “.ZIP” dosya simgesiyle görünüyor.\n"
