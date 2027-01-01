@@ -453,12 +453,12 @@ public final class PlayerUi implements Player.Listener {
         // ikincil satır
         LinearLayout sec = new LinearLayout(a);
         sec.setGravity(Gravity.CENTER_VERTICAL);
-        shuffleChip = iconChip(IconView.SHUFFLE, "Karışık çal", "Karıştır", () -> pl.toggleShuffle());
-        repeatChip = iconChip(IconView.REPEAT, "Tekrar", "Tekrar", () -> pl.cycleRepeat());
+        shuffleChip = iconChip(IconView.SHUFFLE, "Karışık çal", () -> pl.toggleShuffle());
+        repeatChip = iconChip(IconView.REPEAT, "Tekrar", () -> pl.cycleRepeat());
         repeatBadge = Theme.text(a, "1", 8, RED, true);
         repeatBadge.setVisibility(View.GONE);
         FrameLayout.LayoutParams rbp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-        rbp.topMargin = Theme.dp(12);
+        rbp.topMargin = Theme.dp(14);
         repeatChip.addView(repeatBadge, rbp);
         FrameLayout eqChip = iconChip(IconView.EQ, "Ekolayzır", "Ekolayzır", () -> toggleEq());
         eqChipView = eqChip;
@@ -476,7 +476,7 @@ public final class PlayerUi implements Player.Listener {
         sec.setGravity(Gravity.CENTER);
         listsChip = iconChip(IconView.LIST, "Listeler", "Listeler", this::listsMenu);
         listsChip.setVisibility(Prefs.flag("player_lists_btn", true) ? View.VISIBLE : View.GONE);
-        for (View v : new View[]{listsChip, shuffleChip, repeatChip, eqChip, tags, where})
+        for (View v : new View[]{listsChip, eqChip, tags, where})
             sec.addView(v, new LinearLayout.LayoutParams(0, Theme.dp(56), 1f));
         LinearLayout.LayoutParams sp2 = new LinearLayout.LayoutParams(-1, -2);
         sp2.topMargin = Theme.dp(14);
@@ -494,7 +494,18 @@ public final class PlayerUi implements Player.Listener {
         card.addView(eqScroll, epl);
         LinearLayout.LayoutParams stl = new LinearLayout.LayoutParams(Theme.dp(52), Theme.dp(36));
         stl.topMargin = Theme.dp(2);
-        bigCol.addView(popFavHolder, stl);   // durdur düğmesi kalktı: yerine favori kalbi
+        // oynat düğmesinin altı: karıştır · favori · tekrar
+        LinearLayout under = new LinearLayout(a);
+        under.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams ul = new LinearLayout.LayoutParams(Theme.dp(56), Theme.dp(36));
+        under.addView(shuffleChip, ul);
+        LinearLayout.LayoutParams ul2 = new LinearLayout.LayoutParams(Theme.dp(56), Theme.dp(36));
+        ul2.leftMargin = Theme.dp(22); ul2.rightMargin = Theme.dp(22);
+        under.addView(popFavHolder, ul2);
+        under.addView(repeatChip, new LinearLayout.LayoutParams(Theme.dp(56), Theme.dp(36)));
+        LinearLayout.LayoutParams ulp = new LinearLayout.LayoutParams(-2, -2);
+        ulp.topMargin = Theme.dp(2);
+        bigCol.addView(under, ulp);
         card.addView(pQueue, new LinearLayout.LayoutParams(-1, -2));
         lib = new PopupLibrary(act, pl);
         lib.setVisibility(View.GONE);
