@@ -728,6 +728,8 @@ public final class PlayerUi implements Player.Listener {
                 if (dockSide >= 0) d.setCornerRadii(new float[]{r, r, r, r, r, r, r, r});   // yan panel yanında: dört köşe yuvarlak, aralıklı
                 else d.setCornerRadii(new float[]{0, 0, 0, 0, 0, 0, 0, 0});   // tam ekran: köşe yok
         }
+        d.setCornerRadii(new float[]{0, 0, 0, 0, 0, 0, 0, 0});   // her temada tam ekran: köşe ve çerçeve yok
+        d.setStroke(0, 0);
         card.setBackground(d);
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) card.getLayoutParams();
         int m = floating ? Theme.dp(10) : 0;
@@ -1321,6 +1323,7 @@ public final class PlayerUi implements Player.Listener {
     private void collapseToStrip() {
         if (!popupShown) return;
         popupShown = false;
+        immersive(false);
         Utils.toast(act, "Mini oynatıcı");
         card.setPivotX(card.getWidth() / 2f);
         card.setPivotY(0f);
@@ -1554,11 +1557,20 @@ public final class PlayerUi implements Player.Listener {
 
     public boolean isPopupShown() { return popupShown; }
 
+    /** Oynatıcı açıkken durum ve gezinme çubuklarını gizler: gerçek tam ekran. */
+    private void immersive(boolean on) {
+        try {
+            if (on) act.getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION);
+            else Theme.styleWindow(act);
+        } catch (Throwable ignored) { }
+    }
+
     public void showPopup() {
         if (listsChip != null) listsChip.setVisibility(Prefs.flag("player_lists_btn", true) ? View.VISIBLE : View.GONE);
         if (!pl.hasTrack()) return;
         if (popupShown) { refresh(); return; }   // zaten açık: yeniden animasyon yapma
         popupShown = true;
+        immersive(true);
         popup.setVisibility(View.VISIBLE);
         popup.bringToFront();   // yan çubuğun da üstüne çık: gerçek tam ekran
         if (onPopupToggle != null) onPopupToggle.run();
@@ -1581,6 +1593,7 @@ public final class PlayerUi implements Player.Listener {
         if (!popupShown) return;
         if (lib != null && lib.getVisibility() == View.VISIBLE) { lib.setVisibility(View.GONE); setChipOn(listsChip, false); }
         popupShown = false;
+        immersive(false);
         h.removeCallbacks(autoHide);
         if (onPopupToggle != null) onPopupToggle.run();
         sideHandle.setVisibility(View.GONE);
@@ -1608,7 +1621,7 @@ public final class PlayerUi implements Player.Listener {
         compact.setVisibility(!has ? View.GONE : (!popupShown ? View.VISIBLE : (mode == 0 ? View.INVISIBLE : View.GONE)));
         if (onCompactVis != null) onCompactVis.run();
         if (!has) {
-            if (popupShown) { popupShown = false; popup.setVisibility(View.GONE); }
+            if (popupShown) { popupShown = false; immersive(false); popup.setVisibility(View.GONE); }
             loadedPath = "";
             return;
         }
@@ -1664,6 +1677,9 @@ public final class PlayerUi implements Player.Listener {
                 Bitmap cb = m.cover;
                 curCover = cb;
                 if (cb != null) { cCover.setImageBitmap(cb); pCover.setImageBitmap(cb); sCover.setImageBitmap(cb); }
+                // tam ekran oynatıcıda küçük önizleme yerine yüksek çözünürlüklü kapak
+                final File hf = f;
+                Thumbs.get().loadCoverHi(hf, 1600, bm -> { if (bm != null && path.equals(loadedPath)) { pCover.setImageBitmap(bm); sCover.setImageBitmap(bm); } });
             });
         }
     }
