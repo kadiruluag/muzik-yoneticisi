@@ -294,10 +294,12 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
 
         File music = new File(Storage.primary(), "Music");
         File dl = new File(Storage.primary(), "Download");
-        File d0 = music.isDirectory() ? music : Storage.primary();   // her açılışta Music klasörü
-        File d1 = pick(Prefs.get("pane1", ""), dl.isDirectory() ? dl : Storage.primary());
-        panes[0].open(d0, false);
-        panes[1].open(d1, false);
+        File dMusic = music.isDirectory() ? music : Storage.primary();
+        File dDown = dl.isDirectory() ? dl : Storage.primary();
+        // açılışta önce görünen panel Download klasörünü gösterir; diğer panel Music klasöründe bekler
+        int first = xp ? xpActive : (DockMenu.sideRight() ? 0 : 1);
+        panes[first].open(dDown, false);
+        panes[1 - first].open(dMusic, false);
         if (!xp) pager.setPage(DockMenu.sideRight() ? 0 : 1, false);   // panel, çubuğun olduğu kenara bağlı
         askNotifPermission();   // izinler yalnızca girişte istenir
         if (reopenSettings) { reopenSettings = false; openSettings(); settingsView.restoreScroll(settingsScroll); }
