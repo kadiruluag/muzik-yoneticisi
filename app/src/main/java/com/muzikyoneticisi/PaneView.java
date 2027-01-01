@@ -79,6 +79,7 @@ public class PaneView extends LinearLayout {
     private boolean pinching, pinchDone;
     private float pinchF = 1f;
     private TextView modeHud;
+    private FastThumb fastThumb;
 
     // ---- sıralama klasör başına hatırlanır; Download klasörü varsayılan olarak “son eklenen üstte”
     private static String sortKey(File d) { return "fsort:" + d.getAbsolutePath(); }
@@ -184,35 +185,19 @@ public class PaneView extends LinearLayout {
         list.setDividerHeight(0);
         list.setSelector(android.R.color.transparent);
         list.setOverScrollMode(OVER_SCROLL_NEVER);
-        list.setVerticalScrollBarEnabled(true);
+        list.setVerticalScrollBarEnabled(false);   // yerine kendi kaydırma tutamacımız var
         list.setScrollBarStyle(SCROLLBARS_OUTSIDE_OVERLAY);
         list.setScrollBarSize(Theme.dp(3));
         list.setScrollbarFadingEnabled(true);
         list.setScrollBarDefaultDelayBeforeFade(500);
         list.setScrollBarFadeDuration(250);
-        // hızlı kaydırma tutamacı yalnızca ~2 sn kesintisiz aşağı-yukarı kaydırınca devreye girer; yoksa kenardan yana kaydırmayı engellemesin
         list.setFastScrollEnabled(false);
-        final long[] scrollSince = {0};
-        final boolean[] fastOn = {false};
-        final Runnable fastOff = () -> {
-            scrollSince[0] = 0;
-            if (fastOn[0]) { fastOn[0] = false; try { list.setFastScrollEnabled(false); } catch (Throwable ignored) { } }
-        };
         list.setOnScrollListener(new android.widget.AbsListView.OnScrollListener() {
             @Override public void onScrollStateChanged(android.widget.AbsListView v, int st) {
-                if (st == SCROLL_STATE_IDLE) {
-                    v.removeCallbacks(fastOff);
-                    v.postDelayed(fastOff, 1500);
-                } else {
-                    v.removeCallbacks(fastOff);
-                    if (scrollSince[0] == 0) scrollSince[0] = android.os.SystemClock.uptimeMillis();
-                }
+                if (fastThumb != null) { if (st != SCROLL_STATE_IDLE) fastThumb.wake(); else fastThumb.settle(); }
             }
             @Override public void onScroll(android.widget.AbsListView v, int first, int vis, int total) {
-                if (!fastOn[0] && scrollSince[0] != 0 && android.os.SystemClock.uptimeMillis() - scrollSince[0] >= 2000) {
-                    fastOn[0] = true;
-                    list.post(() -> { try { list.setFastScrollEnabled(true); } catch (Throwable ignored) { fastOn[0] = false; } });
-                }
+                if (fastThumb != null) fastThumb.sync();
             }
         });
         if (android.os.Build.VERSION.SDK_INT >= 29) {
@@ -291,6 +276,9 @@ public class PaneView extends LinearLayout {
         });
         list.setOnItemLongClickListener((p, v, pos, id) -> { if (curCols != 1) return false; onLongItem(pos); return true; });
         body.addView(list, new FrameLayout.LayoutParams(-1, -1));
+        fastThumb = new FastThumb(c);
+        body.addView(fastThumb, new FrameLayout.LayoutParams(Theme.dp(190), -1, Gravity.END));   // balon sığsın diye geniş; yalnızca sağ kenar şeridi dokunuş alır
+        list.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or2, ob) -> fastThumb.sync());
         modeHud = Theme.text(c, "", 14, 0xFFFFFFFF, true);
         modeHud.setPadding(Theme.dp(16), Theme.dp(8), Theme.dp(16), Theme.dp(8));
         modeHud.setBackground(Theme.rounded(0xCC000000, 20));
@@ -1056,6 +1044,164 @@ public class PaneView extends LinearLayout {
     }
 
     // ------------------------------------------------------------ ızgara
+
+    /** Sağ kenarda kendi çizdiğimiz kaydırma tutamacı: sütuna dokununca canlanır, kullanım sonrası yavaşça solar, bir kez yanıp sönüp hep soluk kalır. */
+    private final class FastThumb extends View {
+        private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Paint tp = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private float frac, live;      // konum 0..1, canlılık 0 (soluk) .. 1 (belirgin)
+        private boolean drag, hidden = true;
+        private String label = "";
+        private android.animation.ValueAnimator anim;
+        private final Runnable fadeStart = () -> fade();
+
+        FastThumb(Context c) {
+            super(c);
+            tp.setColor(Color.WHITE);
+            tp.setTextSize(Theme.dp(18));
+            tp.setFakeBoldText(true);
+            tp.setTextAlign(android.graphics.Paint.Align.CENTER);
+        }
+
+        private int thumbH() { return Theme.dp(60); }
+
+        private void stopAnim() {
+            removeCallbacks(fadeStart);
+            if (anim != null) { anim.cancel(); anim = null; }
+        }
+
+        /** Belirgin yap (kullanılıyor). */
+        void wake() { stopAnim(); live = 1f; invalidate(); }
+
+        /** Kullanım bitti: kısa bekle, sonra solmaya başla. */
+        void settle() { if (drag) return; stopAnim(); removeCallbacks(fadeStart); postDelayed(fadeStart, 1200); }
+
+        private void fade() {
+            if (drag) return;
+            final android.animation.ValueAnimator a = android.animation.ValueAnimator.ofFloat(live, 0f);
+            anim = a;
+            a.setDuration(2600);
+            a.addUpdateListener(x -> { live = (Float) x.getAnimatedValue(); invalidate(); });
+            a.addListener(new android.animation.AnimatorListenerAdapter() {
+                boolean cancelled;
+                @Override public void onAnimationCancel(android.animation.Animator an) { cancelled = true; }
+                @Override public void onAnimationEnd(android.animation.Animator an) { if (!cancelled) blink(); }
+            });
+            a.start();
+        }
+
+        /** Yerini belli etmek için bir kez parlayıp söner, sonra hep soluk kalır. */
+        private void blink() {
+            final android.animation.ValueAnimator b = android.animation.ValueAnimator.ofFloat(0f, 0.95f, 0f);
+            anim = b;
+            b.setDuration(800);
+            b.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
+            b.addUpdateListener(x -> { live = (Float) x.getAnimatedValue(); invalidate(); });
+            b.start();
+        }
+
+        void sync() {
+            int n = adapter.getCount(), vis = list.getChildCount();
+            if (n == 0 || vis == 0) { if (!hidden) { hidden = true; invalidate(); } return; }
+            int first = list.getFirstVisiblePosition();
+            View c0 = list.getChildAt(0);
+            View cl = list.getChildAt(vis - 1);
+            boolean fits = first == 0 && list.getLastVisiblePosition() == n - 1 && c0.getTop() >= 0 && cl.getBottom() <= list.getHeight();
+            if (fits != hidden) { hidden = fits; invalidate(); }
+            if (drag) return;
+            float off = c0.getHeight() > 0 ? -c0.getTop() / (float) c0.getHeight() : 0f;
+            float f = (first + off) / Math.max(1f, n - vis);
+            f = Math.max(0f, Math.min(1f, f));
+            if (Math.abs(f - frac) > 0.0005f) { frac = f; invalidate(); }
+        }
+
+        private String labelFor(int pos) {
+            int k = Math.max(0, Math.min(shown.size() - 1, pos * curCols));
+            if (shown.isEmpty()) return "";
+            Entry e = shown.get(k);
+            int mode = dir == null ? SORT_NAME : sortOf(dir)[0];
+            switch (mode) {
+                case SORT_DATE: return new java.text.SimpleDateFormat("MMM yyyy", new Locale("tr")).format(new java.util.Date(e.mtime));
+                case SORT_SIZE: return e.dir ? "Klasör" : Utils.size(e.size);
+                case SORT_TYPE: return e.dir ? "Klasör" : Utils.ext(e.name).toUpperCase(new Locale("tr"));
+                default: return e.name.isEmpty() ? "" : e.name.substring(0, 1).toUpperCase(new Locale("tr"));
+            }
+        }
+
+        private void moveTo(float y) {
+            int th = thumbH();
+            float f = Math.max(0f, Math.min(1f, (y - th / 2f) / Math.max(1f, getHeight() - th)));
+            frac = f;
+            int n = adapter.getCount();
+            int pos = Math.max(0, Math.min(n - 1, Math.round(f * (n - 1))));
+            list.setSelectionFromTop(pos, 0);
+            label = labelFor(pos);
+            invalidate();
+        }
+
+        @Override public boolean onTouchEvent(android.view.MotionEvent ev) {
+            if (hidden) return false;
+            if (!drag && ev.getActionMasked() == android.view.MotionEvent.ACTION_DOWN && ev.getX() < getWidth() - Theme.dp(34)) return false;
+            switch (ev.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN:
+                    drag = true;
+                    if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+                    wake();
+                    moveTo(ev.getY());
+                    return true;
+                case android.view.MotionEvent.ACTION_MOVE:
+                    if (drag) moveTo(ev.getY());
+                    return true;
+                case android.view.MotionEvent.ACTION_UP:
+                case android.view.MotionEvent.ACTION_CANCEL:
+                    drag = false;
+                    settle();
+                    invalidate();
+                    return true;
+                default: return true;
+            }
+        }
+
+        @Override protected void onDraw(android.graphics.Canvas cv) {
+            if (hidden || getHeight() <= 0) return;
+            int th = thumbH();
+            float top = frac * (getHeight() - th);
+            float w = Theme.dp(4.5f) + live * Theme.dp(4.5f) + (drag ? Theme.dp(2) : 0);
+            float right = getWidth() - Theme.dp(3);
+            android.graphics.RectF r = new android.graphics.RectF(right - w, top, right, top + th);
+            float rad = w / 2f;
+            // sütun (yalnızca canlıyken hafifçe görünür)
+            if (live > 0.02f) {
+                p.setShader(null);
+                p.setColor(Theme.ACCENT);
+                p.setAlpha(Math.round(26 * live));
+                cv.drawRoundRect(new android.graphics.RectF(right - Theme.dp(11), 0, right + Theme.dp(1), getHeight()), Theme.dp(6), Theme.dp(6), p);
+                // ışıma
+                p.setAlpha(Math.round(70 * live));
+                cv.drawRoundRect(new android.graphics.RectF(r.left - Theme.dp(3), r.top - Theme.dp(3), r.right + Theme.dp(1), r.bottom + Theme.dp(3)), rad + Theme.dp(3), rad + Theme.dp(3), p);
+            }
+            p.setShader(new android.graphics.LinearGradient(0, top, 0, top + th, Theme.ACCENT, Theme.ACCENT2, android.graphics.Shader.TileMode.CLAMP));
+            p.setAlpha(Math.round(70 + 185 * live));
+            cv.drawRoundRect(r, rad, rad, p);
+            p.setShader(null);
+            // tutarken yanında baş harf / tarih / boyut balonu
+            if (drag && !label.isEmpty()) {
+                float tw = tp.measureText(label);
+                float bw = Math.max(Theme.dp(44), tw + Theme.dp(22)), bh = Theme.dp(44);
+                float bx = r.left - Theme.dp(12) - bw;
+                float by = Math.max(0, Math.min(getHeight() - bh, top + th / 2f - bh / 2f));
+                // balon sütunun soluna taşar: bu görünüm dar, bu yüzden balon ayrı katmanda çizilir
+                bubble(cv, bx, by, bw, bh, tw);
+            }
+        }
+
+        private void bubble(android.graphics.Canvas cv, float bx, float by, float bw, float bh, float tw) {
+            p.setColor(Theme.ACCENT);
+            p.setAlpha(245);
+            cv.drawRoundRect(new android.graphics.RectF(bx, by, bx + bw, by + bh), bh / 2f, bh / 2f, p);
+            cv.drawText(label, bx + bw / 2f, by + bh / 2f + Theme.dp(6), tp);
+        }
+    }
 
     private final class Cell extends LinearLayout {
         final FrameLayout box, chk;
