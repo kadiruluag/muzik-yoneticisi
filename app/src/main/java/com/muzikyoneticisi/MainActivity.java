@@ -477,20 +477,46 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         npStrip.addView(col2, cp);
         npEq = new View(this) {
             private final android.graphics.Paint pt = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            private final float[] spec = new float[Viz.N];
+            private final float[] lvl = new float[9];
+            private long lastT;
             @Override protected void onDraw(android.graphics.Canvas cv) {
-                float t = android.os.SystemClock.uptimeMillis() / 1000f;
-                float bw = Theme.dp(3.5f), gap = Theme.dp(3), h = getHeight();
-                pt.setColor(PlayerUi.RED);
-                for (int i = 0; i < 4; i++) {
-                    float f = 0.3f + 0.7f * (0.5f + 0.5f * (float) Math.sin(t * (5.5f + i * 1.7f) + i * 1.9f));
-                    float x = i * (bw + gap), bh = h * f;
+                // gerçek ses spektrumu: çalan parçanın o anki frekans bantları
+                boolean have = false;
+                try {
+                    Player pl = Player.get(getContext());
+                    File cf = pl.current();
+                    if (pl.isPlaying() && cf != null) {
+                        Wave.Result r = Wave.cached(cf);
+                        if (r != null && r.spec != null) { r.at(pl.vizPos() + 35, spec); have = true; }
+                        else if (Viz.live) { System.arraycopy(Viz.raw, 0, spec, 0, Viz.N); have = true; }
+                    }
+                } catch (Throwable ignored) { }
+                long now = android.os.SystemClock.uptimeMillis();
+                float dt = lastT == 0 ? 0.016f : Math.min(0.05f, (now - lastT) / 1000f);
+                lastT = now;
+                int bars = lvl.length;
+                float bw = Theme.dp(3.2f), gap = Theme.dp(2.6f), h = getHeight();
+                for (int i = 0; i < bars; i++) {
+                    float a = 0.04f;
+                    if (have) {
+                        int b0 = (int) (Math.pow(i / (float) bars, 1.5) * 34), b1 = Math.max(b0 + 1, (int) (Math.pow((i + 1) / (float) bars, 1.5) * 34));
+                        float sum = 0; int c2 = 0;
+                        for (int k = b0; k < b1 && k < Viz.N; k++) { sum += spec[k]; c2++; }
+                        a = Math.max(0.04f, Math.min(1f, (c2 == 0 ? 0f : sum / c2) * 1.5f));
+                    }
+                    lvl[i] += (a - lvl[i]) * (1f - (float) Math.exp(-dt * (a > lvl[i] ? 40f : 9f)));
+                    float bh = Math.max(Theme.dp(2), h * lvl[i]);
+                    float x = i * (bw + gap);
+                    pt.setShader(new android.graphics.LinearGradient(0, h - bh, 0, h, Theme.ACCENT2, PlayerUi.RED, android.graphics.Shader.TileMode.CLAMP));
                     cv.drawRoundRect(new android.graphics.RectF(x, h - bh, x + bw, h), bw / 2, bw / 2, pt);
                 }
+                pt.setShader(null);
                 if (isShown()) postInvalidateOnAnimation();
             }
         };
-        LinearLayout.LayoutParams ep = new LinearLayout.LayoutParams(Theme.dp(26), Theme.dp(22));
-        ep.leftMargin = Theme.dp(6);
+        LinearLayout.LayoutParams ep = new LinearLayout.LayoutParams(Theme.dp(9 * 6 - 3), Theme.dp(30));
+        ep.leftMargin = Theme.dp(8);
         npStrip.addView(npEq, ep);
         npStrip.setOnClickListener(v -> { playerUi.popup.bringToFront(); playerUi.showPopup(); });
         wrap.addView(npStrip, new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER_VERTICAL));
