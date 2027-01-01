@@ -97,7 +97,7 @@ public final class DockMenu {
         c.setOrientation(LinearLayout.VERTICAL);
         c.setGravity(Gravity.CENTER_HORIZONTAL);
         c.setPadding(0, Theme.dp(6), 0, Theme.dp(4));
-        c.setBackground(Theme.rounded(Theme.SURFACE3, 10));
+        c.setBackground(Theme.rounded((Theme.ACCENT & 0x00FFFFFF) | 0x2E000000, 14));
         c.addView(new IconView(act, IconView.FOLDER, Theme.ACCENT), new LinearLayout.LayoutParams(Theme.dp(20), Theme.dp(20)));
         FrameLayout h = new FrameLayout(act);
         TextView t = Theme.text(act, tabNames[idx], 11, Theme.TEXT, true);
@@ -264,7 +264,7 @@ public final class DockMenu {
         sortItems();
         panelW = Theme.dp(46);
         margin = 0;
-        cellH = Theme.dp(48);
+        cellH = Theme.dp(54);
 
         final int slop = ViewConfiguration.get(act).getScaledTouchSlop();
         panel = new FrameLayout(act) {
@@ -298,7 +298,7 @@ public final class DockMenu {
                 return true;
             }
         };
-        panel.setBackgroundColor(Theme.SURFACE);
+        styleBg();
         panel.setClickable(true);
 
         LinearLayout inner = new LinearLayout(act);
@@ -355,7 +355,12 @@ public final class DockMenu {
             cell.setOrientation(LinearLayout.VERTICAL);
             cell.setGravity(Gravity.CENTER);
             cell.setPadding(Theme.dp(1), Theme.dp(4), Theme.dp(1), Theme.dp(1));
-            cell.addView(new IconView(act, it.icon, it.color == Theme.TEXT2 ? Theme.TEXT : Theme.DANGER), new LinearLayout.LayoutParams(Theme.dp(22), Theme.dp(22)));
+            // çekmecedeki gibi: renkli, yumuşak köşeli simge karosu
+            int tc = Sheet.tileColor(it.icon, it.color == Theme.TEXT2 ? Theme.TEXT : Theme.DANGER);
+            FrameLayout tile = new FrameLayout(act);
+            tile.setBackground(Theme.rounded((tc & 0x00FFFFFF) | 0x2E000000, 11));
+            tile.addView(new IconView(act, it.icon, tc), new FrameLayout.LayoutParams(Theme.dp(19), Theme.dp(19), Gravity.CENTER));
+            cell.addView(tile, new LinearLayout.LayoutParams(Theme.dp(32), Theme.dp(32)));
             TextView t = Theme.medium(Theme.text(act, it.label, 8, it.color, false));
             t.setSingleLine(true);
             t.setGravity(Gravity.CENTER);
@@ -527,6 +532,15 @@ public final class DockMenu {
         });
     }
 
+    /** Çubuk, iç kenarında yumuşak köşeli; çekmece gibi modern yüzey. */
+    private void styleBg() {
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setColor(Theme.SURFACE);
+        float r = Theme.dp(20);
+        g.setCornerRadii(right() ? new float[]{r, r, 0, 0, 0, 0, r, r} : new float[]{0, 0, r, r, r, r, 0, 0});
+        panel.setBackground(g);
+    }
+
     private boolean snapped;
 
     private void snapIfPast(float dx) {
@@ -552,6 +566,7 @@ public final class DockMenu {
                     if (inset != null) { inset.accept(wasRight, 0); inset.accept(!wasRight, panelW); }
                     if (onSide != null) onSide.accept(!wasRight);
                     buildTabs();
+                    styleBg();
                     panel.setTranslationX(wasRight ? -out : out);
                     panel.animate().translationX(0).setDuration(Anim.dur(170))
                             .setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).start();
