@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Yeni kaydırma tutamacı: sağ kenardaki sütuna dokununca mor-turkuaz olarak belirginleşir, sürüklerken yanında baş harf / tarih / boyut balonu çıkar; kullanımdan sonra saniyeler içinde solar, bir kez yanıp sönerek yerini belli eder ve hep soluk kalır.\n"
+            "Yeni “Ağaç” görünümü (⋮ > Görünüm): klasörler satırın içinde açılır, bulunduğun klasör ve alt klasörleri çerçeveyle gösterilir; dokununca geçer, tekrar dokununca kapanır.\n"
+          + "Yeni kaydırma tutamacı: sağ kenardaki sütuna dokununca mor-turkuaz olarak belirginleşir, sürüklerken yanında baş harf / tarih / boyut balonu çıkar; kullanımdan sonra saniyeler içinde solar, bir kez yanıp sönerek yerini belli eder ve hep soluk kalır.\n"
           + "Sırala menüsü sadeleştirildi: simgesiz, seçili ölçüt işaretli, yön için “A → Z / Z → A”, “Eskiden yeniye / Yeniden eskiye” gibi anlaşılır seçenekler.\n"
           + "Yan paneldeki simgeler üst ve alt kenara yaklaşırken yumuşakça soluyor, aniden kesilmiyor.\n"
           + "Klasöre taşı/kopyala artık onay penceresi gösteriyor: öğe sayısı ve toplam boyut, “Taşıma modu (kaynak dosyaları sil)” kutusu ve hedef yolu.\n"

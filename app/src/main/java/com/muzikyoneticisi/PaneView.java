@@ -73,7 +73,7 @@ public class PaneView extends LinearLayout {
     private String filter = "";
 
     // ---- görünüm kipleri: 0 kompakt liste, 1 ayrıntılı liste, 2-4 ızgara (küçük/orta/büyük)
-    public static final String[] VIEW_NAMES = {"Kompakt liste", "Ayrıntılı liste", "Izgara · küçük", "Izgara · orta", "Izgara · büyük"};
+    public static final String[] VIEW_NAMES = {"Kompakt liste", "Ayrıntılı liste", "Izgara · küçük", "Izgara · orta", "Izgara · büyük", "Ağaç · klasörler satırda açılır"};
     private static final List<java.lang.ref.WeakReference<PaneView>> INST = new ArrayList<>();
     private int curCols = 1;
     private boolean pinching, pinchDone;
@@ -100,11 +100,11 @@ public class PaneView extends LinearLayout {
         if (d != null) Prefs.put(sortKey(d), mode + "," + (asc ? "1" : "0"));
     }
 
-    public static int viewMode() { return Math.max(0, Math.min(4, Prefs.geti("view_mode", 1))); }
+    public static int viewMode() { return Math.max(0, Math.min(5, Prefs.geti("view_mode", 1))); }
 
     /** Görünümü tüm bölmelerde değiştirir (animasyonlu). */
     public static void setViewModeAll(int m) {
-        Prefs.puti("view_mode", Math.max(0, Math.min(4, m)));
+        Prefs.puti("view_mode", Math.max(0, Math.min(5, m)));
         for (java.lang.ref.WeakReference<PaneView> w : new ArrayList<>(INST)) {
             PaneView p = w.get();
             if (p != null) p.viewChanged();
@@ -125,6 +125,12 @@ public class PaneView extends LinearLayout {
             refreshCols();
             list.setAdapter(adapter);
             list.setSelection(firstItem / Math.max(1, curCols));
+            if (dir != null && !searchMode) {
+                expanded.clear();
+                syncTreeExpanded();
+                File want = tree() ? treeRoot() : dir;
+                if (!want.equals(loadedRoot)) load();
+            }
         };
         list.animate().cancel();
         list.animate().alpha(0f).scaleX(0.95f).scaleY(0.95f).setDuration(90).withEndAction(() -> {
@@ -143,8 +149,8 @@ public class PaneView extends LinearLayout {
     }
 
     private void stepMode(int d) {
-        int m = viewMode(), n = Math.max(0, Math.min(4, m + d));
-        if (n == m) { Utils.toast(getContext(), d > 0 ? "En büyük görünüm" : "En küçük görünüm"); return; }
+        int m = viewMode(), base = m == 5 ? 1 : m, n = Math.max(0, Math.min(4, base + d));
+        if (n == base && m != 5) { Utils.toast(getContext(), d > 0 ? "En büyük görünüm" : "En küçük görünüm"); return; }
         setViewModeAll(n);
     }
     private boolean searchMode;
@@ -392,6 +398,7 @@ public class PaneView extends LinearLayout {
 
     public void open(File d, boolean push) {
         if (d == null) return;
+        if (treeQuiet(d, push && !searchMode, true)) return;
         if (dir != null) saveScroll();
         if (push && dir != null && !dir.equals(d) && !searchMode) backStack.add(dir);
         if (backStack.size() > 60) backStack.remove(0);
@@ -401,6 +408,7 @@ public class PaneView extends LinearLayout {
         expanded.clear();
         selected.clear();
         filter = "";
+        syncTreeExpanded();
         load();
         host.onSelectionChanged(this);
         host.onLocationChanged(this);
@@ -460,7 +468,7 @@ public class PaneView extends LinearLayout {
     private void load() {
         kidCache.clear();
         final int my = gen.incrementAndGet();
-        final File d = dir;
+        final File d = tree() ? treeRoot() : dir;
         loading = true;
         updateEmpty();
         new Thread(() -> {
@@ -471,6 +479,7 @@ public class PaneView extends LinearLayout {
                 if (my != gen.get()) return;
                 all.clear();
                 all.addAll(out);
+                loadedRoot = d;
                 unreadable = bad;
                 loading = false;
                 applyView(true);
@@ -493,7 +502,67 @@ public class PaneView extends LinearLayout {
         return out;
     }
 
-    private boolean tree() { return false; }   // ağaç (X-plore) düzeni kaldırıldı
+    /** Ağaç görünümü: klasörler satırın içinde açılır, bulunduğun klasör çerçeveyle gösterilir. */
+    private boolean tree() { return viewMode() == 5 && !searchMode; }
+
+    private File loadedRoot;   // `all` hangi klasörün içeriğini tutuyor (ağaçta: depolama kökü)
+
+    private File treeRoot() {
+        if (dir == null) return null;
+        String dp = dir.getAbsolutePath();
+        for (Storage.Root r : host.roots()) {
+            String rp = r.dir.getAbsolutePath();
+            if (dp.equals(rp) || dp.startsWith(rp + "/")) return r.dir;
+        }
+        return Storage.primary();
+    }
+
+    /** Bulunduğun klasörün üst yolunu ve kendisini açık tut. */
+    private void syncTreeExpanded() {
+        if (!tree() || dir == null) return;
+        File root = treeRoot();
+        for (File f = dir; f != null && !f.equals(root); f = f.getParentFile()) expanded.add(f.getAbsolutePath());
+    }
+
+    private static boolean under(File f, File parent) {
+        return f != null && parent != null && f.getAbsolutePath().startsWith(parent.getAbsolutePath() + "/");
+    }
+
+    /** Ağaçta klasör değiştirir, listeyi yeniden yüklemeden; çerçeve yeni klasöre geçer. Yapamazsa false. */
+    private boolean treeQuiet(File d, boolean push, boolean reveal) {
+        if (!tree() || dir == null || loading || d == null) return false;
+        File root = treeRoot();
+        if (root == null || !root.equals(loadedRoot)) return false;
+        if (!(d.equals(root) || under(d, root))) return false;
+        if (push && !dir.equals(d)) { backStack.add(dir); if (backStack.size() > 60) backStack.remove(0); }
+        dir = d;
+        selected.clear();
+        filter = "";
+        syncTreeExpanded();
+        applyView(false);
+        if (reveal) scrollToCurrent();
+        host.onSelectionChanged(this);
+        host.onLocationChanged(this);
+        return true;
+    }
+
+    private void scrollToCurrent() {
+        if (dir == null) return;
+        for (int i = 0; i < shown.size(); i++) {
+            if (shown.get(i).f.equals(dir)) {
+                final int idx = i;
+                list.post(() -> list.setSelectionFromTop(idx, Theme.dp(70)));
+                return;
+            }
+        }
+    }
+
+    /** 0 yok, 1 bulunduğun klasörün içinde, 2 bulunduğun klasörün kendisi. */
+    private int treeMark(Entry e) {
+        if (dir == null) return 0;
+        if (e.dir && e.f.equals(dir)) return 2;
+        return under(e.f, dir) ? 1 : 0;
+    }
 
     private void addTree(Entry e, int depth) {
         e.depth = depth;
@@ -649,7 +718,9 @@ public class PaneView extends LinearLayout {
         adapter.notifyDataSetChanged();
         buildCrumbs();
         updateEmpty();
-        if (restoreScroll && dir != null && !searchMode) {
+        if (restoreScroll && tree()) {
+            scrollToCurrent();
+        } else if (restoreScroll && dir != null && !searchMode) {
             int[] m = scrollMem.get(dir.getAbsolutePath());
             if (m != null) list.setSelectionFromTop(m[0] / Math.max(1, curCols), m[1]); else list.setSelection(0);
         } else if (restoreScroll) {
@@ -746,8 +817,13 @@ public class PaneView extends LinearLayout {
         }
         if (e.dir && tree()) {
             String key = e.f.getAbsolutePath();
-            if (!expanded.remove(key)) expanded.add(key);
-            applyView(false);
+            if (e.f.equals(dir)) {   // bulunduğun klasöre tekrar dokun: kapat / aç
+                if (!expanded.remove(key)) expanded.add(key);
+                applyView(false);
+            } else {
+                expanded.add(key);
+                if (!treeQuiet(e.f, true, false)) open(e.f);
+            }
             return;
         }
         if (e.dir) {
@@ -819,13 +895,24 @@ public class PaneView extends LinearLayout {
         final MarqueeText title;
         final TextView sub1, sub2, right;
         String path = "";
-        int treeDepth;
+        int treeDepth, treeMark;
+        boolean blockEnd;
         final FrameLayout chk;
         final IconView chkIcon;
         private final android.graphics.Paint linePaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
 
         @Override protected void dispatchDraw(android.graphics.Canvas cv) {
             super.dispatchDraw(cv);
+            if (treeMark > 0) {   // bulunduğun klasör ve içindekiler: turuncu/vurgulu çerçeve
+                linePaint.setColor(Theme.ACCENT);
+                float sw = Theme.dp(2);
+                linePaint.setStrokeWidth(sw);
+                int hh = getHeight(), ww = getWidth();
+                cv.drawLine(sw / 2f, 0, sw / 2f, hh, linePaint);
+                cv.drawLine(ww - sw / 2f, 0, ww - sw / 2f, hh, linePaint);
+                if (treeMark == 2) cv.drawLine(0, sw / 2f, ww, sw / 2f, linePaint);
+                if (blockEnd) cv.drawLine(0, hh - sw / 2f, ww, hh - sw / 2f, linePaint);
+            }
             if (treeDepth <= 0) return;
             linePaint.setColor(Theme.light ? 0xFFA9743A : 0xFF8A6A45);
             linePaint.setStrokeWidth(Math.max(1f, Theme.dp(1.2f)));
@@ -1361,6 +1448,9 @@ public class PaneView extends LinearLayout {
             r.setPressed(false);
             final boolean xs = Theme.xplore();
             r.treeDepth = tr ? e.depth : 0;
+            r.treeMark = tr ? treeMark(e) : 0;
+            r.blockEnd = r.treeMark > 0 && (pos + 1 >= shown.size() || treeMark(shown.get(pos + 1)) == 0);
+            if (r.treeMark > 0 && !sel && !flash) r.setBackground(Theme.ripple(Theme.rounded((Theme.ACCENT & 0x00FFFFFF) | (r.treeMark == 2 ? 0x2E000000 : 0x12000000), 0), 0));
             r.chk.setVisibility(xs ? VISIBLE : GONE);
             if (xs) {
                 r.chkIcon.tint(sel ? Theme.ACCENT : 0x44808080);

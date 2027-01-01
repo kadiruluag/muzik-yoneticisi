@@ -2196,7 +2196,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     private void viewMenu() {
         final int cur = PaneView.viewMode();
         Sheet s = new Sheet(this).title("Görünüm");
-        int[] icons = {IconView.MENU, IconView.FILE, IconView.MAP, IconView.MAP, IconView.MAP};
+        int[] icons = {IconView.MENU, IconView.FILE, IconView.MAP, IconView.MAP, IconView.MAP, IconView.FOLDER};
         for (int i = 0; i < PaneView.VIEW_NAMES.length; i++) {
             final int idx = i;
             s.item(icons[i], (cur == i ? "✓  " : "     ") + PaneView.VIEW_NAMES[i], () -> PaneView.setViewModeAll(idx));
