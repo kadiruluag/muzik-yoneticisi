@@ -717,6 +717,7 @@ public class PaneView extends LinearLayout {
         final FrameLayout tile;
         final ImageView img;
         final IconView icon;
+        final ImageView thumb;
         final MarqueeText title;
         final TextView sub1, sub2, right;
         String path = "";
@@ -753,6 +754,19 @@ public class PaneView extends LinearLayout {
             FrameLayout.LayoutParams ip = new FrameLayout.LayoutParams(Theme.dp(26), Theme.dp(26));
             ip.gravity = Gravity.CENTER;
             tile.addView(icon, ip);
+            thumb = new ImageView(c);
+            thumb.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            thumb.setPadding(Theme.dp(1.5f), Theme.dp(1.5f), Theme.dp(1.5f), Theme.dp(1.5f));
+            thumb.setBackground(Theme.rounded(0xFFFFFFFF, 6));
+            thumb.setClipToOutline(true);
+            thumb.setOutlineProvider(new android.view.ViewOutlineProvider() {
+                @Override public void getOutline(View v, android.graphics.Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), Theme.dp(6)); }
+            });
+            thumb.setVisibility(GONE);
+            FrameLayout.LayoutParams thp = new FrameLayout.LayoutParams(Theme.dp(26), Theme.dp(26));
+            thp.gravity = Gravity.END | Gravity.BOTTOM;
+            thp.setMargins(0, 0, Theme.dp(1), Theme.dp(2));
+            tile.addView(thumb, thp);
             addView(tile, new LayoutParams(Theme.dp(50), Theme.dp(50)));
             LinearLayout col = new LinearLayout(c);
             col.setOrientation(VERTICAL);
@@ -793,6 +807,8 @@ public class PaneView extends LinearLayout {
         }
 
         void tileStyle(int bg, int iconKind, int iconColor) {
+            thumb.setVisibility(GONE);
+            thumb.setImageDrawable(null);
             tile.setBackground(Theme.rounded(bg, 14));
             icon.set(iconKind).tint(iconColor);
             icon.setVisibility(VISIBLE);
@@ -814,6 +830,34 @@ public class PaneView extends LinearLayout {
                 }
             });
         }
+    }
+
+    /** Klasör simgesinin köşesine, içindeki gerçek içeriğin küçük resmini koyar (fotoğraf, albüm kapağı, e-kitap kapağı). */
+    private void folderThumb(final Row r, FolderStats.Stat st, final String path) {
+        int dom = FolderStats.dominant(st);
+        File s = dom == 1 ? st.sampleImg : dom == 0 ? st.sampleAudio : dom == 4 ? st.sampleEbook : null;
+        if (s == null) return;
+        final File sf = s;
+        if (dom == 1) {
+            Bitmap cb = Thumbs.get().cachedBitmap(sf);
+            if (cb != null) setThumb(r, cb, path);
+            else Thumbs.get().loadImage(sf, 96, (m, b) -> { if (b != null) setThumb(r, b, path); });
+        } else if (dom == 0) {
+            Thumbs.Meta m0 = Thumbs.get().cachedMeta(sf);
+            if (m0 != null && m0.cover != null) setThumb(r, m0.cover, path);
+            else Thumbs.get().loadAudio(sf, (mm, b) -> { Bitmap cv = mm != null && mm.cover != null ? mm.cover : b; if (cv != null) setThumb(r, cv, path); });
+        } else {
+            Bitmap pc = EbookStats.cachedCover(sf);
+            if (pc != null) setThumb(r, pc, path);
+            else EbookStats.cover(sf, 96, b -> { if (b != null) setThumb(r, b, path); });
+        }
+    }
+
+    private void setThumb(Row r, Bitmap b, String path) {
+        if (!path.equals(r.path) || selected.contains(path)) return;
+        r.thumb.setImageBitmap(b);
+        r.thumb.setVisibility(View.VISIBLE);
+        r.icon.set(IconView.FOLDER2).tint(0xFF4FC3F7);   // vektör rozet yerine gerçek önizleme
     }
 
     private static String pdfLine(int pages, Entry e) {
@@ -928,13 +972,13 @@ public class PaneView extends LinearLayout {
                 r.sub1.setText(base);
                 Thumbs.Meta m = Thumbs.get().cachedMeta(e.f);
                 FolderStats.Stat fsd = FolderStats.cached(e.f);
-                if (fsd != null) r.sub1.setText(FolderStats.text(fsd) + "  ·  " + base);
+                if (fsd != null) { r.sub1.setText(FolderStats.text(fsd) + "  ·  " + base); if (!selected.contains(path)) folderThumb(r, fsd, path); }
                 else {
                     if (m != null && m.children >= 0) r.sub1.setText(m.children + " öğe  ·  " + base);
                     FolderStats.get(e.f, st -> {
                         if (path.equals(r.path)) {
                             r.sub1.setText(FolderStats.text(st) + "  ·  " + Utils.date(e.mtime));
-                            if (!selected.contains(path)) r.icon.set(folderIcon(st)).tint(0xFF4FC3F7);
+                            if (!selected.contains(path)) { r.icon.set(folderIcon(st)).tint(0xFF4FC3F7); folderThumb(r, st, path); }
                         }
                     });
                 }

@@ -14,6 +14,8 @@ public final class FolderStats {
     public static final class Stat { public long files, folders, bytes; public boolean partial;
         /** Türe göre dosya sayısı: 0 müzik, 1 fotoğraf, 2 video, 3 belge, 4 diğer. */
         public long pdfs, ebooks;
+        /** Klasör simgesinde gösterilecek örnek dosyalar. */
+        public File sampleImg, sampleAudio, sampleEbook;
         java.util.ArrayList<File> pdfList;
         public final long[] cnt = new long[5];
         public final long[] size = new long[5]; }
@@ -61,7 +63,7 @@ public final class FolderStats {
                 walk(d, s, new int[]{0});
                 if (s.pdfList != null) {
                     int chk = 0, eb = 0;
-                    for (File p : s.pdfList) { int n = EbookStats.pagesNow(p); chk++; if (EbookStats.isEbook(n)) eb++; }
+                    for (File p : s.pdfList) { int n = EbookStats.pagesNow(p); chk++; if (EbookStats.isEbook(n)) { eb++; if (s.sampleEbook == null) s.sampleEbook = p; } }
                     s.ebooks = chk == 0 ? 0 : Math.round(eb * (float) s.pdfs / chk);
                     s.pdfList = null;
                 }
@@ -77,7 +79,7 @@ public final class FolderStats {
         if (l == null) return;
         for (File f : l) {
             if (n[0]++ > LIMIT) { s.partial = true; return; }
-            if (f.isDirectory()) { s.folders++; walk(f, s, n); } else { long len = f.length(); int g = group(f); s.files++; s.bytes += len; s.cnt[g]++; s.size[g] += len;
+            if (f.isDirectory()) { s.folders++; walk(f, s, n); } else { long len = f.length(); int g = group(f); if (g == 1 && s.sampleImg == null) s.sampleImg = f; else if (g == 0 && s.sampleAudio == null) s.sampleAudio = f; s.files++; s.bytes += len; s.cnt[g]++; s.size[g] += len;
                 if (EbookStats.isPdf(f)) { s.pdfs++; if (s.pdfList == null) s.pdfList = new java.util.ArrayList<>(); if (s.pdfList.size() < 40) s.pdfList.add(f); } }
             if (s.partial) return;
         }
