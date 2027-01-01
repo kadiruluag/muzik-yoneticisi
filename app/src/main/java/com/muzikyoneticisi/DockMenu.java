@@ -545,9 +545,8 @@ public final class DockMenu {
 
     private void snapIfPast(float dx) {
         if (snapped) return;
-        boolean r = right();
-        float thr = Theme.dp(40);
-        if ((dx < -thr && r) || (dx > thr && !r)) { snapped = true; flipSide(); }
+        // sağa da sola da kaydırsan çubuk karşı kenara geçer
+        if (Math.abs(dx) > Theme.dp(40)) { snapped = true; flipSide(); }
     }
 
     private void flipSide() {
