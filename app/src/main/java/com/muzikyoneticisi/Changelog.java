@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Mini oynatıcı en üste alındı; kenar çubuğu en üstten ekranın dibine uzanır, diğer her şey çubuğun yanında kalır. İki ayrı klasör sistemi: çubuk sağdayken sağ klasör, sola geçince sol klasör açılır; diğer taraf ilk geçişte ana dizinden başlar, sonra kendi kaldığı klasörü hatırlar.\n"
+            "Listenin sağ kenarındaki hızlı kaydırma tutamacı yalnızca yaklaşık 2 saniye aşağı-yukarı kaydırınca etkinleşir, duraklayınca kapanır; böylece sağ kenardan yana kaydırmayı engellemez.\n"
+          + "Mini oynatıcı en üste alındı; kenar çubuğu en üstten ekranın dibine uzanır, diğer her şey çubuğun yanında kalır. İki ayrı klasör sistemi: çubuk sağdayken sağ klasör, sola geçince sol klasör açılır; diğer taraf ilk geçişte ana dizinden başlar, sonra kendi kaldığı klasörü hatırlar.\n"
           + "Çubuktaki klasör düğmesinin boyu klasör adının uzunluğuna uyar: kısa ad küçük alan, uzun ad uzun alan kaplar.\n"
           + "Kenar çubuğu geçişi pürüzsüz: çubuk yumuşak bir eğriyle kayarken liste ve mini oynatıcı da aynı anda akıcı biçimde yer değiştirir.\n"
           + "Kenar çubuğu yukarıda mini oynatıcının hizasından başlar; oynatıcı çubuğun yanında hafifçe yana kayar, böylece çubuk, liste ve oynatıcı aynı anda erişilebilir.\n"

@@ -113,7 +113,31 @@ public class PaneView extends LinearLayout {
         list.setScrollbarFadingEnabled(true);
         list.setScrollBarDefaultDelayBeforeFade(500);
         list.setScrollBarFadeDuration(250);
-        list.setFastScrollEnabled(true);
+        // hızlı kaydırma tutamacı yalnızca ~2 sn kesintisiz aşağı-yukarı kaydırınca devreye girer; yoksa kenardan yana kaydırmayı engellemesin
+        list.setFastScrollEnabled(false);
+        final long[] scrollSince = {0};
+        final boolean[] fastOn = {false};
+        final Runnable fastOff = () -> {
+            scrollSince[0] = 0;
+            if (fastOn[0]) { fastOn[0] = false; list.setFastScrollEnabled(false); }
+        };
+        list.setOnScrollListener(new android.widget.AbsListView.OnScrollListener() {
+            @Override public void onScrollStateChanged(android.widget.AbsListView v, int st) {
+                if (st == SCROLL_STATE_IDLE) {
+                    v.removeCallbacks(fastOff);
+                    v.postDelayed(fastOff, 1500);
+                } else {
+                    v.removeCallbacks(fastOff);
+                    if (scrollSince[0] == 0) scrollSince[0] = android.os.SystemClock.uptimeMillis();
+                }
+            }
+            @Override public void onScroll(android.widget.AbsListView v, int first, int vis, int total) {
+                if (!fastOn[0] && scrollSince[0] != 0 && android.os.SystemClock.uptimeMillis() - scrollSince[0] >= 2000) {
+                    fastOn[0] = true;
+                    list.setFastScrollEnabled(true);
+                }
+            }
+        });
         if (android.os.Build.VERSION.SDK_INT >= 29) {
             android.graphics.drawable.GradientDrawable th = new android.graphics.drawable.GradientDrawable();
             th.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
