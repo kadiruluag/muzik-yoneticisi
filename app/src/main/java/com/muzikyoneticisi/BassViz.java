@@ -28,7 +28,7 @@ public final class BassViz extends View {
     private final float[] rad = new float[N], radS = new float[N];
     private final float[] px = new float[46], py = new float[46], pz = new float[46], ps = new float[46];
     private Bitmap cover, small, bg;
-    private float bass, mid, hi, kick, prevBass, shake, t;
+    private float bass, mid, hi, kick, prevBass, shake, t, avg, punch;
     private int c1 = 0xFFFFFFFF, c2 = 0xFFFF2A3C, c3 = 0xFF2AA8FF;   // albüm kapağından çıkan renkler
 
     public BassViz(Context c) {
@@ -94,8 +94,14 @@ public final class BassViz extends View {
         for (int i = 5; i < 17; i++) m += sm[i];
         for (int i = 17; i < Viz.N; i++) h += sm[i];
         bass = b / 5f; mid = m / 12f; hi = h / (Viz.N - 17);
-        kick = Math.max(kick * 0.80f, bass);
-        shake = (bass - prevBass > 0.10f && bass > 0.3f) ? 1f : shake * 0.82f;
+        // yalnızca bas vuruşunda tepki: ortalamanın belirgin üstüne çıkan ani artış = vuruş
+        avg += (bass - avg) * 0.03f;
+        boolean beat = bass > avg * 1.3f + 0.06f && bass - prevBass > 0.04f && punch < 0.6f;
+        if (beat) punch = Math.min(1f, 0.55f + bass);
+        else punch *= 0.86f;
+        if (!Player.get(getContext()).isPlaying()) punch *= 0.7f;
+        kick = punch;
+        shake = beat ? 1f : shake * 0.80f;
         prevBass = bass;
     }
 
@@ -118,10 +124,10 @@ public final class BassViz extends View {
         }
         // ---- parlak noktalar (bokeh)
         for (int i = 0; i < px.length; i++) {
-            py[i] -= ps[i] * (0.7f + hi * 6f + bass * 3f);
+            py[i] -= ps[i] * (0.5f + punch * 3f);
             px[i] += (float) Math.sin(t * 0.7f + i) * 0.0004f;
             if (py[i] < -0.05f) { py[i] = 1.05f; px[i] = (float) Math.random(); }
-            float rr = S * (0.004f + 0.012f * pz[i]) * (1f + 0.6f * hi);
+            float rr = S * (0.004f + 0.012f * pz[i]) * (1f + 0.5f * punch);
             float tw = 0.45f + 0.55f * (float) Math.abs(Math.sin(t * 1.4f + i * 2.1f));
             sp.setColor(0xFFFFFFFF);
             sp.setAlpha((int) (210 * tw * pz[i]));
@@ -135,7 +141,7 @@ public final class BassViz extends View {
             float m2 = tt < 0.5f ? tt * 2f : (1f - tt) * 2f;   // sol-sağ simetrik
             int band = Math.min(Viz.N - 1, 1 + (int) (m2 * Viz.N * 0.55f));
             float v = sm[band] * 0.7f + sm[Math.min(Viz.N - 1, band + 1)] * 0.3f;
-            rad[i] = 1.06f + 0.24f * v + 0.07f * kick;
+            rad[i] = 1.05f + punch * (0.04f + 0.26f * v);
         }
         for (int i = 0; i < N; i++) radS[i] = (rad[(i + N - 1) % N] + rad[i] * 2f + rad[(i + 1) % N]) / 4f;
         buildBlob(cx, cy, rc, 0f, 0f);
