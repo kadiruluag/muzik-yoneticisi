@@ -38,7 +38,7 @@ public final class LibraryView extends FrameLayout implements Player.Listener {
     }
 
     private static final class Row {
-        int kind;              // 0 şarkı, 1 grup (albüm/sanatçı), 2 liste
+        int kind;              // 0 şarkı, 1 grup (albüm/sanatçı), 2 liste, 3 harf başlığı
         String title, sub, right;
         Song song; List<Song> group; String list;
     }
@@ -82,6 +82,12 @@ public final class LibraryView extends FrameLayout implements Player.Listener {
         lockIcon.tint(locked() ? Theme.ACCENT : Theme.TEXT2);
     }
     private final List<TextView> tabViews = new ArrayList<>();
+    private final List<View> tabInd = new ArrayList<>();
+    private LinearLayout searchBox, metaBtns;
+
+    private static android.graphics.Typeface medium() { return android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL); }
+    private static android.graphics.Typeface regular() { return android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL); }
+    private static android.graphics.Typeface heavy() { return android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.NORMAL); }
     private final Adapter adapter = new Adapter();
     private final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
 
@@ -116,10 +122,12 @@ public final class LibraryView extends FrameLayout implements Player.Listener {
         back.addView(new IconView(a, IconView.BACK, Theme.TEXT), new FrameLayout.LayoutParams(Theme.dp(24), Theme.dp(24), Gravity.CENTER));
         back.setOnClickListener(v -> back());
         bar.addView(back, new LinearLayout.LayoutParams(Theme.dp(48), Theme.dp(48)));
-        title = Theme.text(a, "Müzik kütüphanesi", 20, Theme.TEXT, true);
-        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1f);
-        tp.leftMargin = Theme.dp(6);
-        bar.addView(title, tp);
+        title = Theme.text(a, "Müzik kütüphanesi", 30, Theme.TEXT, false);
+        title.setTypeface(heavy());
+        title.setLetterSpacing(-0.02f);
+        title.setSingleLine(true);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        bar.addView(new View(a), new LinearLayout.LayoutParams(0, 1, 1f));
         lockBtn = new FrameLayout(a);
         lockBtn.setBackground(Theme.rippleCircle(0));
         lockIcon = new IconView(a, IconView.UNLOCK, Theme.TEXT2);
@@ -132,35 +140,55 @@ public final class LibraryView extends FrameLayout implements Player.Listener {
         });
         bar.addView(lockBtn, new LinearLayout.LayoutParams(Theme.dp(48), Theme.dp(48)));
         colv.addView(bar, new LinearLayout.LayoutParams(-1, -2));
+        title.setPadding(Theme.dp(20), Theme.dp(0), Theme.dp(20), Theme.dp(6));
+        colv.addView(title, new LinearLayout.LayoutParams(-1, -2));
 
         HorizontalScrollView ths = new HorizontalScrollView(a);
         ths.setHorizontalScrollBarEnabled(false);
         LinearLayout tr = new LinearLayout(a);
-        tr.setPadding(Theme.dp(14), Theme.dp(4), Theme.dp(14), Theme.dp(4));
+        tr.setPadding(Theme.dp(12), Theme.dp(2), Theme.dp(12), 0);
         for (int i = 0; i < TABS.length; i++) {
             final int k = i;
-            TextView t = Theme.text(a, TABS[i], 14, Theme.TEXT2, true);
-            t.setPadding(Theme.dp(16), Theme.dp(9), Theme.dp(16), Theme.dp(9));
+            LinearLayout cell = new LinearLayout(a);
+            cell.setOrientation(LinearLayout.VERTICAL);
+            cell.setGravity(Gravity.CENTER_HORIZONTAL);
+            TextView t = Theme.text(a, TABS[i], 16, Theme.TEXT3, false);
+            t.setTypeface(medium());
+            t.setPadding(Theme.dp(10), Theme.dp(10), Theme.dp(10), Theme.dp(8));
+            cell.addView(t, new LinearLayout.LayoutParams(-2, -2));
+            View ind = new View(a);
+            cell.addView(ind, new LinearLayout.LayoutParams(Theme.dp(22), Theme.dp(3)));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
-            lp.rightMargin = Theme.dp(8);
-            tr.addView(t, lp);
+            lp.rightMargin = Theme.dp(6);
+            tr.addView(cell, lp);
             tabViews.add(t);
-            t.setOnClickListener(v -> { tab = k; detail = null; rebuild(); });
+            tabInd.add(ind);
+            cell.setOnClickListener(v -> { tab = k; detail = null; rebuild(); });
         }
         ths.addView(tr);
         colv.addView(ths, new LinearLayout.LayoutParams(-1, -2));
+        View hair = new View(a);
+        hair.setBackgroundColor((Theme.TEXT3 & 0x00FFFFFF) | 0x26000000);
+        colv.addView(hair, new LinearLayout.LayoutParams(-1, Math.max(1, Theme.dp(1) / 2)));
 
         search = new EditText(a);
-        search.setHint("Ara…");
+        search.setHint("Şarkı, sanatçı veya albüm ara");
         search.setHintTextColor(Theme.TEXT3);
         search.setTextColor(Theme.TEXT);
-        search.setTextSize(14);
+        search.setTextSize(15);
+        search.setTypeface(regular());
         search.setSingleLine(true);
-        search.setPadding(Theme.dp(16), Theme.dp(8), Theme.dp(16), Theme.dp(8));
-        search.setBackground(Theme.rounded(Theme.SURFACE2, 16));
-        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, Theme.dp(42));
-        sp.setMargins(Theme.dp(16), Theme.dp(6), Theme.dp(16), Theme.dp(2));
-        colv.addView(search, sp);
+        search.setBackground(null);
+        search.setPadding(Theme.dp(10), 0, Theme.dp(14), 0);
+        searchBox = new LinearLayout(a);
+        searchBox.setGravity(Gravity.CENTER_VERTICAL);
+        searchBox.setBackground(Theme.rounded(Theme.SURFACE2, 22));
+        searchBox.setPadding(Theme.dp(14), 0, 0, 0);
+        searchBox.addView(new IconView(a, IconView.SEARCH, Theme.TEXT3), new LinearLayout.LayoutParams(Theme.dp(20), Theme.dp(20)));
+        searchBox.addView(search, new LinearLayout.LayoutParams(0, -1, 1f));
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, Theme.dp(44));
+        sp.setMargins(Theme.dp(16), Theme.dp(12), Theme.dp(16), Theme.dp(2));
+        colv.addView(searchBox, sp);
         search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int x, int y, int z) { }
             @Override public void onTextChanged(CharSequence s, int x, int y, int z) { }
@@ -170,7 +198,7 @@ public final class LibraryView extends FrameLayout implements Player.Listener {
         HorizontalScrollView shs = new HorizontalScrollView(a);
         shs.setHorizontalScrollBarEnabled(false);
         sortRow = new LinearLayout(a);
-        sortRow.setPadding(Theme.dp(14), Theme.dp(6), Theme.dp(14), Theme.dp(2));
+        sortRow.setPadding(Theme.dp(16), Theme.dp(10), Theme.dp(12), Theme.dp(2));
         shs.addView(sortRow);
         colv.addView(shs, new LinearLayout.LayoutParams(-1, -2));
 
@@ -186,9 +214,19 @@ public final class LibraryView extends FrameLayout implements Player.Listener {
         detailBar.addView(pill("Karışık", false, () -> playGroup(true)), shl);
         colv.addView(detailBar, new LinearLayout.LayoutParams(-1, -2));
 
-        status = Theme.text(a, "", 12, Theme.TEXT3, false);
-        status.setPadding(Theme.dp(20), Theme.dp(4), Theme.dp(20), Theme.dp(4));
-        colv.addView(status, new LinearLayout.LayoutParams(-1, -2));
+        status = Theme.text(a, "", 13, Theme.TEXT3, false);
+        status.setTypeface(regular());
+        LinearLayout metaRow = new LinearLayout(a);
+        metaRow.setGravity(Gravity.CENTER_VERTICAL);
+        metaRow.setPadding(Theme.dp(20), Theme.dp(8), Theme.dp(16), Theme.dp(6));
+        metaRow.addView(status, new LinearLayout.LayoutParams(0, -2, 1f));
+        metaBtns = new LinearLayout(a);
+        metaBtns.addView(pill("▶  Çal", true, () -> playAll(false)), new LinearLayout.LayoutParams(-2, -2));
+        LinearLayout.LayoutParams mb2 = new LinearLayout.LayoutParams(-2, -2);
+        mb2.leftMargin = Theme.dp(8);
+        metaBtns.addView(pill("⤮  Karıştır", false, () -> playAll(true)), mb2);
+        metaRow.addView(metaBtns, new LinearLayout.LayoutParams(-2, -2));
+        colv.addView(metaRow, new LinearLayout.LayoutParams(-1, -2));
 
         lv = new ListView(a);
         lv.setDivider(null);
@@ -202,7 +240,7 @@ public final class LibraryView extends FrameLayout implements Player.Listener {
         lv.setFastScrollEnabled(true);
         lv.setFastScrollAlwaysVisible(false);
         lv.setClipToPadding(false);
-        lv.setPadding(Theme.dp(10), Theme.dp(4), Theme.dp(10), Theme.dp(20));
+        lv.setPadding(0, 0, 0, Theme.dp(24));
         lv.setAdapter(adapter);
         lv.setOnItemClickListener((p, v, pos, id) -> click(rows.get(pos)));
         final int slopL = android.view.ViewConfiguration.get(a).getScaledTouchSlop();
@@ -288,9 +326,10 @@ public final class LibraryView extends FrameLayout implements Player.Listener {
     }
 
     private TextView pill(String s, boolean primary, Runnable r) {
-        TextView t = Theme.text(a, s, 13, primary ? Color.WHITE : Theme.TEXT2, true);
+        TextView t = Theme.text(a, s, 13, primary ? Color.WHITE : Theme.TEXT2, false);
+        t.setTypeface(medium());
         t.setGravity(Gravity.CENTER);
-        t.setPadding(Theme.dp(16), Theme.dp(8), Theme.dp(16), Theme.dp(8));
+        t.setPadding(Theme.dp(14), Theme.dp(7), Theme.dp(14), Theme.dp(7));
         t.setBackground(primary ? Theme.ripple(Theme.accentGradient(16), 16) : Theme.rippleRound(Theme.SURFACE3, 16));
         t.setOnClickListener(v -> r.run());
         return t;
@@ -331,14 +370,16 @@ public final class LibraryView extends FrameLayout implements Player.Listener {
     private void rebuild() {
         updateLock();
         for (int i = 0; i < tabViews.size(); i++) {
-            boolean on = i == tab;
-            tabViews.get(i).setBackground(Theme.rounded(on ? Theme.ACCENT : Theme.SURFACE3, 16));
-            tabViews.get(i).setTextColor(on ? Color.WHITE : Theme.TEXT2);
+            boolean on = i == tab && detail == null || (detail != null && i == tab);
+            tabViews.get(i).setTextColor(on ? Theme.TEXT : Theme.TEXT3);
+            tabViews.get(i).setTypeface(on ? android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD) : medium());
+            tabInd.get(i).setBackground(Theme.rounded(on ? Theme.ACCENT : Color.TRANSPARENT, 2));
         }
         title.setText(detail != null ? detailTitle : "Müzik kütüphanesi");
         detailBar.setVisibility(detail != null ? VISIBLE : GONE);
         detailName.setText(detailTitle);
-        search.setVisibility(tab == LISTS || tab == QUEUE ? GONE : VISIBLE);
+        searchBox.setVisibility(tab == LISTS || tab == QUEUE ? GONE : VISIBLE);
+        metaBtns.setVisibility(tab == SONGS && detail == null ? VISIBLE : GONE);
         // sıralama çipleri
         sortRow.removeAllViews();
         int si = tab == SONGS || detail != null ? 0 : tab == ALBUMS ? 1 : tab == ARTISTS ? 2 : -1;
@@ -347,9 +388,10 @@ public final class LibraryView extends FrameLayout implements Player.Listener {
             for (int i = 0; i < names.length; i++) {
                 final int k = i, sidx = si;
                 boolean on = sortIdx[si] == i;
-                TextView c = Theme.text(a, names[i] + (on ? (desc[si] ? "  ↓" : "  ↑") : ""), 12, on ? Color.WHITE : Theme.TEXT2, true);
+                TextView c = Theme.text(a, names[i] + (on ? (desc[si] ? "  ↓" : "  ↑") : ""), 13, on ? Theme.ACCENT : Theme.TEXT2, false);
+                c.setTypeface(medium());
                 c.setPadding(Theme.dp(14), Theme.dp(7), Theme.dp(14), Theme.dp(7));
-                c.setBackground(Theme.rounded(on ? Theme.ACCENT : Theme.SURFACE3, 14));
+                c.setBackground(Theme.rounded(on ? ((Theme.ACCENT & 0x00FFFFFF) | 0x26000000) : Theme.SURFACE2, 16));
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
                 lp.rightMargin = Theme.dp(8);
                 sortRow.addView(c, lp);
@@ -383,6 +425,30 @@ public final class LibraryView extends FrameLayout implements Player.Listener {
         Collections.sort(l, d ? Collections.reverseOrder(cmp) : cmp);
     }
 
+    /** Ada (ya da sanatçıya) göre sıralıyken A, B, C… harf başlıkları ekler. */
+    private List<Row> withHeaders(List<Row> in, java.util.function.Function<Row, String> key) {
+        List<Row> out = new ArrayList<>();
+        String last = null;
+        for (Row r : in) {
+            String k = key.apply(r);
+            String L = k == null || k.trim().isEmpty() ? "#" : k.trim().substring(0, 1).toUpperCase(new Locale("tr", "TR"));
+            if (!Character.isLetter(L.charAt(0))) L = "#";
+            if (!L.equals(last)) { Row h = new Row(); h.kind = 3; h.title = L; out.add(h); last = L; }
+            out.add(r);
+        }
+        return out;
+    }
+
+    private void playAll(boolean shuffle) {
+        List<Song> src = new ArrayList<>();
+        for (Row x : rows) if (x.kind == 0 && x.song != null) src.add(x.song);
+        if (src.isEmpty()) return;
+        List<File> fl = files(src);
+        if (shuffle) Collections.shuffle(fl);
+        pl.play(fl, 0);
+        if (a instanceof MainActivity) ((MainActivity) a).showPlayerOnTop();
+    }
+
     private static String dur(long ms) { long s = ms / 1000; return (s / 60) + ":" + (s % 60 < 10 ? "0" : "") + (s % 60); }
 
     private Row songRow(Song s) {
@@ -406,6 +472,7 @@ public final class LibraryView extends FrameLayout implements Player.Listener {
             List<Song> l = filtered(all);
             sortSongs(l, sortIdx[0], desc[0]);
             for (Song s : l) out.add(songRow(s));
+            if (q.isEmpty() && (sortIdx[0] == 0 || sortIdx[0] == 1)) out = withHeaders(out, r -> sortIdx[0] == 1 ? r.song.artist : r.song.title);
             st = l.size() + " şarkı";
         } else if (tab == ALBUMS || tab == ARTISTS) {
             Map<String, List<Song>> g = new LinkedHashMap<>();
@@ -430,6 +497,7 @@ public final class LibraryView extends FrameLayout implements Player.Listener {
                 r.sub = (tab == ALBUMS && !ar.isEmpty() ? ar + "  ·  " : "") + e.getValue().size() + " şarkı";
                 out.add(r);
             }
+            if (q.isEmpty() && sortIdx[si] == 0) out = withHeaders(out, r -> r.title);
             st = es.size() + (tab == ALBUMS ? " albüm" : " sanatçı");
         } else if (tab == LISTS) {
             for (String n : Playlists.names()) {
@@ -470,6 +538,7 @@ public final class LibraryView extends FrameLayout implements Player.Listener {
     }
 
     private void click(Row r) {
+        if (r.kind == 3) return;
         if (r.kind == 2) { host.openPlaylists(r.list); return; }
         if (r.kind == 1) { detail = r.group; detailTitle = r.title; q = ""; search.setText(""); rebuild(); return; }
         if (tab == QUEUE) {
@@ -500,55 +569,96 @@ public final class LibraryView extends FrameLayout implements Player.Listener {
         @Override public int getCount() { return rows.size(); }
         @Override public Object getItem(int i) { return rows.get(i); }
         @Override public long getItemId(int i) { return i; }
+        @Override public int getViewTypeCount() { return 2; }
+        @Override public int getItemViewType(int i) { return rows.get(i).kind == 3 ? 1 : 0; }
+        @Override public boolean isEnabled(int i) { return rows.get(i).kind != 3; }
 
         @Override public View getView(int pos, View cv, ViewGroup parent) {
+            final Row r = rows.get(pos);
+            if (r.kind == 3) {
+                TextView h = cv instanceof TextView ? (TextView) cv : null;
+                if (h == null) {
+                    h = Theme.text(a, "", 13, Theme.ACCENT, false);
+                    h.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD));
+                    h.setLetterSpacing(0.12f);
+                    h.setPadding(Theme.dp(22), Theme.dp(18), Theme.dp(20), Theme.dp(6));
+                }
+                h.setText(r.title);
+                return h;
+            }
+            LinearLayout outer;
             LinearLayout row;
             ImageView img;
             TextView t1, t2, rt;
             if (cv == null) {
+                outer = new LinearLayout(a);
+                outer.setOrientation(LinearLayout.VERTICAL);
                 row = new LinearLayout(a);
                 row.setGravity(Gravity.CENTER_VERTICAL);
-                row.setPadding(Theme.dp(10), Theme.dp(6), Theme.dp(12), Theme.dp(6));
+                row.setPadding(Theme.dp(14), Theme.dp(8), Theme.dp(4), Theme.dp(8));
                 IconView grip = new IconView(a, IconView.MENU, Theme.TEXT3);
                 row.addView(grip, new LinearLayout.LayoutParams(Theme.dp(34), Theme.dp(34)));
                 img = new ImageView(a);
                 img.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 img.setClipToOutline(true);
-                img.setBackground(Theme.rounded(Theme.SURFACE3, 12));
-                row.addView(img, new LinearLayout.LayoutParams(Theme.dp(50), Theme.dp(50)));
+                row.addView(img, new LinearLayout.LayoutParams(Theme.dp(56), Theme.dp(56)));
                 LinearLayout tx = new LinearLayout(a);
                 tx.setOrientation(LinearLayout.VERTICAL);
-                t1 = Theme.text(a, "", 15, Theme.TEXT, false);
+                t1 = Theme.text(a, "", 16, Theme.TEXT, false);
+                t1.setTypeface(medium());
                 t1.setSingleLine(true);
                 t1.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                t2 = Theme.text(a, "", 12, Theme.TEXT3, false);
+                t2 = Theme.text(a, "", 13, Theme.TEXT3, false);
+                t2.setTypeface(regular());
                 t2.setSingleLine(true);
                 t2.setEllipsize(android.text.TextUtils.TruncateAt.END);
                 tx.addView(t1);
-                tx.addView(t2);
+                LinearLayout.LayoutParams t2p = new LinearLayout.LayoutParams(-2, -2);
+                t2p.topMargin = Theme.dp(3);
+                tx.addView(t2, t2p);
                 LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1f);
-                tl.leftMargin = Theme.dp(12);
+                tl.leftMargin = Theme.dp(14);
                 row.addView(tx, tl);
-                rt = Theme.text(a, "", 12, Theme.TEXT3, false);
-                row.addView(rt, new LinearLayout.LayoutParams(-2, -2));
-                row.setTag(new Object[]{img, t1, t2, rt, grip});
-                row.setBackground(Theme.ripple(Theme.rounded(Color.TRANSPARENT, 0), 0));
-            } else row = (LinearLayout) cv;
-            Object[] hs = (Object[]) row.getTag();
+                rt = Theme.text(a, "", 13, Theme.TEXT3, false);
+                rt.setTypeface(regular());
+                LinearLayout.LayoutParams rtp = new LinearLayout.LayoutParams(-2, -2);
+                rtp.leftMargin = Theme.dp(8);
+                row.addView(rt, rtp);
+                FrameLayout more = new FrameLayout(a);
+                more.setBackground(Theme.rippleCircle(0));
+                more.addView(new IconView(a, IconView.MORE, Theme.TEXT3), new FrameLayout.LayoutParams(Theme.dp(20), Theme.dp(20), Gravity.CENTER));
+                row.addView(more, new LinearLayout.LayoutParams(Theme.dp(44), Theme.dp(44)));
+                outer.addView(row, new LinearLayout.LayoutParams(-1, -2));
+                View div = new View(a);
+                div.setBackgroundColor((Theme.TEXT3 & 0x00FFFFFF) | 0x1F000000);
+                LinearLayout.LayoutParams dvp = new LinearLayout.LayoutParams(-1, Math.max(1, Theme.dp(1) / 2));
+                dvp.leftMargin = Theme.dp(84);
+                outer.addView(div, dvp);
+                outer.setTag(new Object[]{img, t1, t2, rt, grip, more, row});
+            } else outer = (LinearLayout) cv;
+            Object[] hs = (Object[]) outer.getTag();
             img = (ImageView) hs[0]; t1 = (TextView) hs[1]; t2 = (TextView) hs[2]; rt = (TextView) hs[3];
             final IconView gripV = (IconView) hs[4];
+            final FrameLayout moreV = (FrameLayout) hs[5];
+            row = (LinearLayout) hs[6];
             final boolean showGrip = tab == QUEUE && detail == null;
             gripV.setVisibility(showGrip ? VISIBLE : GONE);
             gripV.tint(locked() ? (Theme.TEXT3 & 0x00FFFFFF) | 0x55000000 : Theme.TEXT2);
-            final Row r = rows.get(pos);
             boolean now = r.kind == 0 && pl.current() != null && r.song != null && pl.current().equals(r.song.f);
             t1.setText(r.title);
             t1.setTextColor(now ? Theme.ACCENT : Theme.TEXT);
-            row.setBackground(pos == dragPos ? Theme.rounded(Theme.SURFACE3, 14) : Theme.ripple(Theme.rounded(Color.TRANSPARENT, 0), 0));
+            outer.setBackground(pos == dragPos ? Theme.rounded(Theme.SURFACE3, 14) : Theme.ripple(Theme.rounded(Color.TRANSPARENT, 0), 0));
             t2.setText(r.sub == null ? "" : r.sub);
             t2.setVisibility(r.sub == null || r.sub.isEmpty() ? GONE : VISIBLE);
-            rt.setText(r.kind == 0 ? (Playlists.isFav(r.song.f.getAbsolutePath()) ? "♥  " : "") + r.right : "›");
-            rt.setTextColor(r.kind == 0 && Playlists.isFav(r.song.f.getAbsolutePath()) ? 0xFFFF1133 : Theme.TEXT3);
+            boolean fav = r.kind == 0 && Playlists.isFav(r.song.f.getAbsolutePath());
+            rt.setText(r.kind == 0 ? (fav ? "♥  " : "") + r.right : "›");
+            rt.setTextColor(fav ? 0xFFFF1133 : Theme.TEXT3);
+            boolean songMenu = r.kind == 0 && tab != QUEUE;
+            moreV.setVisibility(songMenu ? VISIBLE : GONE);
+            moreV.setOnClickListener(songMenu ? v -> longClick(r) : null);
+            ((LinearLayout.LayoutParams) rt.getLayoutParams()).rightMargin = songMenu ? 0 : Theme.dp(14);
+            boolean circ = tab == ARTISTS && r.kind == 1;
+            img.setBackground(Theme.rounded(Theme.SURFACE3, circ ? 28 : 11));
             File cf = r.kind == 0 ? r.song.f : r.kind == 1 && !r.group.isEmpty() ? r.group.get(0).f : null;
             if (cf == null) {
                 img.setTag(null);
@@ -564,7 +674,7 @@ public final class LibraryView extends FrameLayout implements Player.Listener {
                     if (bm != null) fi.setImageBitmap(bm);
                 });
             }
-            return row;
+            return outer;
         }
     }
 }
