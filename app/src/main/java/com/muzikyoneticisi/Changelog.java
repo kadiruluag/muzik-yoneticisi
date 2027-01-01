@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Klasörlerde artık tüm dosyalar görünüyor (PDF, e-kitap, resim, belge…). “Yalnızca müzikleri göster” ayarı varsayılan olarak kapalı; istersen Ayarlar’dan açabilirsin.\n"
+            "PDF seçince karşı panel otomatik olarak Books/E-Kitap Arşivi klasörünü açıyor (Ayarlar’dan kapatılabilir).\n"
+          + "Klasörlerde artık tüm dosyalar görünüyor (PDF, e-kitap, resim, belge…). “Yalnızca müzikleri göster” ayarı varsayılan olarak kapalı; istersen Ayarlar’dan açabilirsin.\n"
           + "Yan paneldeki klasör sekmesinin altına yumuşak gölge eklendi; alttaki düğmelerden net ayrılıyor.\n"
           + "Yan paneldeki çöp kutusu düğmesinin yazısı “Sil” oldu (işlem aynı: dosya çöp kutusuna taşınır).\n"
           + "Tam ekran oynatıcı yan panelin yanında düzgün durur: kart panelden boşluk bırakır, dört köşesi yuvarlaktır ve yan panel de arkadaki karartmayla birlikte loşlaşır (eskiden panel parlak, kart panele yapışık görünüyordu).\n"

@@ -1870,7 +1870,30 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
 
     @Override
     public void onSelectionChanged(PaneView p) {
-        if (p == active()) updateBars();
+        if (p == active()) { updateBars(); autoEbookTarget(p); }
+    }
+
+    private boolean ebookAuto;   // bu seçim için karşı panel zaten hazırlandı mı
+
+    /** PDF seçilince karşı paneli Books/E-Kitap Arşivi klasörüne açar (kopyala/taşı hedefi hazır olsun). */
+    private void autoEbookTarget(PaneView p) {
+        if (!uiBuilt || panes[0] == null || panes[1] == null) return;
+        boolean pdf = false;
+        for (File f : p.selectedFiles()) if (EbookStats.isPdf(f)) { pdf = true; break; }
+        if (!pdf) { ebookAuto = false; return; }
+        if (ebookAuto || !Prefs.flag("ebook_auto", true)) return;
+        ebookAuto = true;
+        File arch = null;
+        File base = Storage.primary();
+        String[] names = {"Books/E-Kitap Arşivi", "Books/E-Kitap Arsivi", "Books/E-Kitap arşivi", "Books/E-kitap Arşivi"};
+        for (String n : names) { File c = new File(base, n); if (c.isDirectory()) { arch = c; break; } }
+        if (arch == null) return;
+        PaneView o = other();
+        if (o == p || o.isSearch()) return;
+        if (o.dir() != null && o.dir().equals(arch)) return;
+        if (p.dir() != null && p.dir().equals(arch)) return;
+        o.open(arch, false);
+        Utils.toast(this, "Karşı panel: E-Kitap Arşivi hazır");
     }
 
     @Override

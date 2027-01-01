@@ -103,6 +103,8 @@ public final class SettingsView extends FrameLayout {
                 "Klasörler satırın içinde açılır (ağaç görünümü), iki bölme alt alta durur, sağda dikey araç çubuğu çıkar ve mini oynatıcı üst çubuğa gömülür. Kapalıyken eski düzen kullanılır. Değişince arayüz yeniden kurulur.", host::recreateUi);
         toggle(DemoView.MUSIC_ONLY, "Yalnızca müzikleri göster", "music_only", false,
                 "Açıkken klasörlerde sadece müzik dosyaları (mp3, flac, wav…) ve klasörler görünür; resim, belge gibi dosyalar gizlenir.", host::reload);
+        toggle(DemoView.MUSIC_ONLY, "PDF seçince karşı panel E-Kitap Arşivi olsun", "ebook_auto", true,
+                "Bir PDF seçtiğin anda karşı panel otomatik olarak Books/E-Kitap Arşivi klasörünü açar; kopyalama ve taşıma hedefi hazır olur.", null);
         toggle(DemoView.HIDDEN, "Gizli dosyaları göster", "hidden", false,
                 "Adı nokta ile başlayan gizli dosya ve klasörleri (.gizli gibi) listeye ekler.", host::reload);
         toggle(DemoView.RENAME, "Etiket kaydedince dosya adı da değişsin", "rename_on_save", false,
