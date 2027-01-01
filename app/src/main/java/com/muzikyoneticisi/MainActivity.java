@@ -442,7 +442,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
 
     // ---- üst çubukta "şimdi çalıyor" şeridi: müzik çalarken klasör adının yerine kayarak gelir
     private LinearLayout npStrip;
-    private ImageView npCover;
+    private VizTile npCover;
     private TextView npTitle, npArtist;
     private View npEq;
     private boolean npShown;
@@ -454,11 +454,8 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         npStrip.setGravity(Gravity.CENTER_VERTICAL);
         npStrip.setVisibility(View.INVISIBLE);
         npStrip.setAlpha(0f);
-        npCover = new ImageView(this);
-        npCover.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        npCover.setBackground(Theme.rounded(Theme.SURFACE3, 10));
-        npCover.setClipToOutline(true);
-        npStrip.addView(npCover, new LinearLayout.LayoutParams(Theme.dp(40), Theme.dp(40)));
+        npCover = new VizTile(this);
+        npStrip.addView(npCover, new LinearLayout.LayoutParams(Theme.dp(52), Theme.dp(52)));
         LinearLayout col2 = new LinearLayout(this);
         col2.setOrientation(LinearLayout.VERTICAL);
         npTitle = Theme.text(this, "", 15, Theme.TEXT, true);
@@ -532,7 +529,6 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         };
         LinearLayout.LayoutParams ep = new LinearLayout.LayoutParams(Theme.dp(104), Theme.dp(34));
         ep.leftMargin = Theme.dp(8);
-        npStrip.addView(npEq, ep);
         npStrip.setOnClickListener(v -> { playerUi.popup.bringToFront(); playerUi.showPopup(); });
         wrap.addView(npStrip, new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER_VERTICAL));
     }
@@ -551,8 +547,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
                     npTitle.setText(t.isEmpty() && cf != null ? cf.getName().replaceAll("\\.[^.]+$", "") : t);
                     String ar = playerUi.nowArtist();
                     npArtist.setText(ar.isEmpty() ? "Şimdi çalıyor" : ar);
-                    if (playerUi.nowCover() != null) npCover.setImageBitmap(playerUi.nowCover());
-                    else npCover.setImageDrawable(new IconDrawable(IconView.NOTE, Theme.TEXT3));
+                    npCover.setCover(playerUi.nowCover());
                     npTitle.setSelected(false); npTitle.setSelected(true);
                 }
             }
@@ -564,7 +559,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
                     npStrip.setTranslationY(Theme.dp(10));
                     npStrip.animate().alpha(1f).translationY(0).setDuration(Anim.dur(260)).start();
                     tcv.animate().alpha(0f).translationY(-Theme.dp(10)).setDuration(Anim.dur(200)).withEndAction(() -> { if (npShown) tcv.setVisibility(View.INVISIBLE); }).start();
-                    npEq.invalidate();
+                    npCover.invalidate();
                 } else {
                     tcv.setVisibility(View.VISIBLE);
                     tcv.setTranslationY(-Theme.dp(10));
