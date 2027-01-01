@@ -27,6 +27,10 @@ public final class BassViz extends View {
     private final float[] spec = new float[Viz.N], sm = new float[Viz.N];
     private final float[] rad = new float[N], radS = new float[N];
     private final float[] px = new float[46], py = new float[46], pz = new float[46], ps = new float[46];
+    public static final String[] STYLES = {"Halka", "Çubuklar", "Şok dalgası", "Işınlar"};
+    private int style = 0;
+    private final float[] rp = new float[5];      // şok dalgası yarıçapları (0 = boş)
+    private float rot;
     private Bitmap cover, small, bg;
     private float bass, mid, hi, kick, prevBass, shake, t, avg, punch;
     private int c1 = 0xFFFFFFFF, c2 = 0xFFFF2A3C, c3 = 0xFF2AA8FF;   // albüm kapağından çıkan renkler
@@ -37,6 +41,11 @@ public final class BassViz extends View {
         for (int i = 0; i < px.length; i++) { px[i] = r.nextFloat(); py[i] = r.nextFloat(); pz[i] = 0.3f + r.nextFloat() * 0.7f; ps[i] = 0.0015f + r.nextFloat() * 0.004f; }
         sp.setStyle(Paint.Style.FILL);
     }
+
+    public int style() { return style; }
+    public void setStyle(int s) { style = ((s % STYLES.length) + STYLES.length) % STYLES.length; invalidate(); }
+    /** Bir sonraki stile geçer ve adını döndürür. */
+    public String cycleStyle() { setStyle(style + 1); return STYLES[style]; }
 
     public void setCover(Bitmap b) {
         cover = b;
@@ -144,19 +153,84 @@ public final class BassViz extends View {
             rad[i] = 1.05f + punch * (0.04f + 0.26f * v);
         }
         for (int i = 0; i < N; i++) radS[i] = (rad[(i + N - 1) % N] + rad[i] * 2f + rad[(i + 1) % N]) / 4f;
-        buildBlob(cx, cy, rc, 0f, 0f);
-        float d = Theme.dp(1.2f) + Theme.dp(4.5f) * kick;
-        p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(Theme.dp(2.2f) + Theme.dp(3f) * kick);
-        p.setColor(c2); p.setAlpha(235);
-        cv.save(); cv.translate(d, d * 0.4f); cv.drawPath(blob, p); cv.restore();
-        p.setColor(c3); p.setAlpha(235);
-        cv.save(); cv.translate(-d, -d * 0.4f); cv.drawPath(blob, p); cv.restore();
-        p.setColor(0xFFFFFFFF); p.setAlpha(170);
-        cv.save(); cv.translate(0, -d); cv.drawPath(blob, p); cv.restore();
-        p.setStyle(Paint.Style.FILL);
-        p.setColor(c1); p.setAlpha(255);
-        cv.drawPath(blob, p);
+        if (style == 0) {
+            buildBlob(cx, cy, rc, 0f, 0f);
+            float d = Theme.dp(1.2f) + Theme.dp(4.5f) * kick;
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(Theme.dp(2.2f) + Theme.dp(3f) * kick);
+            p.setColor(c2); p.setAlpha(235);
+            cv.save(); cv.translate(d, d * 0.4f); cv.drawPath(blob, p); cv.restore();
+            p.setColor(c3); p.setAlpha(235);
+            cv.save(); cv.translate(-d, -d * 0.4f); cv.drawPath(blob, p); cv.restore();
+            p.setColor(0xFFFFFFFF); p.setAlpha(170);
+            cv.save(); cv.translate(0, -d); cv.drawPath(blob, p); cv.restore();
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(c1); p.setAlpha(255);
+            cv.drawPath(blob, p);
+        } else if (style == 1) {
+            // dairesel çubuklar: her çubuk kendi bandını izler, vuruşta uzar
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeCap(Paint.Cap.ROUND);
+            int bars = 96;
+            p.setStrokeWidth(Math.max(Theme.dp(2f), (float) (2 * Math.PI * rc / bars) * 0.55f));
+            rot += 0.0015f + 0.01f * punch;
+            for (int i = 0; i < bars; i++) {
+                float tt = i / (float) bars;
+                float m2 = tt < 0.5f ? tt * 2f : (1f - tt) * 2f;
+                int band = Math.min(Viz.N - 1, (int) (m2 * Viz.N * 0.6f));
+                float v = sm[band];
+                float len = S * (0.012f + 0.16f * v * (0.35f + 0.65f * punch + 0.3f * bass));
+                double ang = rot + tt * 2 * Math.PI;
+                float cs = (float) Math.cos(ang), sn = (float) Math.sin(ang);
+                float r0 = rc * 1.08f;
+                p.setColor((i & 1) == 0 ? c2 : c3);
+                p.setAlpha(225);
+                cv.drawLine(cx + cs * r0, cy + sn * r0, cx + cs * (r0 + len), cy + sn * (r0 + len), p);
+            }
+            p.setColor(c1); p.setAlpha(255); p.setStrokeWidth(Theme.dp(2.5f));
+            cv.drawCircle(cx, cy, rc * 1.03f, p);
+            p.setStyle(Paint.Style.FILL);
+        } else if (style == 2) {
+            // şok dalgası: her bas vuruşunda halka dışarı yayılır
+            if (shake > 0.99f) for (int i = 0; i < rp.length; i++) if (rp[i] <= 0f) { rp[i] = 1.02f; break; }
+            p.setStyle(Paint.Style.STROKE);
+            for (int i = 0; i < rp.length; i++) {
+                if (rp[i] <= 0f) continue;
+                rp[i] += 0.012f + (rp[i] - 1f) * 0.05f;
+                float f = (rp[i] - 1f) / 1.3f;
+                if (f >= 1f) { rp[i] = 0f; continue; }
+                p.setStrokeWidth(Theme.dp(4f) * (1f - f) + Theme.dp(1f));
+                p.setColor(i % 2 == 0 ? c2 : c3);
+                p.setAlpha((int) (230 * (1f - f)));
+                cv.drawCircle(cx, cy, rc * rp[i], p);
+                p.setColor(0xFFFFFFFF); p.setAlpha((int) (120 * (1f - f)));
+                cv.drawCircle(cx, cy, rc * (rp[i] - 0.04f), p);
+            }
+            p.setStrokeWidth(Theme.dp(3f) + Theme.dp(3f) * kick); p.setColor(c1); p.setAlpha(255);
+            cv.drawCircle(cx, cy, rc * (1.04f + 0.05f * kick), p);
+            p.setStyle(Paint.Style.FILL);
+        } else {
+            // ışınlar: dönen ışık huzmeleri, vuruşta parlar
+            rot += 0.004f + 0.02f * punch;
+            int rays = 14;
+            float R = Math.max(w, h);
+            p.setStyle(Paint.Style.FILL);
+            for (int i = 0; i < rays; i++) {
+                double a0 = rot + i * 2 * Math.PI / rays, wid = 0.07 + 0.06 * punch;
+                blob.reset();
+                blob.moveTo(cx, cy);
+                blob.lineTo(cx + (float) Math.cos(a0 - wid) * R, cy + (float) Math.sin(a0 - wid) * R);
+                blob.lineTo(cx + (float) Math.cos(a0 + wid) * R, cy + (float) Math.sin(a0 + wid) * R);
+                blob.close();
+                p.setColor((i & 1) == 0 ? c2 : c3);
+                p.setAlpha((int) (30 + 90 * punch));
+                cv.drawPath(blob, p);
+            }
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Theme.dp(3f) + Theme.dp(3f) * kick);
+            p.setColor(c1); p.setAlpha(255);
+            cv.drawCircle(cx, cy, rc * (1.03f + 0.06f * kick), p);
+            p.setStyle(Paint.Style.FILL);
+        }
         // ---- logo (albüm kapağı)
         float rl = rc * 0.95f;
         if (cover != null) {

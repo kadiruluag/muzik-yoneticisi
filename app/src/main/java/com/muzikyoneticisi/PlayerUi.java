@@ -365,6 +365,14 @@ public final class PlayerUi implements Player.Listener {
         setVizOn("1".equals(Prefs.get("bviz", "0")));
         loadVizBg();
         coverBox.setOnClickListener(v -> { setVizOn(!vizOn); Prefs.put("bviz", vizOn ? "1" : "0"); });
+        bassViz.setStyle(Integer.parseInt(Prefs.get("bvstyle", "0")));
+        coverBox.setOnLongClickListener(v -> {
+            if (!vizOn) return false;
+            String nm = bassViz.cycleStyle();
+            Prefs.put("bvstyle", String.valueOf(bassViz.style()));
+            Utils.toast(act, "Stil: " + nm);
+            return true;
+        });
         LongPress.on(coverBox, 380, this::coverMenu, null, this::findCover);
         final FrameLayout coverHolder = new FrameLayout(a);
         coverHolder.addView(coverBox, new FrameLayout.LayoutParams(Theme.dp(200), Theme.dp(200), Gravity.CENTER));
