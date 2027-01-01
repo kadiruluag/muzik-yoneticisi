@@ -1890,7 +1890,10 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         if (arch == null) return;
         PaneView o = other();
         if (o == p || o.isSearch()) return;
-        if (o.dir() != null && o.dir().equals(arch)) return;
+        if (o.dir() != null) {   // karşı panel zaten Books içinde (alt klasör dahil) ise dokunma
+            String od = o.dir().getAbsolutePath(), bk = new File(base, "Books").getAbsolutePath();
+            if (od.equals(bk) || od.startsWith(bk + "/")) return;
+        }
         if (p.dir() != null && p.dir().equals(arch)) return;
         o.open(arch, false);
         Utils.toast(this, "Karşı panel: E-Kitap Arşivi hazır");
