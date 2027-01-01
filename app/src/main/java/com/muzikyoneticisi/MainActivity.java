@@ -2208,7 +2208,15 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         PaneView p = active();
         boolean sel = p.inSelection();
         if (sel) {
-            title.setText(p.selectedCount() + " seçili");
+            long tot = 0;
+            boolean unk = false;
+            for (File sf : p.selectedFiles()) {
+                if (sf.isDirectory()) {
+                    FolderStats.Stat st = FolderStats.cached(sf);
+                    if (st != null) tot += st.bytes; else unk = true;
+                } else tot += sf.length();
+            }
+            title.setText(p.selectedCount() + " seçili · " + Utils.size(tot) + (unk ? "+" : ""));
             subtitle.setText("Eylem seç ya da ✕ ile bırak");
             navIcon.set(IconView.CLOSE);
             if (sortIcon != null) { sortIcon.set(IconView.SELECT_ALL); sortIcon.tint(Theme.ACCENT); }

@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Sürükleyerek seçim artık satırın her yerinden çalışır: çoklu seçim açıkken parmağını aşağı/yukarı kaydırdıkça geçtiğin tüm dosyalar seçilir (galeri gibi).\n"
+            "Seçim sayısının yanında seçilen dosyaların toplam boyutu görünür (ör. “3 seçili · 62.4 MB”).\n"
+          + "Sürükleyerek seçim artık satırın her yerinden çalışır: çoklu seçim açıkken parmağını aşağı/yukarı kaydırdıkça geçtiğin tüm dosyalar seçilir (galeri gibi).\n"
           + "Kaydırma tutamacı daha ince; tutunca zıplamıyor ve bırakınca aşağı kaymıyor.\n"
           + "Müzik çalarken üst çubukta klasör adının yerine animasyonlu “şimdi çalıyor” şeridi kayarak gelir (kapak, kayan şarkı adı, oynayan ses çubukları); dokununca oynatıcı açılır.\n"
           + "Yan çubuktaki klasör sekmesi yukarı kaydı: menü düğmesi ile sekme arasındaki boşluk azaltıldı.\n"
