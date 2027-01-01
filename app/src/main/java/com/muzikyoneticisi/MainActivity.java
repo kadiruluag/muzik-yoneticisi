@@ -158,6 +158,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     protected void onResume() {
         super.onResume();
         if (rootFrame != null) BassFx.sync(rootFrame);
+        if (playerUi != null) playerUi.resumeIfPending();
         if (!uiBuilt && hasAccess()) {
             if (permView != null) rootFrame.removeView(permView);
             buildUi();

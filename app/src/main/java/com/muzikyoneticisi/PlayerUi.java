@@ -487,11 +487,12 @@ public final class PlayerUi implements Player.Listener {
         repeatChip.addView(repeatBadge, rbp);
         FrameLayout eqChip = iconChip(IconView.EQ, "Ekolayzır", "Ekolayzır", () -> toggleEq());
         eqChipView = eqChip;
-        FrameLayout tags = iconChip(IconView.TAG_EDIT, "Etiketi düzenle", "Etiket", () -> { File f = pl.current(); if (f != null) { hidePopup(); host.editTags(f); } });
+        FrameLayout tags = iconChip(IconView.TAG_EDIT, "Etiketi düzenle", "Etiket", () -> { File f = pl.current(); if (f != null) { returnToPlayer = true; hidePopup(); host.editTags(f); } });
         FrameLayout where = iconChip(IconView.MP3_CUT, "MP3 kes ve paylaş", "Kes", () -> {
             File f = pl.current();
             if (f == null) return;
             if (!AudioCut.supports(f)) { Utils.toast(act, "Bu biçim kesilemez (MP3 / WAV / M4A)"); return; }
+            returnToPlayer = true;
             hidePopup();
             act.startActivity(new android.content.Intent(act, CutActivity.class).putExtra("path", f.getAbsolutePath()));
         });
@@ -1344,8 +1345,8 @@ public final class PlayerUi implements Player.Listener {
         if (f == null) return;
         Sheet s = new Sheet(act).title("Kes ve paylaş");
         if (AudioCut.supports(f)) {
-            s.item(IconView.SCISSORS, "Ses kes (MP3 / WAV / M4A)", () -> { hidePopup(); act.startActivity(new android.content.Intent(act, CutActivity.class).putExtra("path", f.getAbsolutePath())); });
-            s.item(IconView.SHARE, "Kırparak hızlı paylaş", () -> { hidePopup(); act.startActivity(new android.content.Intent(act, CutActivity.class).putExtra("path", f.getAbsolutePath())); });
+            s.item(IconView.SCISSORS, "Ses kes (MP3 / WAV / M4A)", () -> { returnToPlayer = true; hidePopup(); act.startActivity(new android.content.Intent(act, CutActivity.class).putExtra("path", f.getAbsolutePath())); });
+            s.item(IconView.SHARE, "Kırparak hızlı paylaş", () -> { returnToPlayer = true; hidePopup(); act.startActivity(new android.content.Intent(act, CutActivity.class).putExtra("path", f.getAbsolutePath())); });
         }
         s.item(IconView.SHARE, "Dosyayı olduğu gibi paylaş", () -> {
             try {
@@ -1621,6 +1622,15 @@ public final class PlayerUi implements Player.Listener {
     // ------------------------------------------------------------ davranış
 
     public boolean isPopupShown() { return popupShown; }
+
+    private boolean returnToPlayer;
+
+    /** Etiket düzenleyici / kesme ekranından dönünce tam ekran oynatıcıyı geri açar. */
+    public void resumeIfPending() {
+        if (!returnToPlayer) return;
+        returnToPlayer = false;
+        h.postDelayed(() -> { if (!popupShown && pl.hasTrack()) { popup.bringToFront(); showPopup(); } }, 60);
+    }
 
     /** Oynatıcı açıkken durum ve gezinme çubuklarını gizler: gerçek tam ekran. */
     private void immersive(boolean on) {
