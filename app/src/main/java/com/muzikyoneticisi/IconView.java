@@ -17,7 +17,7 @@ public class IconView extends View {
             PASTE = 42, APK = 43, TEXTFILE = 44, WAND = 45, SKIP_BACK = 46, SKIP_FWD = 47, EYE = 48, STOP = 49,
             VOLUME = 50, LIST = 51, SHUFFLE = 52, REPEAT = 53, EQ = 54, GEAR = 55, SCISSORS = 56, PALETTE = 57, BIN_CLEAR = 58, HEART = 59, HEART_FILL = 60, YOUTUBE = 61, TAG_EDIT = 62,
             SPEED = 70, LYRICS = 71, PULSE = 72, BASS = 73, CROSSFADE = 74, GAPLESS = 75, LOCK = 76, UNLOCK = 77, MP3_CUT = 78,
-            FOLDER2 = 79, FOLDER2_MUSIC = 80, FOLDER2_PHOTO = 81, FOLDER2_DOC = 82, MAP = 83;
+            FOLDER2 = 79, FOLDER2_MUSIC = 80, FOLDER2_PHOTO = 81, FOLDER2_DOC = 82, MAP = 83, FOLDER2_EBOOK = 84;
 
     private int kind;
     private int color = Theme.TEXT;
@@ -107,6 +107,18 @@ public class IconView extends View {
             c.drawLine(18.3f, 11.6f, 19.9f, 12.4f, p);
             p.setStyle(Paint.Style.FILL);
             c.drawCircle(16.9f, 16f, 1.4f, p);
+        } else if (kind == FOLDER2_EBOOK) {
+            p.setColor(0xFFEF6C00);
+            rf.set(5.4f, 13.2f, 21.6f, 18.8f); c.drawRoundRect(rf, 1.8f, 1.8f, p);
+            p.setColor(0xFFFFFFFF);
+            p.setTextSize(3.4f);
+            p.setFakeBoldText(true);
+            p.setTextAlign(Paint.Align.CENTER);
+            float tw = p.measureText("E-KİTAP");
+            if (tw > 14.6f) p.setTextSize(3.4f * 14.6f / tw);
+            c.drawText("E-KİTAP", 13.5f, 17.1f, p);
+            p.setFakeBoldText(false);
+            p.setTextAlign(Paint.Align.LEFT);
         } else if (kind == FOLDER2_PHOTO) {
             p.setColor(0xFFFFFFFF);
             rf.set(12.2f, 9.6f, 21.8f, 18.9f); c.drawRoundRect(rf, 1.5f, 1.5f, p);
@@ -214,7 +226,7 @@ public class IconView extends View {
                 poly(c, p, path, true, 6, 3, 14, 3, 19, 8, 19, 21, 6, 21);
                 poly(c, p, path, false, 14, 3, 14, 8, 19, 8);
                 break;
-            case FOLDER2: case FOLDER2_MUSIC: case FOLDER2_PHOTO: case FOLDER2_DOC:
+            case FOLDER2: case FOLDER2_MUSIC: case FOLDER2_PHOTO: case FOLDER2_DOC: case FOLDER2_EBOOK:
                 folder2(c, kind, color, p, path, rf);
                 break;
             case MAP: // kroki: dörtlü bölmeli harita

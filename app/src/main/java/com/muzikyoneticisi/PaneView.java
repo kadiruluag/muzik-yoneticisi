@@ -816,12 +816,17 @@ public class PaneView extends LinearLayout {
         }
     }
 
+    private static String pdfLine(int pages, Entry e) {
+        return (EbookStats.isEbook(pages) ? "E-kitap  ·  " : "PDF  ·  ") + pages + " sayfa  ·  " + Utils.size(e.size) + "  ·  " + Utils.date(e.mtime);
+    }
+
     /** Klasör simgesi: içi boşsa düz; müzik/fotoğraf/belge çoğunluktaysa sağ köşede rozetli. */
     private static int folderIcon(FolderStats.Stat st) {
         switch (FolderStats.dominant(st)) {
             case 0: return IconView.FOLDER2_MUSIC;
             case 1: return IconView.FOLDER2_PHOTO;
             case 3: return IconView.FOLDER2_DOC;
+            case 4: return IconView.FOLDER2_EBOOK;
             default: return IconView.FOLDER2;
         }
     }
@@ -939,6 +944,16 @@ public class PaneView extends LinearLayout {
                 String s = Utils.size(e.size) + "  ·  " + Utils.date(e.mtime);
                 r.sub1.setText(searchMode ? s + "\n" : s);
                 if (searchMode) { r.sub1.setText(s); r.sub2.setVisibility(VISIBLE); r.sub2.setText(parentLabel(e.f)); }
+                if (EbookStats.isPdf(e.f)) {
+                    int pg = EbookStats.cached(e.f);
+                    if (pg >= 0) r.sub1.setText(pdfLine(pg, e));
+                    else EbookStats.pages(e.f, n -> { if (n >= 0 && path.equals(r.path)) r.sub1.setText(pdfLine(n, e)); });
+                    if (!sel) {
+                        Bitmap pc = EbookStats.cachedCover(e.f);
+                        if (pc != null) r.showBitmap(pc);
+                        else EbookStats.cover(e.f, 160, b -> { if (b != null && path.equals(r.path) && !selected.contains(path)) r.showBitmap(b); });
+                    }
+                }
                 if (!sel && (e.kind == Utils.K_IMAGE || e.kind == Utils.K_VIDEO)) {
                     Bitmap cb = Thumbs.get().cachedBitmap(e.f);
                     if (cb != null) r.showBitmap(cb);

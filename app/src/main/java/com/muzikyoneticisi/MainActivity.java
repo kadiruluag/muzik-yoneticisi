@@ -1304,6 +1304,53 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     }
 
 
+    private PdfViewer pdfViewer;
+    private PhotoViewer photoViewer;
+
+    private void openPdf(File f) {
+        if (pdfViewer != null) return;
+        pdfViewer = new PdfViewer(this, f, new PdfViewer.Host() {
+            @Override public void close() { closePdf(); }
+            @Override public void openExternal(File x) { MainActivity.this.openExternal(x); }
+            @Override public void share(File x) { shareOne(x); }
+        });
+        rootFrame.addView(pdfViewer, new FrameLayout.LayoutParams(-1, -1));
+        Anim.enter(pdfViewer, Anim.RIGHT, Theme.dp(120));
+    }
+
+    private void closePdf() {
+        if (pdfViewer == null) return;
+        final PdfViewer v = pdfViewer;
+        pdfViewer = null;
+        Anim.exit(v, Anim.RIGHT, Theme.dp(120), () -> rootFrame.removeView(v));
+    }
+
+    private void openPhotos(List<File> imgs, int idx) {
+        if (photoViewer != null) return;
+        photoViewer = new PhotoViewer(this, imgs, idx, new PhotoViewer.Host() {
+            @Override public void close() { closePhotos(); }
+            @Override public void openExternal(File x) { MainActivity.this.openExternal(x); }
+            @Override public void share(File x) { shareOne(x); }
+        });
+        rootFrame.addView(photoViewer, new FrameLayout.LayoutParams(-1, -1));
+        Anim.enter(photoViewer, Anim.RIGHT, Theme.dp(120));
+    }
+
+    private void closePhotos() {
+        if (photoViewer == null) return;
+        final PhotoViewer v = photoViewer;
+        photoViewer = null;
+        Anim.exit(v, Anim.RIGHT, Theme.dp(120), () -> rootFrame.removeView(v));
+    }
+
+    private void shareOne(File x) {
+        Intent i = new Intent(Intent.ACTION_SEND);
+        i.setType(Utils.mime(x.getName()));
+        i.putExtra(Intent.EXTRA_STREAM, ShareProvider.uriFor(x));
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try { startActivity(Intent.createChooser(i, "Paylaş")); } catch (Exception e) { Utils.toast(this, "Paylaşılamadı"); }
+    }
+
     private StorageMap storageMap;
 
     private void openStorageMap() {
@@ -1609,6 +1656,13 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         if (kind == Utils.K_AUDIO) {
             int idx = same.indexOf(f);
             Player.get(this).play(same, Math.max(0, idx));
+        } else if (kind == Utils.K_IMAGE) {
+            List<File> imgs = new java.util.ArrayList<>();
+            for (File x : same) if (Utils.kindOf(x) == Utils.K_IMAGE) imgs.add(x);
+            if (!imgs.contains(f)) imgs.add(f);
+            openPhotos(imgs, imgs.indexOf(f));
+        } else if (EbookStats.isPdf(f)) {
+            openPdf(f);
         } else if (M3u.isM3u(f)) {
             Sheet s = new Sheet(this).title(f.getName());
             s.item(IconView.LIST, "Çalma listesi olarak içe aktar", () -> M3u.importFile(this, f));
@@ -2353,6 +2407,8 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     @Override
     public void onBackPressed() {
         if (settingsView != null) { closeSettings(); return; }
+        if (photoViewer != null) { photoViewer.back(); return; }
+        if (pdfViewer != null) { pdfViewer.back(); return; }
         if (storageMap != null) { storageMap.back(); return; }
         if (SongWorld.current != null) { SongWorld.current.back(); return; }
         if (playlistView != null) { playlistView.back(); return; }
