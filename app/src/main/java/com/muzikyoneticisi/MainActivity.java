@@ -2837,6 +2837,33 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             }
             return;
         }
+        if (req == 7710 && res == RESULT_OK && data != null && data.getData() != null) {
+            final android.net.Uri u = data.getData();
+            new Thread(() -> {
+                boolean ok = false;
+                try {
+                    android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+                    o.inJustDecodeBounds = true;
+                    try (java.io.InputStream in = getContentResolver().openInputStream(u)) { android.graphics.BitmapFactory.decodeStream(in, null, o); }
+                    int ss = 1;
+                    while (o.outWidth / ss > 2000 || o.outHeight / ss > 2000) ss *= 2;
+                    o = new android.graphics.BitmapFactory.Options();
+                    o.inSampleSize = ss;
+                    android.graphics.Bitmap bm;
+                    try (java.io.InputStream in = getContentResolver().openInputStream(u)) { bm = android.graphics.BitmapFactory.decodeStream(in, null, o); }
+                    if (bm != null) {
+                        try (java.io.FileOutputStream fo = new java.io.FileOutputStream(new java.io.File(getFilesDir(), "viz_bg.jpg"))) { bm.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, fo); }
+                        ok = true;
+                    }
+                } catch (Throwable ignored) { }
+                final boolean fok = ok;
+                runOnUiThread(() -> {
+                    if (fok && playerUi != null) { playerUi.loadVizBg(); Utils.toast(this, "Arka plan değişti"); }
+                    else Utils.toast(this, "Fotoğraf eklenemedi");
+                });
+            }).start();
+            return;
+        }
         if (req == 7702 && res == RESULT_OK && data != null && data.getData() != null) {
             final android.net.Uri u = data.getData();
             Utils.toast(this, "Şablon ekleniyor…");

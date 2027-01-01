@@ -1,0 +1,167 @@
+package com.muzikyoneticisi;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.Rect;
+import android.graphics.RectF;
+import android.graphics.RadialGradient;
+import android.graphics.Shader;
+import android.view.View;
+import java.io.File;
+
+/**
+ * Tam ekran oynatıcının görselleştiricisi: ortada albüm kapağı, kenarında müzikle şekil değiştiren beyaz halka,
+ * RGB kenar ayrışması, arkada (kendi fotoğrafın ya da bulanık aynalı kapak) ve süzülen parlak noktalar.
+ */
+public final class BassViz extends View {
+    private static final int N = 72;   // halka nokta sayısı
+    private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private final Paint sp = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path blob = new Path();
+    private final Path circ = new Path();
+    private final Rect src = new Rect();
+    private final RectF rf = new RectF();
+    private final float[] spec = new float[Viz.N], sm = new float[Viz.N];
+    private final float[] rad = new float[N], radS = new float[N];
+    private final float[] px = new float[46], py = new float[46], pz = new float[46], ps = new float[46];
+    private Bitmap cover, small, bg;
+    private float bass, mid, hi, kick, prevBass, shake, t;
+
+    public BassViz(Context c) {
+        super(c);
+        java.util.Random r = new java.util.Random(11);
+        for (int i = 0; i < px.length; i++) { px[i] = r.nextFloat(); py[i] = r.nextFloat(); pz[i] = 0.3f + r.nextFloat() * 0.7f; ps[i] = 0.0015f + r.nextFloat() * 0.004f; }
+        sp.setStyle(Paint.Style.FILL);
+    }
+
+    public void setCover(Bitmap b) {
+        cover = b;
+        small = null;
+        if (b != null) { try { small = Bitmap.createScaledBitmap(b, 16, 16, true); } catch (Throwable ignored) { } }
+        invalidate();
+    }
+
+    /** Kullanıcının seçtiği arka plan fotoğrafı (boşsa bulanık aynalı kapak). */
+    public void setBackgroundPhoto(Bitmap b) { bg = b; invalidate(); }
+
+    private void feed() {
+        Player pr = Player.get(getContext());
+        File cf = pr.current();
+        Wave.Result r = cf == null ? null : Wave.cached(cf);
+        if (r != null && r.spec != null && pr.isPlaying()) r.at(pr.vizPos() + 35, spec);
+        else if (Viz.live && pr.isPlaying()) System.arraycopy(Viz.raw, 0, spec, 0, Viz.N);
+        else java.util.Arrays.fill(spec, 0f);
+        for (int i = 0; i < Viz.N; i++) {
+            float v = Math.max(0f, Math.min(1f, spec[i]));
+            sm[i] += (v - sm[i]) * (v > sm[i] ? 0.6f : 0.13f);
+        }
+        float b = 0, m = 0, h = 0;
+        for (int i = 0; i < 5; i++) b += sm[i];
+        for (int i = 5; i < 17; i++) m += sm[i];
+        for (int i = 17; i < Viz.N; i++) h += sm[i];
+        bass = b / 5f; mid = m / 12f; hi = h / (Viz.N - 17);
+        kick = Math.max(kick * 0.80f, bass);
+        shake = (bass - prevBass > 0.10f && bass > 0.3f) ? 1f : shake * 0.82f;
+        prevBass = bass;
+    }
+
+    @Override protected void onDraw(Canvas cv) {
+        float w = getWidth(), h = getHeight();
+        if (w <= 0) return;
+        feed();
+        t += 0.016f;
+        float cx = w / 2f, cy = h / 2f, S = Math.min(w, h);
+        cv.drawColor(0xFF0C0C12);
+        // ---- arka plan
+        float zoom = 1.08f + 0.10f * kick;
+        float ox = (float) Math.sin(t * 40f) * shake * Theme.dp(3), oy = (float) Math.cos(t * 55f) * shake * Theme.dp(3);
+        if (bg != null) {
+            drawFill(cv, bg, w, h, zoom, ox, oy, false);
+            cv.drawColor(0x33000000);
+        } else if (small != null) {
+            drawFill(cv, small, w, h, 1.6f + 0.3f * kick, ox, oy, true);
+            cv.drawColor(0x66000000);
+        }
+        // ---- parlak noktalar (bokeh)
+        for (int i = 0; i < px.length; i++) {
+            py[i] -= ps[i] * (0.7f + hi * 6f + bass * 3f);
+            px[i] += (float) Math.sin(t * 0.7f + i) * 0.0004f;
+            if (py[i] < -0.05f) { py[i] = 1.05f; px[i] = (float) Math.random(); }
+            float rr = S * (0.004f + 0.012f * pz[i]) * (1f + 0.6f * hi);
+            float tw = 0.45f + 0.55f * (float) Math.abs(Math.sin(t * 1.4f + i * 2.1f));
+            sp.setColor(0xFFFFFFFF);
+            sp.setAlpha((int) (210 * tw * pz[i]));
+            cv.drawCircle(px[i] * w, py[i] * h, rr, sp);
+            if (pz[i] > 0.75f) { sp.setAlpha((int) (40 * tw)); cv.drawCircle(px[i] * w, py[i] * h, rr * 2.6f, sp); }
+        }
+        // ---- halka: her noktanın yarıçapı müziğin ilgili bandına göre
+        float rc = S * 0.25f * (1f + 0.22f * kick);
+        for (int i = 0; i < N; i++) {
+            float tt = i / (float) N;
+            float m2 = tt < 0.5f ? tt * 2f : (1f - tt) * 2f;   // sol-sağ simetrik
+            int band = Math.min(Viz.N - 1, 1 + (int) (m2 * Viz.N * 0.55f));
+            float v = sm[band] * 0.7f + sm[Math.min(Viz.N - 1, band + 1)] * 0.3f;
+            rad[i] = 1.03f + 0.55f * v + 0.22f * kick;
+        }
+        for (int i = 0; i < N; i++) radS[i] = (rad[(i + N - 1) % N] + rad[i] * 2f + rad[(i + 1) % N]) / 4f;
+        buildBlob(cx, cy, rc, 0f, 0f);
+        float d = Theme.dp(1.2f) + Theme.dp(4.5f) * kick;
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(Theme.dp(2.2f) + Theme.dp(3f) * kick);
+        p.setColor(0xFFFF2A3C); p.setAlpha(230);
+        cv.save(); cv.translate(d, d * 0.4f); cv.drawPath(blob, p); cv.restore();
+        p.setColor(0xFF2AA8FF); p.setAlpha(230);
+        cv.save(); cv.translate(-d, -d * 0.4f); cv.drawPath(blob, p); cv.restore();
+        p.setColor(0xFFFFD21F); p.setAlpha(210);
+        cv.save(); cv.translate(0, -d); cv.drawPath(blob, p); cv.restore();
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(0xFFFFFFFF); p.setAlpha(255);
+        cv.drawPath(blob, p);
+        // ---- logo (albüm kapağı)
+        float rl = rc * 0.94f;
+        if (cover != null) {
+            rf.set(cx - rl, cy - rl, cx + rl, cy + rl);
+            src.set(0, 0, cover.getWidth(), cover.getHeight());
+            circ.reset();
+            circ.addCircle(cx, cy, rl, Path.Direction.CW);
+            cv.save();
+            cv.clipPath(circ);
+            cv.drawBitmap(cover, src, rf, p);
+            cv.restore();
+        } else {
+            p.setColor(0xFF1A1A22); cv.drawCircle(cx, cy, rl, p);
+        }
+        if (isShown()) postInvalidateOnAnimation();
+    }
+
+    private void drawFill(Canvas cv, Bitmap b, float w, float h, float zoom, float ox, float oy, boolean mirror) {
+        src.set(0, 0, b.getWidth(), b.getHeight());
+        float bw = b.getWidth(), bh = b.getHeight();
+        float sc = Math.max(w / bw, h / bh) * zoom;
+        float dw = bw * sc, dh = bh * sc;
+        rf.set((w - dw) / 2f + ox, (h - dh) / 2f + oy, (w + dw) / 2f + ox, (h + dh) / 2f + oy);
+        if (!mirror) { cv.drawBitmap(b, src, rf, p); return; }
+        cv.save(); cv.clipRect(0, 0, w / 2f, h); cv.drawBitmap(b, src, rf, p); cv.restore();
+        cv.save(); cv.clipRect(w / 2f, 0, w, h); cv.scale(-1f, 1f, w / 2f, h / 2f); cv.drawBitmap(b, src, rf, p); cv.restore();
+    }
+
+    private void buildBlob(float cx, float cy, float rc, float ox, float oy) {
+        blob.reset();
+        float[] xs = new float[N], ys = new float[N];
+        for (int i = 0; i < N; i++) {
+            double a = -Math.PI / 2 + i * 2 * Math.PI / N;
+            float r = rc * radS[i];
+            xs[i] = cx + ox + (float) Math.cos(a) * r;
+            ys[i] = cy + oy + (float) Math.sin(a) * r;
+        }
+        blob.moveTo((xs[0] + xs[N - 1]) / 2f, (ys[0] + ys[N - 1]) / 2f);
+        for (int i = 0; i < N; i++) {
+            int j = (i + 1) % N;
+            blob.quadTo(xs[i], ys[i], (xs[i] + xs[j]) / 2f, (ys[i] + ys[j]) / 2f);
+        }
+        blob.close();
+    }
+}

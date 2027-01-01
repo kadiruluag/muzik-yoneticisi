@@ -141,56 +141,7 @@ public final class SongWorld extends FrameLayout {
 
         controls();
 
-        // şablonlar
-        section("Görselleştirici şablonları");
-        LinearLayout g = group();
-        TextView info = Theme.text(a, "Bir şablona dokununca hemen yukarıda ve çalarda oynar. Kendi Avee Player şablonlarını ekleyebilirsin.", 12, cT3, false);
-        info.setPadding(Theme.dp(18), Theme.dp(14), Theme.dp(18), Theme.dp(10));
-        g.addView(info);
-        List<String> all = new ArrayList<>();
-        all.add("");
-        all.addAll(Templates.list(a));
-        for (final String nm : all) {
-            boolean on = nm.equals(tn);
-            divider(g);
-            LinearLayout r = new LinearLayout(a);
-            r.setGravity(Gravity.CENTER_VERTICAL);
-            r.setMinimumHeight(Theme.dp(50));
-            r.setPadding(Theme.dp(16), Theme.dp(6), Theme.dp(14), Theme.dp(6));
-            r.setBackground(Theme.ripple(Theme.rounded(Color.TRANSPARENT, 0), 0));
-            FrameLayout dot = new FrameLayout(a);
-            dot.setBackground(Theme.rounded(on ? Theme.ACCENT : cChip, 11));
-            if (on) dot.addView(new IconView(a, IconView.CHECK, Color.WHITE), new FrameLayout.LayoutParams(Theme.dp(15), Theme.dp(15), Gravity.CENTER));
-            r.addView(dot, new LinearLayout.LayoutParams(Theme.dp(22), Theme.dp(22)));
-            TextView nt = Theme.text(a, nm.isEmpty() ? "Kapalı (albüm resmi)" : shortName(nm), 15, on ? Theme.ACCENT : cT, on);
-            nt.setSingleLine(true);
-            nt.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            LinearLayout.LayoutParams ntl = new LinearLayout.LayoutParams(0, -2, 1f);
-            ntl.leftMargin = Theme.dp(14);
-            r.addView(nt, ntl);
-            r.setOnClickListener(v -> { Templates.select(nm); ui.applyTemplate(); rebuild(); });
-            g.addView(r);
-        }
-        divider(g);
-        LinearLayout addRow = new LinearLayout(a);
-        addRow.setGravity(Gravity.CENTER_VERTICAL);
-        addRow.setMinimumHeight(Theme.dp(50));
-        addRow.setPadding(Theme.dp(16), Theme.dp(6), Theme.dp(14), Theme.dp(6));
-        addRow.setBackground(Theme.ripple(Theme.rounded(Color.TRANSPARENT, 0), 0));
-        FrameLayout plus = new FrameLayout(a);
-        plus.setBackground(Theme.rounded((Theme.ACCENT & 0x00FFFFFF) | 0x33000000, 11));
-        plus.addView(new IconView(a, IconView.PLUS, Theme.ACCENT), new FrameLayout.LayoutParams(Theme.dp(15), Theme.dp(15), Gravity.CENTER));
-        addRow.addView(plus, new LinearLayout.LayoutParams(Theme.dp(22), Theme.dp(22)));
-        TextView at = Theme.text(a, "Şablon ekle (.viz)", 15, Theme.ACCENT, true);
-        LinearLayout.LayoutParams atl = new LinearLayout.LayoutParams(0, -2, 1f);
-        atl.leftMargin = Theme.dp(14);
-        addRow.addView(at, atl);
-        addRow.setOnClickListener(v -> {
-            Intent in = new Intent(Intent.ACTION_GET_CONTENT);
-            in.setType("*/*");
-            a.startActivityForResult(Intent.createChooser(in, "Avee Player şablonu"), 7702);
-        });
-        g.addView(addRow);
+        LinearLayout g;
 
         // hızlı işlemler
         section("Hızlı işlemler");
@@ -200,7 +151,7 @@ public final class SongWorld extends FrameLayout {
         action(g, IconView.STAR, fav ? "Favorilerden çıkar" : "Favorilere ekle", null, () -> { PlaylistView.toggleFav(a, file); rebuild(); });
         action(g, IconView.LIST, "Çalma listesine ekle…", null, () -> { List<File> one = new ArrayList<>(); one.add(file); PlaylistView.pickAndAdd(a, one); });
         action(g, IconView.EDIT, "Etiketleri düzenle", "Başlık, sanatçı, albüm, kapak…", () -> { back(); host.editTags(file); });
-        if (AudioCut.supports(file)) action(g, IconView.SCISSORS, "Ses kes", "MP3 / WAV / M4A", () -> a.startActivity(new Intent(a, CutActivity.class).putExtra("path", file.getAbsolutePath())));
+        if (AudioCut.supports(file)) action(g, IconView.SCISSORS, "Ses kes", "MP3 / WAV / M4A / FLAC→MP3", () -> a.startActivity(new Intent(a, CutActivity.class).putExtra("path", file.getAbsolutePath())));
         action(g, IconView.SHARE, "Paylaş", null, this::share);
         action(g, IconView.FOLDER, "Klasörde göster", file.getParent(), () -> { back(); host.locate(file); });
         if (ui.cover() != null) action(g, IconView.COPY, "Albüm resmini kaydet", "Şarkının klasörüne cover.jpg olarak", this::saveCover);

@@ -2,6 +2,7 @@ package com.muzikyoneticisi;
 
 import android.app.Activity;
 import android.content.res.ColorStateList;
+import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.os.Handler;
@@ -76,6 +77,25 @@ public final class PlayerUi implements Player.Listener {
     private final LinearLayout card;
     private final ImageView pCover;
     private TemplateView tplView;
+    private BassViz bassViz;
+    private TextView bgBtn;
+    private boolean vizOn;
+
+    private void setVizOn(boolean on) {
+        vizOn = on;
+        if (bassViz != null) bassViz.setVisibility(on ? View.VISIBLE : View.GONE);
+        if (bgBtn != null) bgBtn.setVisibility(on ? View.VISIBLE : View.GONE);
+        if (bassViz != null) bassViz.invalidate();
+    }
+
+    /** Kullanıcının seçtiği arka plan fotoğrafını (varsa) görselleştiriciye yükler. */
+    public void loadVizBg() {
+        if (bassViz == null) return;
+        File f = new File(act.getFilesDir(), "viz_bg.jpg");
+        Bitmap b = null;
+        if (f.exists()) { try { b = android.graphics.BitmapFactory.decodeFile(f.getAbsolutePath()); } catch (Throwable ignored) { } }
+        bassViz.setBackgroundPhoto(b);
+    }
     private final TextView pTitle, pArtist, pInfo, pPos, pDur, pQueue;
     private final SeekBar seek;
     private final IconView pPlay;
@@ -307,7 +327,26 @@ public final class PlayerUi implements Player.Listener {
         tplView = new TemplateView(a, false);
         tplView.setVisibility(View.GONE);
         coverBox.addView(tplView, new FrameLayout.LayoutParams(-1, -1));
-        coverBox.setOnClickListener(v -> showNowPlaying());
+        bassViz = new BassViz(a);
+        bassViz.setVisibility(View.GONE);
+        coverBox.addView(bassViz, new FrameLayout.LayoutParams(-1, -1));
+        bgBtn = Theme.text(a, "Arka plan", 12, 0xFFFFFFFF, true);
+        bgBtn.setGravity(Gravity.CENTER);
+        bgBtn.setPadding(Theme.dp(12), Theme.dp(6), Theme.dp(12), Theme.dp(6));
+        bgBtn.setBackground(Theme.rounded(0x88000000, 16));
+        bgBtn.setVisibility(View.GONE);
+        bgBtn.setOnClickListener(v -> {
+            Intent in = new Intent(Intent.ACTION_GET_CONTENT);
+            in.setType("image/*");
+            act.startActivityForResult(Intent.createChooser(in, "Arka plan fotoğrafı"), 7710);
+        });
+        bgBtn.setOnLongClickListener(v -> { new File(act.getFilesDir(), "viz_bg.jpg").delete(); loadVizBg(); Utils.toast(act, "Arka plan sıfırlandı"); return true; });
+        FrameLayout.LayoutParams bgp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END);
+        bgp.setMargins(0, 0, Theme.dp(12), Theme.dp(12));
+        coverBox.addView(bgBtn, bgp);
+        setVizOn("1".equals(Prefs.get("bviz", "0")));
+        loadVizBg();
+        coverBox.setOnClickListener(v -> { setVizOn(!vizOn); Prefs.put("bviz", vizOn ? "1" : "0"); });
         LongPress.on(coverBox, 380, this::coverMenu, null, this::findCover);
         final FrameLayout coverHolder = new FrameLayout(a);
         coverHolder.addView(coverBox, new FrameLayout.LayoutParams(Theme.dp(200), Theme.dp(200), Gravity.CENTER));
@@ -755,13 +794,7 @@ public final class PlayerUi implements Player.Listener {
     }
 
     /** Seçili Avee şablonunu albüm kutusuna uygular (boşsa albüm resmi görünür). */
-    public void applyTemplate() {
-        String n = Templates.selected(act);
-        if (n.isEmpty()) { tplView.setVisibility(View.GONE); tplView.setTemplate(""); return; }
-        tplView.setVisibility(View.VISIBLE);
-        tplView.setTemplate(n);
-        if (!n.equals(lastFlash)) { lastFlash = n; tplView.flashName(n); }
-    }
+    public void applyTemplate() { tplView.setVisibility(View.GONE); tplView.setTemplate(""); }
     private String lastFlash = "";
 
     /** Albüm resmine dokununca açılan tam ekran "Şimdi çalıyor" penceresi. */
@@ -1649,6 +1682,7 @@ public final class PlayerUi implements Player.Listener {
             curArtist = "";
             curAlbum = "";
             curCover = null;
+            if (bassViz != null) bassViz.setCover(null);
             setTexts(base, "", Utils.ext(f.getName()).toUpperCase() + " · " + Utils.size(f.length()));
             cCover.setImageDrawable(new IconDrawable(IconView.NOTE, Theme.TEXT3));
             pCover.setImageDrawable(new IconDrawable(IconView.NOTE, Theme.TEXT3));
@@ -1676,10 +1710,11 @@ public final class PlayerUi implements Player.Listener {
                 setTexts(t, m.artist, info.toString());
                 Bitmap cb = m.cover;
                 curCover = cb;
+                if (bassViz != null) bassViz.setCover(cb);
                 if (cb != null) { cCover.setImageBitmap(cb); pCover.setImageBitmap(cb); sCover.setImageBitmap(cb); }
                 // tam ekran oynatıcıda küçük önizleme yerine yüksek çözünürlüklü kapak
                 final File hf = f;
-                Thumbs.get().loadCoverHi(hf, 1600, bm -> { if (bm != null && path.equals(loadedPath)) { pCover.setImageBitmap(bm); sCover.setImageBitmap(bm); } });
+                Thumbs.get().loadCoverHi(hf, 1600, bm -> { if (bm != null && path.equals(loadedPath)) { pCover.setImageBitmap(bm); sCover.setImageBitmap(bm); if (bassViz != null) bassViz.setCover(bm); } });
             });
         }
     }

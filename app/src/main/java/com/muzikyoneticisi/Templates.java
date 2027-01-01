@@ -32,6 +32,7 @@ public final class Templates {
     }
 
     public static String selected(Context c) {
+        if (true) return "";   // eski .viz şablon sistemi kaldırıldı
         String s = Prefs.get("tpl", "");
         if (s.isEmpty()) return "";
         return new File(new File(root(c), s), "scene.json").exists() ? s : "";

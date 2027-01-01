@@ -156,7 +156,6 @@ public final class SettingsView extends FrameLayout {
         startGroup("Görselleştirici");
         toggle(DemoView.VIZ, "Görselleştirici hızlandırma (GPU)", "tpl_gpu", true,
                 "Açıkken Avee şablonları ekran kartında çizilir; çok daha akıcıdır. Sorun olursa kendiliğinden işlemci çizicisine döner. Değişiklik şablonu yeniden seçince geçerli olur.", null);
-        templateCard();
         animCard();
         miniPosCard();
         startGroup("Müzik kütüphanesi");
