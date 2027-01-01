@@ -60,6 +60,37 @@ public final class EbookStats {
         EX.execute(() -> { final int n = pagesNow(f); MAIN.post(() -> cb.done(n)); });
     }
 
+    private static final java.util.concurrent.ExecutorService HD = java.util.concurrent.Executors.newSingleThreadExecutor();
+
+    /** İlk sayfanın yüksek çözünürlüklü hali (önbelleğe alınmaz). */
+    public static void coverHd(File f, int widthPx, CoverCb cb) {
+        HD.execute(() -> {
+            Bitmap out = null;
+            ParcelFileDescriptor fd = null;
+            PdfRenderer r = null;
+            PdfRenderer.Page pg = null;
+            try {
+                fd = ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY);
+                r = new PdfRenderer(fd);
+                pg = r.openPage(0);
+                float asp = pg.getHeight() / (float) Math.max(1, pg.getWidth());
+                int w = widthPx, h = Math.max(1, Math.round(widthPx * asp));
+                if ((long) w * h > 9_000_000L) { float k = (float) Math.sqrt(9_000_000.0 / ((double) w * h)); w = Math.round(w * k); h = Math.round(h * k); }
+                out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+                out.eraseColor(Color.WHITE);
+                pg.render(out, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
+            } catch (Throwable t) {
+                out = null;
+            } finally {
+                try { if (pg != null) pg.close(); } catch (Throwable ignored) { }
+                try { if (r != null) r.close(); } catch (Throwable ignored) { }
+                try { if (fd != null) fd.close(); } catch (Throwable ignored) { }
+            }
+            final Bitmap fb = out;
+            MAIN.post(() -> cb.done(fb));
+        });
+    }
+
     public static Bitmap cachedCover(File f) { return COVERS.get(key(f)); }
 
     /** İlk sayfanın küçük önizlemesi. */

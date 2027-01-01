@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Karşı panelde kendi seçtiğin klasör her zaman kalıyor; E-Kitap Arşivi yalnızca sen o panelde bir klasör seçmediysen otomatik açılıyor.\n"
+            "E-kitap (PDF) kapağına uzun basınca kapak tam ekranda yüksek çözünürlükte açılıyor; yakınlaştırılabilir, dokununca kapanır.\n"
+          + "Karşı panelde kendi seçtiğin klasör her zaman kalıyor; E-Kitap Arşivi yalnızca sen o panelde bir klasör seçmediysen otomatik açılıyor.\n"
           + "Karşı panel zaten Books klasöründeyse (alt klasörler dahil) PDF seçince yerinden oynatılmıyor.\n"
           + "PDF seçince karşı panel otomatik olarak Books/E-Kitap Arşivi klasörünü açıyor (Ayarlar’dan kapatılabilir).\n"
           + "Klasörlerde artık tüm dosyalar görünüyor (PDF, e-kitap, resim, belge…). “Yalnızca müzikleri göster” ayarı varsayılan olarak kapalı; istersen Ayarlar’dan açabilirsin.\n"

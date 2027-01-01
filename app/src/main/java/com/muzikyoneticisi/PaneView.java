@@ -39,6 +39,7 @@ public class PaneView extends LinearLayout {
         void onLocationChanged(PaneView p);
         List<Storage.Root> roots();
         void onItemMenu(PaneView p, File f, float rawX, float rawY);
+        void onShowCover(File pdf);
     }
 
     public static final class Entry {
@@ -944,7 +945,15 @@ public class PaneView extends LinearLayout {
                     }
                     onClickItem(fp);
                 });
-                r.tile.setOnLongClickListener(v -> { onLongTile(fp); return true; });
+                r.tile.setOnLongClickListener(v -> {
+                    // e-kitap (PDF) kapağına uzun basınca tam ekran, yüksek çözünürlüklü göster
+                    if (!e.dir && EbookStats.isPdf(e.f) && selected.isEmpty() && !selectMode && EbookStats.cachedCover(e.f) != null) {
+                        v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                        host.onShowCover(e.f);
+                        return true;
+                    }
+                    onLongTile(fp); return true;
+                });
             }
             r.title.setText((tr && e.dir ? (expanded.contains(path) ? "▾  " : "▸  ") : "") + e.name);
             r.title.setTextColor(playing ? Theme.ACCENT2 : Theme.TEXT);

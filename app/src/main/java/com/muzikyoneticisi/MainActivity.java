@@ -1536,6 +1536,53 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     private PdfViewer pdfViewer;
     private PhotoViewer photoViewer;
 
+    private FrameLayout coverView;
+
+    @Override
+    public void onShowCover(File pdf) {
+        if (coverView != null) return;
+        final FrameLayout fl = new FrameLayout(this);
+        fl.setBackgroundColor(0xFF000000);
+        fl.setClickable(true);
+        final ZoomImageView z = new ZoomImageView(this);
+        z.setMaxZoom(6f);
+        fl.addView(z, new FrameLayout.LayoutParams(-1, -1));
+        final TextView st = Theme.text(this, "Yüksek çözünürlük hazırlanıyor…", 12, 0xFFFFFFFF, false);
+        st.setPadding(Theme.dp(12), Theme.dp(6), Theme.dp(12), Theme.dp(6));
+        st.setBackground(Theme.rounded(0x99000000, 14));
+        FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        sl.bottomMargin = Theme.dp(28);
+        fl.addView(st, sl);
+        TextView name = Theme.text(this, pdf.getName(), 13, 0xFFFFFFFF, true);
+        name.setSingleLine(true);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+        name.setPadding(Theme.dp(16), Theme.dp(34), Theme.dp(16), Theme.dp(8));
+        fl.addView(name, new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
+        z.setListener(new ZoomImageView.Listener() {
+            @Override public void onTap() { closeCover(); }
+            @Override public void onSwipe(int dir) { }
+            @Override public void onSettled() { }
+        });
+        android.graphics.Bitmap small = EbookStats.cachedCover(pdf);
+        if (small != null) z.setBitmap(small);
+        coverView = fl;
+        rootFrame.addView(fl, new FrameLayout.LayoutParams(-1, -1));
+        Anim.enter(fl, Anim.BOTTOM, Theme.dp(60));
+        int w = Math.min(2400, Math.max(1080, getResources().getDisplayMetrics().widthPixels * 2));
+        EbookStats.coverHd(pdf, w, b -> {
+            if (coverView != fl) return;
+            if (b != null) { z.setBitmap(b); st.setVisibility(View.GONE); }
+            else st.setText("Kapak yüklenemedi");
+        });
+    }
+
+    private void closeCover() {
+        if (coverView == null) return;
+        final FrameLayout v = coverView;
+        coverView = null;
+        Anim.exit(v, Anim.BOTTOM, Theme.dp(60), () -> rootFrame.removeView(v));
+    }
+
     private void openPdf(File f) {
         if (pdfViewer != null) return;
         pdfViewer = new PdfViewer(this, f, new PdfViewer.Host() {
@@ -2674,6 +2721,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     @Override
     public void onBackPressed() {
         if (settingsView != null) { closeSettings(); return; }
+        if (coverView != null) { closeCover(); return; }
         if (miniFloat != null) { collapseBubble(); return; }
         if (videoViewer != null) { videoViewer.back(); return; }
         if (textViewer != null) { textViewer.back(); return; }
