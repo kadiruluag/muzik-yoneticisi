@@ -27,7 +27,7 @@ public final class BassViz extends View {
     private final float[] spec = new float[Viz.N], sm = new float[Viz.N];
     private final float[] rad = new float[N], radS = new float[N];
     private final float[] px = new float[46], py = new float[46], pz = new float[46], ps = new float[46];
-    public static final String[] STYLES = {"Halka", "Çubuklar", "Şok dalgası", "Işınlar"};
+    public static final String[] STYLES = {"Kulaklı halka", "Çubuklar", "Şok dalgası", "Işınlar", "Dalgalı halka"};
     private int style = 0;
     private final float[] rp = new float[5];      // şok dalgası yarıçapları (0 = boş)
     private float rot;
@@ -150,10 +150,19 @@ public final class BassViz extends View {
             float m2 = tt < 0.5f ? tt * 2f : (1f - tt) * 2f;   // sol-sağ simetrik
             int band = Math.min(Viz.N - 1, 1 + (int) (m2 * Viz.N * 0.55f));
             float v = sm[band] * 0.7f + sm[Math.min(Viz.N - 1, band + 1)] * 0.3f;
-            rad[i] = 1.05f + punch * (0.04f + 0.26f * v);
+            if (style == 4) rad[i] = 1.05f + punch * (0.04f + 0.26f * v);
+            else {
+                // bas vuruşunda halkanın üst köşelerinden iki sivri "kulak" fırlar, sonra hızla söner
+                float deg = i * 360f / N;              // 0 = yukarı
+                float dl = Math.abs(((deg - 40f + 540f) % 360f) - 180f);   // sol kulak (-40°)
+                float dr = Math.abs(((deg + 40f + 540f) % 360f) - 180f);   // sağ kulak (+40°)
+                float e = Math.max(0f, 1f - dl / 15f);
+                e = Math.max(e, Math.max(0f, 1f - dr / 15f));
+                rad[i] = 1.04f + punch * (0.02f * v + e * (0.16f + 0.22f * bass));
+            }
         }
         for (int i = 0; i < N; i++) radS[i] = (rad[(i + N - 1) % N] + rad[i] * 2f + rad[(i + 1) % N]) / 4f;
-        if (style == 0) {
+        if (style == 0 || style == 4) {
             buildBlob(cx, cy, rc, 0f, 0f);
             float d = Theme.dp(1.2f) + Theme.dp(4.5f) * kick;
             p.setStyle(Paint.Style.STROKE);
