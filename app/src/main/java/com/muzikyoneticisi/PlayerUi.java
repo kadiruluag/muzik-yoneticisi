@@ -291,7 +291,7 @@ public final class PlayerUi implements Player.Listener {
         card.setOrientation(LinearLayout.VERTICAL);
         GradientBg bg = new GradientBg();
         card.setBackground(bg.make());
-        card.setPadding(Theme.dp(20), Theme.dp(8), Theme.dp(20), Theme.dp(18));
+        card.setPadding(Theme.dp(16), Theme.dp(6), Theme.dp(16), Theme.dp(18));
         card.setClickable(true);
 
         LinearLayout top = new LinearLayout(a);   // tam ekran: üst düğmeler / büyük kapak / başlık
@@ -301,7 +301,7 @@ public final class PlayerUi implements Player.Listener {
         pCover.setBackground(Theme.rounded(Theme.SURFACE3, 16));
         pCover.setClipToOutline(true);
         coverBox = new FrameLayout(a);
-        coverBox.setBackground(Theme.rounded(Theme.SURFACE3, 16));
+        coverBox.setBackground(Theme.rounded(Theme.SURFACE3, 24));
         coverBox.setClipToOutline(true);
         coverBox.addView(pCover, new FrameLayout.LayoutParams(-1, -1));
         tplView = new TemplateView(a, false);
@@ -312,7 +312,7 @@ public final class PlayerUi implements Player.Listener {
         final FrameLayout coverHolder = new FrameLayout(a);
         coverHolder.addView(coverBox, new FrameLayout.LayoutParams(Theme.dp(200), Theme.dp(200), Gravity.CENTER));
         coverHolder.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or2, ob) -> {
-            int side2 = Math.max(Theme.dp(120), Math.min(r - l, b - t) - Theme.dp(8));
+            int side2 = Math.max(Theme.dp(120), Math.min(r - l, b - t));
             FrameLayout.LayoutParams cl = (FrameLayout.LayoutParams) coverBox.getLayoutParams();
             if (cl.width != side2 || cl.height != side2) { cl.width = side2; cl.height = side2; coverBox.post(coverBox::requestLayout); }
         });
@@ -732,9 +732,9 @@ public final class PlayerUi implements Player.Listener {
         int gap = dockSide >= 0 ? Theme.dp(46) + Theme.dp(10) : 0;
         int ml = m + (dockSide == 1 ? gap : 0) + (dockSide >= 0 && !floating ? Theme.dp(10) : 0);
         int mr = m + (dockSide == 0 ? gap : 0) + (dockSide >= 0 && !floating ? Theme.dp(10) : 0);
-        lp.setMargins(ml, floating ? Theme.dp(34) : (dockSide >= 0 ? Theme.dp(6) : 0), mr, 0);
+        lp.setMargins(0, 0, 0, 0);   // tam ekran: kenarlarda boşluk yok
         card.setLayoutParams(lp);
-        card.setElevation(floating ? Theme.dp(12) : 0);
+        card.setElevation(0);
     }
 
     /** EQ düğmesi: panel çaların içinde açılır / kapanır. */
@@ -1558,6 +1558,7 @@ public final class PlayerUi implements Player.Listener {
         if (popupShown) { refresh(); return; }   // zaten açık: yeniden animasyon yapma
         popupShown = true;
         popup.setVisibility(View.VISIBLE);
+        popup.bringToFront();   // yan çubuğun da üstüne çık: gerçek tam ekran
         if (onPopupToggle != null) onPopupToggle.run();
         card.setScaleX(1f); card.setScaleY(1f); card.setAlpha(1f);
         popup.setAlpha(Anim.style() == 0 ? 1f : 0f);
