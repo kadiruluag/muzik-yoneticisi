@@ -128,7 +128,7 @@ public final class DockMenu {
         c.setOnClickListener(v -> { if (tabSel != null) tabSel.accept(1 - idx); });
         c.setOnLongClickListener(v -> { if (tabLong != null) tabLong.accept(idx); return true; });
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.setMargins(Theme.dp(3), Theme.dp(2), Theme.dp(3), Theme.dp(2));
+        lp.setMargins(Theme.dp(3), 0, Theme.dp(3), 0);
         tabBox.addView(c, lp);
         // sekmenin altına yumuşak gölge: alttaki hücrelerden ayrılsın
         View sh = new View(act);
@@ -345,12 +345,12 @@ public final class DockMenu {
             pill.setBackground(Theme.rounded(Theme.SURFACE3, 4));
             handle.addView(pill, new FrameLayout.LayoutParams(Theme.dp(30), Theme.dp(5), Gravity.CENTER));
         }
-        inner.addView(handle, new LinearLayout.LayoutParams(-1, Theme.dp(46)));
+        inner.addView(handle, new LinearLayout.LayoutParams(-1, Theme.dp(38)));
         attachSideDrag(handle);
         infoTv = Theme.text(act, info, 11, Theme.ACCENT, true);
         infoTv.setGravity(Gravity.CENTER);
         infoTv.setSingleLine(true);
-        inner.addView(infoTv, new LinearLayout.LayoutParams(-1, Theme.dp(18)));
+        inner.addView(infoTv, new LinearLayout.LayoutParams(-1, Theme.dp(14)));
         tabBox = new LinearLayout(act);
         tabBox.setOrientation(LinearLayout.VERTICAL);
         inner.addView(tabBox, new LinearLayout.LayoutParams(-1, -2));
