@@ -817,8 +817,22 @@ public class PaneView extends LinearLayout {
             img.setImageDrawable(null);
         }
 
+        /** Kırpmadan, kutusuz göster (zip simgesi gibi hazır çizimler). */
+        void showPlain(Bitmap b) {
+            if (b == null) return;
+            img.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            img.setPadding(Theme.dp(2), Theme.dp(2), Theme.dp(2), Theme.dp(2));
+            img.setImageBitmap(b);
+            img.setVisibility(VISIBLE);
+            icon.setVisibility(GONE);
+            tile.setBackground(null);
+            tile.setClipToOutline(false);
+        }
+
         void showBitmap(Bitmap b) {
             if (b == null) return;
+            img.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            img.setPadding(0, 0, 0, 0);
             img.setImageBitmap(b);
             img.setVisibility(VISIBLE);
             icon.setVisibility(GONE);
@@ -887,6 +901,20 @@ public class PaneView extends LinearLayout {
             case Utils.K_TEXT: return 0xFF60A5FA;
             default: return Theme.TEXT2;
         }
+    }
+
+    private static Bitmap zipBmp;
+    private static boolean zipTried;
+
+    /** assets/ic_zip_file.png: zip dosyalarının liste simgesi. */
+    private static Bitmap zipBitmap(android.content.Context c) {
+        if (!zipTried) {
+            zipTried = true;
+            try (java.io.InputStream in = c.getAssets().open("ic_zip_file.png")) {
+                zipBmp = android.graphics.BitmapFactory.decodeStream(in);
+            } catch (Throwable ignored) { }
+        }
+        return zipBmp;
     }
 
     private static int iconFor(int kind) {
@@ -970,6 +998,10 @@ public class PaneView extends LinearLayout {
                 r.iconSize(46);
                 FolderStats.Stat fs0 = FolderStats.cached(e.f);
                 r.tileStyle(Color.TRANSPARENT, folderIcon(fs0), 0xFF4FC3F7);
+            } else if (e.kind == Utils.K_ARCHIVE && Utils.ext(e.name).equals("zip") && zipBitmap(r.getContext()) != null) {
+                r.iconSize(26);
+                r.tileStyle(Color.TRANSPARENT, iconFor(e.kind), kc);
+                r.showPlain(zipBitmap(r.getContext()));
             } else {
                 r.iconSize(26);
                 r.tileStyle(Theme.SURFACE2, iconFor(e.kind), kc);
