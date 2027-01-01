@@ -23,6 +23,8 @@ public final class VizTile extends View {
     private Bitmap cover, small;
     private float bass, mid, hi, rot, kick, prevBass;
     private final float[] rp = new float[4];   // vuruşta açılan dalgalar (0..1, 0 = yok)
+    private float avg, punch;
+    private final Path ear = new Path();
 
     public VizTile(Context c) {
         super(c);
@@ -59,6 +61,9 @@ public final class VizTile extends View {
         if (bass > 0.30f && bass - prevBass > 0.10f) {
             for (int i = 0; i < rp.length; i++) if (rp[i] <= 0f) { rp[i] = 0.001f; break; }
         }
+        avg += (bass - avg) * 0.03f;
+        if (bass > avg * 1.3f + 0.06f && bass - prevBass > 0.04f && punch < 0.6f) punch = Math.min(1f, 0.55f + bass);
+        else punch *= 0.86f;
         prevBass = bass;
         for (int i = 0; i < rp.length; i++) if (rp[i] > 0f) { rp[i] += 0.045f; if (rp[i] >= 1f) rp[i] = 0f; }
     }
@@ -93,7 +98,7 @@ public final class VizTile extends View {
         }
         p.setAlpha(255);
         float cx = w / 2f, cy = h / 2f;
-        float rc = Math.min(w, h) * 0.26f * (1f + 0.30f * kick);
+        float rc = Math.min(w, h) * 0.26f * (1f + 0.08f * punch);
         // vuruşta açılan ince dalgalar
         pl.setStrokeWidth(Theme.dp(1.4f));
         for (int i = 0; i < rp.length; i++) {
@@ -103,13 +108,34 @@ public final class VizTile extends View {
             pl.setAlpha((int) (200 * (1f - rp[i])));
             cv.drawCircle(cx, cy, rr, pl);
         }
+        // bas vuruşunda köşelerden fırlayan iki sivri kulaklı halka (RGB kenarlı)
+        {
+            int n = 48;
+            float[] xs = new float[n], ys = new float[n];
+            for (int i = 0; i < n; i++) {
+                float deg = i * 360f / n;
+                float dl = Math.abs(((deg - 40f + 540f) % 360f) - 180f);
+                float dr = Math.abs(((deg + 40f + 540f) % 360f) - 180f);
+                float e = Math.max(Math.max(0f, 1f - dl / 16f), Math.max(0f, 1f - dr / 16f));
+                float r = rc * (1.06f + punch * e * (0.20f + 0.25f * bass));
+                double a = -Math.PI / 2 + i * 2 * Math.PI / n;
+                xs[i] = cx + (float) Math.cos(a) * r; ys[i] = cy + (float) Math.sin(a) * r;
+            }
+            ear.reset();
+            ear.moveTo((xs[0] + xs[n - 1]) / 2f, (ys[0] + ys[n - 1]) / 2f);
+            for (int i = 0; i < n; i++) { int j = (i + 1) % n; ear.quadTo(xs[i], ys[i], (xs[i] + xs[j]) / 2f, (ys[i] + ys[j]) / 2f); }
+            ear.close();
+            float d = Theme.dp(0.6f) + Theme.dp(2.2f) * punch;
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(0xFFFF2A3C); p.setAlpha(230); cv.save(); cv.translate(d, d * 0.4f); cv.drawPath(ear, p); cv.restore();
+            p.setColor(0xFF22C8FF); p.setAlpha(230); cv.save(); cv.translate(-d, -d * 0.4f); cv.drawPath(ear, p); cv.restore();
+            p.setColor(0xFFFFFFFF); p.setAlpha(255); cv.drawPath(ear, p);
+        }
         // kapak: renkli kenar ayrışması + ana resim
         rf.set(cx - rc, cy - rc, cx + rc, cy + rc);
         if (cover != null) {
             src.set(0, 0, cover.getWidth(), cover.getHeight());
             float dx = Theme.dp(0.4f) + Theme.dp(3.2f) * kick;
-            drawCircleImg(cv, cx - dx, cy, rc, 0xFFFF2A3C, 150);
-            drawCircleImg(cv, cx + dx, cy, rc, 0xFF22C8FF, 150);
             drawCircleImg(cv, cx, cy, rc, 0xFFFFFFFF, 255);
         } else {
             p.setColor(Theme.SURFACE3); cv.drawCircle(cx, cy, rc, p);
