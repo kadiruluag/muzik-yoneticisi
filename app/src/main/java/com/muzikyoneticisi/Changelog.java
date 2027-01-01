@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "E-kitap (PDF) kapağına uzun basınca kapak tam ekranda yüksek çözünürlükte açılıyor; yakınlaştırılabilir, dokununca kapanır.\n"
+            "Video oynatıcıda ileri sarma düzeltildi: istenen saniyeye tam atlıyor (eskiden anahtar kareye, yani çoğu zaman başa dönüyordu); atlarken çubuk geri sıçramıyor.\n"
+          + "E-kitap (PDF) kapağına uzun basınca kapak tam ekranda yüksek çözünürlükte açılıyor; yakınlaştırılabilir, dokununca kapanır.\n"
           + "Karşı panelde kendi seçtiğin klasör her zaman kalıyor; E-Kitap Arşivi yalnızca sen o panelde bir klasör seçmediysen otomatik açılıyor.\n"
           + "Karşı panel zaten Books klasöründeyse (alt klasörler dahil) PDF seçince yerinden oynatılmıyor.\n"
           + "PDF seçince karşı panel otomatik olarak Books/E-Kitap Arşivi klasörünü açıyor (Ayarlar’dan kapatılabilir).\n"

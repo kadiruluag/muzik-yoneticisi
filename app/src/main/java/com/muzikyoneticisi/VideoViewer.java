@@ -29,12 +29,13 @@ public final class VideoViewer extends FrameLayout {
     private final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
     private MediaPlayer mp;
     private boolean bars = true, closed, tracking, failed;
+    private long seekingUntil;   // atlama bitene kadar çubuk eski konuma geri sıçramasın
     private final float[] speeds = {1f, 1.25f, 1.5f, 2f, 0.75f};
     private int speedIdx;
     private final Runnable tick = new Runnable() {
         @Override public void run() {
             if (closed) return;
-            if (!tracking && mp != null) {
+            if (!tracking && mp != null && System.currentTimeMillis() > seekingUntil) {
                 try {
                     seek.setMax(Math.max(1, vv.getDuration()));
                     seek.setProgress(vv.getCurrentPosition());
@@ -92,7 +93,7 @@ public final class VideoViewer extends FrameLayout {
         seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar s, int p, boolean user) { if (user) time.setText(fmt(p) + " / " + fmt(vv.getDuration())); }
             @Override public void onStartTrackingTouch(SeekBar s) { tracking = true; }
-            @Override public void onStopTrackingTouch(SeekBar s) { tracking = false; vv.seekTo(s.getProgress()); }
+            @Override public void onStopTrackingTouch(SeekBar s) { tracking = false; goTo(s.getProgress()); }
         });
         bottom.addView(seek, new LinearLayout.LayoutParams(-1, -2));
         LinearLayout row = new LinearLayout(a);
@@ -118,8 +119,9 @@ public final class VideoViewer extends FrameLayout {
 
         vv.setOnPreparedListener(m -> {
             mp = m;
+            try { m.setOnSeekCompleteListener(x -> seekingUntil = 0); } catch (Throwable ignored) { }
             int pos = Prefs.geti("vidpos:" + file.getAbsolutePath(), 0);
-            if (pos > 3000 && pos < vv.getDuration() - 3000) vv.seekTo(pos);
+            if (pos > 3000 && pos < vv.getDuration() - 3000) goTo(pos);
             vv.start();
             h.postDelayed(autoHide, 3000);
         });
@@ -145,7 +147,18 @@ public final class VideoViewer extends FrameLayout {
         return b;
     }
 
-    private void jump(int d) { try { vv.seekTo(Math.max(0, Math.min(vv.getDuration(), vv.getCurrentPosition() + d))); } catch (Throwable ignored) { } }
+    /** Tam istenen saniyeye atla (varsayılan atlama en yakın önceki anahtar kareye, yani çoğu zaman başa dönerdi). */
+    private void goTo(int ms) {
+        try {
+            int t = Math.max(0, Math.min(vv.getDuration(), ms));
+            seekingUntil = System.currentTimeMillis() + 2500;
+            seek.setProgress(t);
+            time.setText(fmt(t) + " / " + fmt(vv.getDuration()));
+            if (mp != null) mp.seekTo(t, MediaPlayer.SEEK_CLOSEST); else vv.seekTo(t);
+        } catch (Throwable x) { try { vv.seekTo(ms); } catch (Throwable ignored) { } }
+    }
+
+    private void jump(int d) { try { goTo(vv.getCurrentPosition() + d); } catch (Throwable ignored) { } }
 
     private void cycleSpeed() {
         if (mp == null) return;
