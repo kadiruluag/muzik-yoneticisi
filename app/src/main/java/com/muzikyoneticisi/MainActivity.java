@@ -1304,6 +1304,45 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     }
 
 
+    private VideoViewer videoViewer;
+    private TextViewer textViewer;
+
+    private void openVideo(File f) {
+        if (videoViewer != null) return;
+        videoViewer = new VideoViewer(this, f, new VideoViewer.Host() {
+            @Override public void close() { closeVideo(); }
+            @Override public void openExternal(File x) { MainActivity.this.openExternal(x); }
+            @Override public void share(File x) { shareOne(x); }
+        });
+        rootFrame.addView(videoViewer, new FrameLayout.LayoutParams(-1, -1));
+        Anim.enter(videoViewer, Anim.RIGHT, Theme.dp(120));
+    }
+
+    private void closeVideo() {
+        if (videoViewer == null) return;
+        final VideoViewer v = videoViewer;
+        videoViewer = null;
+        Anim.exit(v, Anim.RIGHT, Theme.dp(120), () -> rootFrame.removeView(v));
+    }
+
+    private void openText(File f) {
+        if (textViewer != null) return;
+        textViewer = new TextViewer(this, f, new TextViewer.Host() {
+            @Override public void close() { closeText(); }
+            @Override public void openExternal(File x) { MainActivity.this.openExternal(x); }
+            @Override public void share(File x) { shareOne(x); }
+        });
+        rootFrame.addView(textViewer, new FrameLayout.LayoutParams(-1, -1));
+        Anim.enter(textViewer, Anim.RIGHT, Theme.dp(120));
+    }
+
+    private void closeText() {
+        if (textViewer == null) return;
+        final TextViewer v = textViewer;
+        textViewer = null;
+        Anim.exit(v, Anim.RIGHT, Theme.dp(120), () -> rootFrame.removeView(v));
+    }
+
     private PdfViewer pdfViewer;
     private PhotoViewer photoViewer;
 
@@ -1663,6 +1702,10 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             openPhotos(imgs, imgs.indexOf(f));
         } else if (EbookStats.isPdf(f)) {
             openPdf(f);
+        } else if (kind == Utils.K_VIDEO) {
+            openVideo(f);
+        } else if ((kind == Utils.K_TEXT || kind == Utils.K_OTHER) && !Utils.ext(f.getName()).matches("docx?|xlsx?|pptx?|odt|ods|epub|mobi") && TextViewer.looksText(f)) {
+            openText(f);
         } else if (M3u.isM3u(f)) {
             Sheet s = new Sheet(this).title(f.getName());
             s.item(IconView.LIST, "Çalma listesi olarak içe aktar", () -> M3u.importFile(this, f));
@@ -2407,6 +2450,8 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     @Override
     public void onBackPressed() {
         if (settingsView != null) { closeSettings(); return; }
+        if (videoViewer != null) { videoViewer.back(); return; }
+        if (textViewer != null) { textViewer.back(); return; }
         if (photoViewer != null) { photoViewer.back(); return; }
         if (pdfViewer != null) { pdfViewer.back(); return; }
         if (storageMap != null) { storageMap.back(); return; }

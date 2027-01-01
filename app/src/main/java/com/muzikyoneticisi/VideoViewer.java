@@ -1,0 +1,184 @@
+package com.muzikyoneticisi;
+
+import android.app.Activity;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.media.MediaPlayer;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.SeekBar;
+import android.widget.TextView;
+import android.widget.VideoView;
+import java.io.File;
+
+/** Yerleşik video oynatıcı: oynat/duraklat, ±10 sn, arama çubuğu, hız, kaldığın yerden devam. Telefonu yatırınca tam ekran olur. */
+public final class VideoViewer extends FrameLayout {
+    public interface Host { void close(); void openExternal(File f); void share(File f); }
+
+    private final Activity a;
+    private final Host host;
+    private final File file;
+    private final VideoView vv;
+    private final SeekBar seek;
+    private final TextView time, title, speedBtn;
+    private final IconView playIcon;
+    private final LinearLayout top, bottom;
+    private final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+    private MediaPlayer mp;
+    private boolean bars = true, closed, tracking, failed;
+    private final float[] speeds = {1f, 1.25f, 1.5f, 2f, 0.75f};
+    private int speedIdx;
+    private final Runnable tick = new Runnable() {
+        @Override public void run() {
+            if (closed) return;
+            if (!tracking && mp != null) {
+                try {
+                    seek.setMax(Math.max(1, vv.getDuration()));
+                    seek.setProgress(vv.getCurrentPosition());
+                    time.setText(fmt(vv.getCurrentPosition()) + " / " + fmt(vv.getDuration()));
+                    playIcon.set(vv.isPlaying() ? IconView.PAUSE : IconView.PLAY);
+                } catch (Throwable ignored) { }
+            }
+            h.postDelayed(this, 300);
+        }
+    };
+    private final Runnable autoHide = new Runnable() { @Override public void run() { if (bars && vv.isPlaying()) toggleBars(); } };
+
+    private static String fmt(int ms) {
+        int s = Math.max(0, ms) / 1000;
+        return s >= 3600 ? String.format("%d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60) : String.format("%d:%02d", s / 60, s % 60);
+    }
+
+    public VideoViewer(Activity a, File f, Host host) {
+        super(a);
+        this.a = a;
+        this.host = host;
+        this.file = f;
+        setBackgroundColor(Color.BLACK);
+        setClickable(true);
+        setKeepScreenOn(true);
+        try { Player.get(a).pause(); } catch (Throwable ignored) { }
+
+        vv = new VideoView(a);
+        addView(vv, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
+        View tap = new View(a);
+        tap.setOnClickListener(v -> toggleBars());
+        addView(tap, new FrameLayout.LayoutParams(-1, -1));
+
+        top = new LinearLayout(a);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.setBackgroundColor(0xB3000000);
+        top.setPadding(Theme.dp(4), Theme.dp(4), Theme.dp(10), Theme.dp(4));
+        top.addView(btn(IconView.BACK, v -> close()), new LinearLayout.LayoutParams(Theme.dp(46), Theme.dp(46)));
+        title = Theme.text(a, f.getName(), 15, Color.WHITE, true);
+        title.setSingleLine(true);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1f);
+        tp.leftMargin = Theme.dp(4);
+        top.addView(title, tp);
+        top.addView(btn(IconView.SHARE, v -> host.share(file)), new LinearLayout.LayoutParams(Theme.dp(46), Theme.dp(46)));
+        addView(top, new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
+
+        bottom = new LinearLayout(a);
+        bottom.setOrientation(LinearLayout.VERTICAL);
+        bottom.setBackgroundColor(0xB3000000);
+        bottom.setPadding(Theme.dp(12), Theme.dp(6), Theme.dp(12), Theme.dp(8));
+        seek = new SeekBar(a);
+        seek.setProgressTintList(ColorStateList.valueOf(Theme.ACCENT));
+        seek.setThumbTintList(ColorStateList.valueOf(Theme.ACCENT));
+        seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar s, int p, boolean user) { if (user) time.setText(fmt(p) + " / " + fmt(vv.getDuration())); }
+            @Override public void onStartTrackingTouch(SeekBar s) { tracking = true; }
+            @Override public void onStopTrackingTouch(SeekBar s) { tracking = false; vv.seekTo(s.getProgress()); }
+        });
+        bottom.addView(seek, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout row = new LinearLayout(a);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        time = Theme.text(a, "0:00 / 0:00", 12, 0xFFDDDDDD, false);
+        row.addView(time, new LinearLayout.LayoutParams(0, -2, 1f));
+        row.addView(btn(IconView.SKIP_BACK, v -> jump(-10000)), new LinearLayout.LayoutParams(Theme.dp(46), Theme.dp(46)));
+        FrameLayout pb = new FrameLayout(a);
+        pb.setBackground(Theme.rounded(Theme.ACCENT, 26));
+        playIcon = new IconView(a, IconView.PLAY, Color.WHITE);
+        pb.addView(playIcon, new FrameLayout.LayoutParams(Theme.dp(26), Theme.dp(26), Gravity.CENTER));
+        pb.setOnClickListener(v -> { if (vv.isPlaying()) vv.pause(); else vv.start(); playIcon.set(vv.isPlaying() ? IconView.PAUSE : IconView.PLAY); });
+        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(Theme.dp(52), Theme.dp(52));
+        pp.setMargins(Theme.dp(8), 0, Theme.dp(8), 0);
+        row.addView(pb, pp);
+        row.addView(btn(IconView.SKIP_FWD, v -> jump(10000)), new LinearLayout.LayoutParams(Theme.dp(46), Theme.dp(46)));
+        speedBtn = Theme.text(a, "1x", 13, Color.WHITE, true);
+        speedBtn.setGravity(Gravity.CENTER);
+        speedBtn.setOnClickListener(v -> cycleSpeed());
+        row.addView(speedBtn, new LinearLayout.LayoutParams(0, Theme.dp(46), 1f));
+        bottom.addView(row, new LinearLayout.LayoutParams(-1, -2));
+        addView(bottom, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
+
+        vv.setOnPreparedListener(m -> {
+            mp = m;
+            int pos = Prefs.geti("vidpos:" + file.getAbsolutePath(), 0);
+            if (pos > 3000 && pos < vv.getDuration() - 3000) vv.seekTo(pos);
+            vv.start();
+            h.postDelayed(autoHide, 3000);
+        });
+        vv.setOnCompletionListener(m -> { Prefs.puti("vidpos:" + file.getAbsolutePath(), 0); playIcon.set(IconView.PLAY); if (!bars) toggleBars(); });
+        vv.setOnErrorListener((m, w, e) -> {
+            if (!failed) {
+                failed = true;
+                Utils.toast(a, "Bu video yerleşik oynatıcıyla açılamadı, başka uygulamaya veriliyor");
+                h.post(() -> host.openExternal(file));
+                h.post(this::close);
+            }
+            return true;
+        });
+        vv.setVideoPath(f.getAbsolutePath());
+        h.post(tick);
+    }
+
+    private View btn(int icon, OnClickListener l) {
+        FrameLayout b = new FrameLayout(a);
+        b.setBackground(Theme.rippleCircle(0));
+        b.addView(new IconView(a, icon, Color.WHITE), new FrameLayout.LayoutParams(Theme.dp(24), Theme.dp(24), Gravity.CENTER));
+        b.setOnClickListener(l);
+        return b;
+    }
+
+    private void jump(int d) { try { vv.seekTo(Math.max(0, Math.min(vv.getDuration(), vv.getCurrentPosition() + d))); } catch (Throwable ignored) { } }
+
+    private void cycleSpeed() {
+        if (mp == null) return;
+        speedIdx = (speedIdx + 1) % speeds.length;
+        try {
+            boolean was = vv.isPlaying();
+            mp.setPlaybackParams(mp.getPlaybackParams().setSpeed(speeds[speedIdx]));
+            if (!was) vv.pause();
+            speedBtn.setText(speeds[speedIdx] == (int) speeds[speedIdx] ? (int) speeds[speedIdx] + "x" : speeds[speedIdx] + "x");
+        } catch (Throwable t) { Utils.toast(a, "Bu videoda hız değiştirilemiyor"); }
+    }
+
+    private void toggleBars() {
+        bars = !bars;
+        h.removeCallbacks(autoHide);
+        float dy = Theme.dp(110);
+        top.animate().translationY(bars ? 0 : -dy).alpha(bars ? 1 : 0).setDuration(160).start();
+        bottom.animate().translationY(bars ? 0 : dy).alpha(bars ? 1 : 0).setDuration(160).start();
+        if (bars) h.postDelayed(autoHide, 4000);
+    }
+
+    public void back() { close(); }
+
+    private void close() {
+        if (closed) return;
+        closed = true;
+        h.removeCallbacksAndMessages(null);
+        try {
+            int pos = vv.getCurrentPosition();
+            if (pos > 0) Prefs.puti("vidpos:" + file.getAbsolutePath(), pos);
+            vv.stopPlayback();
+        } catch (Throwable ignored) { }
+        setKeepScreenOn(false);
+        host.close();
+    }
+}
