@@ -1607,6 +1607,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             @Override public void close() { closePhotos(); }
             @Override public void openExternal(File x) { MainActivity.this.openExternal(x); }
             @Override public void share(File x) { shareOne(x); }
+            @Override public void trash(File x, Runnable done) { trashOne(x, done); }
         });
         rootFrame.addView(photoViewer, new FrameLayout.LayoutParams(-1, -1));
         Anim.enter(photoViewer, Anim.RIGHT, Theme.dp(120));
@@ -2353,6 +2354,23 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
                 Thumbs.get().invalidate(f);
                 prog.add(1);
             }, () -> { Utils.toast(this, "Çöp kutusuna atıldı"); reloadAll(); rebuildDrawer(); });
+        });
+    }
+
+    /** Tek dosyayı onay sormadan çöp kutusuna atar (geri alınabilir). */
+    private void trashOne(final File f, final Runnable done) {
+        final File bin = FileOps.trashDir();
+        FileOps.run(this, "Çöp kutusuna atılıyor", prog -> {
+            prog.total(1);
+            prog.text(f.getName());
+            FileOps.move(f, bin, prog);
+            Thumbs.get().invalidate(f);
+            prog.add(1);
+        }, () -> {
+            Utils.toast(this, "Çöp kutusuna atıldı");
+            if (done != null) done.run();
+            reloadAll();
+            rebuildDrawer();
         });
     }
 

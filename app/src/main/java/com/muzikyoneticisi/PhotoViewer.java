@@ -22,7 +22,7 @@ import java.util.concurrent.Executors;
 
 /** Yerleşik fotoğraf görüntüleyici: klasördeki fotoğraflar arasında kaydır, sıkıştırarak zoom (yakınlaşınca tam çözünürlük), çift dokun, döndür, paylaş, bilgi. */
 public final class PhotoViewer extends FrameLayout {
-    public interface Host { void close(); void openExternal(File f); void share(File f); }
+    public interface Host { void close(); void openExternal(File f); void share(File f); void trash(File f, Runnable done); }
 
     private static final class Img { Bitmap b; int origW, origH, sample; boolean exactMap; }
 
@@ -49,7 +49,7 @@ public final class PhotoViewer extends FrameLayout {
         super(a);
         this.a = a;
         this.host = host;
-        this.files = files;
+        this.files = new java.util.ArrayList<>(files);
         this.idx = Math.max(0, Math.min(files.size() - 1, start));
         setBackgroundColor(Color.BLACK);
         setClickable(true);
@@ -85,6 +85,7 @@ public final class PhotoViewer extends FrameLayout {
         bottom.addView(labeled(IconView.REFRESH, "Döndür", v -> rotate()), new LinearLayout.LayoutParams(0, -2, 1f));
         bottom.addView(labeled(IconView.SHARE, "Paylaş", v -> host.share(files.get(idx))), new LinearLayout.LayoutParams(0, -2, 1f));
         bottom.addView(labeled(IconView.INFO, "Bilgi", v -> info()), new LinearLayout.LayoutParams(0, -2, 1f));
+        bottom.addView(labeled(IconView.TRASH, "Sil", v -> trashCurrent()), new LinearLayout.LayoutParams(0, -2, 1f));
         bottom.addView(labeled(IconView.FILE, "Başka uygulama", v -> host.openExternal(files.get(idx))), new LinearLayout.LayoutParams(0, -2, 1f));
         addView(bottom, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
 
@@ -120,6 +121,21 @@ public final class PhotoViewer extends FrameLayout {
         float dy = Theme.dp(80);
         top.animate().translationY(bars ? 0 : -dy).alpha(bars ? 1 : 0).setDuration(160).start();
         bottom.animate().translationY(bars ? 0 : dy).alpha(bars ? 1 : 0).setDuration(160).start();
+    }
+
+    /** Gösterilen fotoğrafı çöp kutusuna atar, sıradakine geçer. */
+    private void trashCurrent() {
+        if (closed || files.isEmpty()) return;
+        final File f = files.get(idx);
+        host.trash(f, () -> {
+            if (closed) return;
+            files.remove(f);
+            if (files.isEmpty()) { close(); return; }
+            if (idx >= files.size()) idx = files.size() - 1;
+            rot = 0;
+            curImg = null;
+            load(0);
+        });
     }
 
     public void back() { close(); }

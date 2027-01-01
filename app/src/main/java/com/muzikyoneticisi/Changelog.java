@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Zip dosyaları listede yeni “.ZIP” dosya simgesiyle görünüyor.\n"
+            "Fotoğraf görüntüleyiciye “Sil” düğmesi eklendi: gösterilen fotoğraf çöp kutusuna atılır ve sıradaki açılır.\n"
+          + "Zip dosyaları listede yeni “.ZIP” dosya simgesiyle görünüyor.\n"
           + "Video oynatıcıda hareketler: solda yukarı/aşağı kaydır = parlaklık, sağda = ses, yana kaydır = ileri/geri sar. Sağ kenardaki kilit düğmesiyle ekran kilitlenir.\n"
           + "Video oynatıcıda ileri sarma düzeltildi: istenen saniyeye tam atlıyor (eskiden anahtar kareye, yani çoğu zaman başa dönüyordu); atlarken çubuk geri sıçramıyor.\n"
           + "E-kitap (PDF) kapağına uzun basınca kapak tam ekranda yüksek çözünürlükte açılıyor; yakınlaştırılabilir, dokununca kapanır.\n"
