@@ -128,6 +128,12 @@ public final class DockMenu {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.setMargins(Theme.dp(3), Theme.dp(2), Theme.dp(3), Theme.dp(2));
         tabBox.addView(c, lp);
+        // sekmenin altına yumuşak gölge: alttaki hücrelerden ayrılsın
+        View sh = new View(act);
+        sh.setBackground(new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0x55000000, 0x22000000, 0x00000000}));
+        tabBox.addView(sh, new LinearLayout.LayoutParams(-1, Theme.dp(8)));
     }
 
     private String info = "";
