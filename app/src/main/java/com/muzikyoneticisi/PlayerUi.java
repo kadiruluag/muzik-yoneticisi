@@ -533,6 +533,15 @@ public final class PlayerUi implements Player.Listener {
         ulp.topMargin = Theme.dp(4);
         ulp.gravity = Gravity.CENTER_HORIZONTAL;
         card.addView(under, card.indexOfChild(ctl) + 1, ulp);   // oynat düğmesinin altında, tam genişlikte
+        // kalp, oynat düğmesinin tam altında dursun (yan düğmelerin genişliği farklı olsa bile)
+        final View heartV = popFavHolder, playV = big;
+        card.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
+            if (heartV.getWidth() == 0 || playV.getWidth() == 0) return;
+            int[] l1 = new int[2], l2 = new int[2];
+            playV.getLocationInWindow(l1); heartV.getLocationInWindow(l2);
+            float want = (l1[0] + playV.getWidth() / 2f) - (l2[0] - heartV.getTranslationX() + heartV.getWidth() / 2f);
+            if (Math.abs(want - heartV.getTranslationX()) > 0.5f) heartV.setTranslationX(want);
+        });
         card.addView(pQueue, new LinearLayout.LayoutParams(-1, -2));
         lib = new PopupLibrary(act, pl);
         lib.setVisibility(View.GONE);
