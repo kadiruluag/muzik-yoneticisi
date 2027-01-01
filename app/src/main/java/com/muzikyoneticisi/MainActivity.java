@@ -446,8 +446,18 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     private VizTile npCover;
     private TextView npTitle, npArtist;
     private View npEq;
+    private IconView npPlay;
+    private long npLastPlay;
     private boolean npShown;
     private String npKey = "";
+
+    private View npBtn(int icon, int sizeDp, int iconDp, final Runnable r) {
+        FrameLayout f = new FrameLayout(this);
+        f.setBackground(Theme.rippleCircle(0));
+        f.addView(new IconView(this, icon, Theme.TEXT), new FrameLayout.LayoutParams(Theme.dp(iconDp), Theme.dp(iconDp), Gravity.CENTER));
+        f.setOnClickListener(v -> r.run());
+        return f;
+    }
 
     private void buildNowStrip(FrameLayout wrap) {
         npStrip = new LinearLayout(this);
@@ -473,6 +483,17 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, -2, 1f);
         cp.leftMargin = Theme.dp(10);
         npStrip.addView(col2, cp);
+        // tam ekran oynatıcıdaki temel kontroller sağda: önceki · oynat/duraklat · sonraki (başlık kalan genişliği kullanır)
+        npStrip.addView(npBtn(IconView.PREV, 34, 18, () -> Player.get(this).prev()), new LinearLayout.LayoutParams(Theme.dp(34), Theme.dp(40)));
+        FrameLayout npPh = new FrameLayout(this);
+        npPh.setBackground(Theme.rippleCircle(PlayerUi.RED));
+        npPlay = new IconView(this, IconView.PAUSE, 0xFFFFFFFF);
+        npPh.addView(npPlay, new FrameLayout.LayoutParams(Theme.dp(16), Theme.dp(16), Gravity.CENTER));
+        npPh.setOnClickListener(v -> { Player.get(this).toggle(); npLastPlay = android.os.SystemClock.uptimeMillis(); });
+        LinearLayout.LayoutParams npp = new LinearLayout.LayoutParams(Theme.dp(36), Theme.dp(36));
+        npp.leftMargin = Theme.dp(2); npp.rightMargin = Theme.dp(2);
+        npStrip.addView(npPh, npp);
+        npStrip.addView(npBtn(IconView.NEXT, 34, 18, () -> Player.get(this).next(false)), new LinearLayout.LayoutParams(Theme.dp(34), Theme.dp(40)));
         npEq = new View(this) {   // SoundCloud tarzı dalga formu: çalınan kısım renkli, kalanı soluk; dokun/sürükle ile sar
             private final android.graphics.Paint pt = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
             private boolean seeking;
@@ -538,7 +559,11 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         if (npStrip == null || topBar == null) return;
         try {
             Player pl = Player.get(this);
-            boolean want = playerUi != null && pl.hasTrack() && pl.isPlaying() && !active().inSelection() && !playerUi.isPopupShown();
+            if (pl.isPlaying()) npLastPlay = android.os.SystemClock.uptimeMillis();
+            if (npPlay != null) npPlay.set(pl.isPlaying() ? IconView.PAUSE : IconView.PLAY);
+            // duraklatınca şerit ~30 sn daha kalır ki yeniden başlatılabilsin
+            boolean recent = pl.isPlaying() || android.os.SystemClock.uptimeMillis() - npLastPlay < 30000;
+            boolean want = playerUi != null && pl.hasTrack() && recent && !active().inSelection() && !playerUi.isPopupShown();
             if (want) {
                 File cf = pl.current();
                 String key = (cf == null ? "" : cf.getAbsolutePath()) + "|" + playerUi.nowTitle() + "|" + (playerUi.nowCover() != null);
