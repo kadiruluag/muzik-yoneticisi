@@ -16,7 +16,8 @@ public class IconView extends View {
             SELECT_ALL = 34, UP = 35, CHEVRON = 36, PLUS = 37, CLOCK = 38, BOOKMARK = 39, REWIND = 40, FORWARD = 41,
             PASTE = 42, APK = 43, TEXTFILE = 44, WAND = 45, SKIP_BACK = 46, SKIP_FWD = 47, EYE = 48, STOP = 49,
             VOLUME = 50, LIST = 51, SHUFFLE = 52, REPEAT = 53, EQ = 54, GEAR = 55, SCISSORS = 56, PALETTE = 57, BIN_CLEAR = 58, HEART = 59, HEART_FILL = 60, YOUTUBE = 61, TAG_EDIT = 62,
-            SPEED = 70, LYRICS = 71, PULSE = 72, BASS = 73, CROSSFADE = 74, GAPLESS = 75, LOCK = 76, UNLOCK = 77, MP3_CUT = 78;
+            SPEED = 70, LYRICS = 71, PULSE = 72, BASS = 73, CROSSFADE = 74, GAPLESS = 75, LOCK = 76, UNLOCK = 77, MP3_CUT = 78,
+            FOLDER2 = 79, FOLDER2_MUSIC = 80, FOLDER2_PHOTO = 81, FOLDER2_DOC = 82, MAP = 83;
 
     private int kind;
     private int color = Theme.TEXT;
@@ -83,6 +84,50 @@ public class IconView extends View {
         p.setStrokeWidth(1.0f);
         poly(c, p, path, true, tx, ty, bx + nx * 3.4f, by + ny * 3.4f, bx - nx * 3.4f, by - ny * 3.4f);
         p.setStyle(Paint.Style.STROKE);
+    }
+
+    /** İki tonlu klasör (arka yüz koyu, ön yüz açık); sağ köşesinde içeriğe göre rozet. */
+    private static void folder2(Canvas c, int kind, int front, Paint p, Path path, RectF rf) {
+        int back = android.graphics.Color.rgb(
+                (int) (android.graphics.Color.red(front) * 0.45f), (int) (android.graphics.Color.green(front) * 0.55f), (int) (android.graphics.Color.blue(front) * 0.62f));
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(back);
+        poly(c, p, path, true, 2, 6f, 3.2f, 4.4f, 7.4f, 4.4f, 8.6f, 4.9f, 9.7f, 6f, 20.8f, 6f, 22, 7.2f, 22, 19, 2, 19);
+        p.setColor(front);
+        rf.set(2, 7.2f, 22, 19.9f);
+        c.drawRoundRect(rf, 1.6f, 1.6f, p);
+        if (kind == FOLDER2) return;
+        if (kind == FOLDER2_MUSIC) {
+            p.setColor(0xFFAB47BC);
+            c.drawCircle(17.2f, 14.6f, 4.4f, p);
+            p.setColor(0xFFFFFFFF);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(1.1f);
+            c.drawLine(18.3f, 11.6f, 18.3f, 15.8f, p);
+            c.drawLine(18.3f, 11.6f, 19.9f, 12.4f, p);
+            p.setStyle(Paint.Style.FILL);
+            c.drawCircle(16.9f, 16f, 1.4f, p);
+        } else if (kind == FOLDER2_PHOTO) {
+            p.setColor(0xFFFFFFFF);
+            rf.set(12.2f, 9.6f, 21.8f, 18.9f); c.drawRoundRect(rf, 1.5f, 1.5f, p);
+            p.setColor(0xFF4FC3F7);
+            rf.set(13f, 10.4f, 21f, 18.1f); c.drawRoundRect(rf, 1f, 1f, p);
+            p.setColor(0xFFFFCA28);
+            c.drawCircle(18.8f, 12.6f, 1.2f, p);
+            p.setColor(0xFF43A047);
+            poly(c, p, path, true, 13f, 18.1f, 15.6f, 13.8f, 17.6f, 16.3f, 18.8f, 14.9f, 21f, 18.1f);
+        } else {
+            p.setColor(0xFFFFFFFF);
+            poly(c, p, path, true, 13.2f, 9.6f, 18.4f, 9.6f, 20.8f, 12f, 20.8f, 18.9f, 13.2f, 18.9f);
+            p.setColor(0xFFCFD8DC);
+            poly(c, p, path, true, 18.4f, 9.6f, 18.4f, 12f, 20.8f, 12f);
+            p.setColor(0xFF1E88E5);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(0.9f);
+            c.drawLine(14.6f, 14f, 19.4f, 14f, p);
+            c.drawLine(14.6f, 15.9f, 19.4f, 15.9f, p);
+            c.drawLine(14.6f, 17.8f, 17.6f, 17.8f, p);
+        }
     }
 
     public static void draw(Canvas c, int kind, int color, Paint p, Path path, RectF rf) {
@@ -168,6 +213,13 @@ public class IconView extends View {
             case FILE:
                 poly(c, p, path, true, 6, 3, 14, 3, 19, 8, 19, 21, 6, 21);
                 poly(c, p, path, false, 14, 3, 14, 8, 19, 8);
+                break;
+            case FOLDER2: case FOLDER2_MUSIC: case FOLDER2_PHOTO: case FOLDER2_DOC:
+                folder2(c, kind, color, p, path, rf);
+                break;
+            case MAP: // kroki: dörtlü bölmeli harita
+                rf.set(3, 3, 21, 21); c.drawRoundRect(rf, 2, 2, p);
+                line(c, p, 12, 3, 12, 21); line(c, p, 3, 12, 12, 12); line(c, p, 12, 9, 21, 9); line(c, p, 16, 9, 16, 21);
                 break;
             case TEXTFILE:
                 poly(c, p, path, true, 6, 3, 14, 3, 19, 8, 19, 21, 6, 21);

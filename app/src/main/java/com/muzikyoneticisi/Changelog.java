@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Yan panel ve klasör geçişi iki kat hızlandı (110 ms, sona doğru yavaşlayan kısa kayış).\n"
+            "Yeni klasör simgesi: iki tonlu mavi klasör; içinde çoğunlukla müzik, fotoğraf veya belge varsa sağ köşesinde rozeti, boşsa düz. Yan panele “Harita” düğmesi: telefondaki klasörleri boyutlarıyla orantılı kutular olarak çizer, renkler müzik/fotoğraf/video/belge; kutuya dokununca içine girilir. Müzik toplamı yalnızca mp3, flac, wav ve aif dosyalarını GB olarak sayar.\n"
+          + "Yan panel ve klasör geçişi iki kat hızlandı (110 ms, sona doğru yavaşlayan kısa kayış).\n"
           + "Açılışta kapanma düzeltildi: kenar çubuğu solda kaydedilmişken uygulama henüz kurulmamış arayüze dokunup çöküyordu. Hızlı kaydırma tutamacı açılıp kapanırken olası çökmeye karşı korundu. Kenar çubuğunun yuvarlak köşeleri kaldırıldı, düz ve keskin.\n"
           + "Uygulama açılır açılmaz Download klasörü gösterilir (diğer panel Music klasöründe bekler).\n"
           + "Tam ekran oynatıcı açıkken kenar çubuğu en üstten başlar, üstte boşluk kalmaz. Çubuktaki Seç (çoklu seçim) düğmesi açıkken vurgulanır ve açılıp kapandığını bildirir; her zaman o an görünen panele uygulanır.\n"

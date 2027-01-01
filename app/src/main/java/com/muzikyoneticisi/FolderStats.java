@@ -11,7 +11,29 @@ import java.util.concurrent.Executors;
 public final class FolderStats {
     private FolderStats() {}
 
-    public static final class Stat { public long files, folders, bytes; public boolean partial; }
+    public static final class Stat { public long files, folders, bytes; public boolean partial;
+        /** Türe göre dosya sayısı: 0 müzik, 1 fotoğraf, 2 video, 3 belge, 4 diğer. */
+        public final long[] cnt = new long[5];
+        public final long[] size = new long[5]; }
+
+    /** Tür grubu: 0 müzik, 1 fotoğraf, 2 video, 3 belge, 4 diğer. */
+    public static int group(File f) {
+        switch (Utils.kindOf(f)) {
+            case Utils.K_AUDIO: return 0;
+            case Utils.K_IMAGE: return 1;
+            case Utils.K_VIDEO: return 2;
+            case Utils.K_TEXT: return 3;
+            default: return 4;
+        }
+    }
+
+    /** Klasörde çoğunluk (en az yarısı) müzik/fotoğraf/belge ise 0/1/3, değilse -1. */
+    public static int dominant(Stat s) {
+        if (s == null || s.files <= 0) return -1;
+        int[] cand = {0, 1, 3};
+        for (int g : cand) if (s.cnt[g] * 2 >= s.files) return g;
+        return -1;
+    }
     public interface Cb { void done(Stat s); }
 
     private static final ConcurrentHashMap<String, Stat> CACHE = new ConcurrentHashMap<>();
@@ -46,7 +68,7 @@ public final class FolderStats {
         if (l == null) return;
         for (File f : l) {
             if (n[0]++ > LIMIT) { s.partial = true; return; }
-            if (f.isDirectory()) { s.folders++; walk(f, s, n); } else { s.files++; s.bytes += f.length(); }
+            if (f.isDirectory()) { s.folders++; walk(f, s, n); } else { long len = f.length(); int g = group(f); s.files++; s.bytes += len; s.cnt[g]++; s.size[g] += len; }
             if (s.partial) return;
         }
     }

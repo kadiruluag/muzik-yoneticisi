@@ -790,6 +790,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         boolean inTrash = FileOps.inTrash(p.dir());
         List<Object[]> d = new ArrayList<>();
         d.add(dk(IconView.SEARCH, "Ara", "Ara", false, this::toggleSearch));
+        d.add(dk(IconView.MAP, "Depolama haritası (krokisi)", "Harita", false, this::openStorageMap));
         d.add(dk(IconView.PLAY, "Çal", "Çal", false, () -> need(p, s -> {
             if (s.size() == 1 && (s.get(0).isDirectory() || Utils.kindOf(s.get(0)) != Utils.K_AUDIO)) { p.openItem(s.get(0)); return; }
             List<File> q = new ArrayList<>();
@@ -1302,6 +1303,25 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         settingsScroll = settingsView != null ? settingsView.scrollPos() : 0;
     }
 
+
+    private StorageMap storageMap;
+
+    private void openStorageMap() {
+        if (storageMap != null) return;
+        storageMap = new StorageMap(this, new StorageMap.Host() {
+            @Override public void close() { closeStorageMap(); }
+            @Override public void openFolder(File dir) { closeStorageMap(); active().open(dir); }
+        });
+        rootFrame.addView(storageMap, new FrameLayout.LayoutParams(-1, -1));
+        Anim.enter(storageMap, Anim.RIGHT, Theme.dp(120));
+    }
+
+    private void closeStorageMap() {
+        if (storageMap == null) return;
+        final StorageMap sm = storageMap;
+        storageMap = null;
+        Anim.exit(sm, Anim.RIGHT, Theme.dp(120), () -> rootFrame.removeView(sm));
+    }
 
     private LibraryView libraryView;
 
@@ -2333,6 +2353,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     @Override
     public void onBackPressed() {
         if (settingsView != null) { closeSettings(); return; }
+        if (storageMap != null) { storageMap.back(); return; }
         if (SongWorld.current != null) { SongWorld.current.back(); return; }
         if (playlistView != null) { playlistView.back(); return; }
         if (libraryView != null) { libraryView.back(); return; }

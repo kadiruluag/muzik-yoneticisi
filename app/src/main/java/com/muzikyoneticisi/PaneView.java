@@ -786,6 +786,12 @@ public class PaneView extends LinearLayout {
             chk.setVisibility(GONE);
         }
 
+        void iconSize(int dp) {
+            android.view.ViewGroup.LayoutParams lp = icon.getLayoutParams();
+            int px = Theme.dp(dp);
+            if (lp != null && lp.width != px) { lp.width = px; lp.height = px; icon.setLayoutParams(lp); }
+        }
+
         void tileStyle(int bg, int iconKind, int iconColor) {
             tile.setBackground(Theme.rounded(bg, 14));
             icon.set(iconKind).tint(iconColor);
@@ -807,6 +813,16 @@ public class PaneView extends LinearLayout {
                     o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), Theme.dp(14));
                 }
             });
+        }
+    }
+
+    /** Klasör simgesi: içi boşsa düz; müzik/fotoğraf/belge çoğunluktaysa sağ köşede rozetli. */
+    private static int folderIcon(FolderStats.Stat st) {
+        switch (FolderStats.dominant(st)) {
+            case 0: return IconView.FOLDER2_MUSIC;
+            case 1: return IconView.FOLDER2_PHOTO;
+            case 3: return IconView.FOLDER2_DOC;
+            default: return IconView.FOLDER2;
         }
     }
 
@@ -890,12 +906,14 @@ public class PaneView extends LinearLayout {
             int kc = tint(e.kind);
 
             if (sel) {
+                r.iconSize(26);
                 r.tileStyle(Theme.ACCENT, IconView.CHECK, Color.WHITE);
-            } else if (e.kind == Utils.K_FOLDER && xs) {
-                r.tileStyle(Color.TRANSPARENT, IconView.FOLDER, 0xFFF2B01E);
             } else if (e.kind == Utils.K_FOLDER) {
-                r.tileStyle((kc & 0x00FFFFFF) | 0x2E000000, IconView.FOLDER, kc);
+                r.iconSize(46);
+                FolderStats.Stat fs0 = FolderStats.cached(e.f);
+                r.tileStyle(Color.TRANSPARENT, folderIcon(fs0), 0xFF4FC3F7);
             } else {
+                r.iconSize(26);
                 r.tileStyle(Theme.SURFACE2, iconFor(e.kind), kc);
             }
 
@@ -909,7 +927,10 @@ public class PaneView extends LinearLayout {
                 else {
                     if (m != null && m.children >= 0) r.sub1.setText(m.children + " öğe  ·  " + base);
                     FolderStats.get(e.f, st -> {
-                        if (path.equals(r.path)) r.sub1.setText(FolderStats.text(st) + "  ·  " + Utils.date(e.mtime));
+                        if (path.equals(r.path)) {
+                            r.sub1.setText(FolderStats.text(st) + "  ·  " + Utils.date(e.mtime));
+                            if (!selected.contains(path)) r.icon.set(folderIcon(st)).tint(0xFF4FC3F7);
+                        }
                     });
                 }
             } else if (e.kind == Utils.K_AUDIO) {
