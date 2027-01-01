@@ -991,7 +991,6 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             tagAction();
         })));
         d.add(dk(IconView.SHARE, "Paylaş", "Paylaş", false, () -> need(p, s -> shareSelected())));
-        d.add(dk(IconView.INFO, "Bilgi", "Bilgi", false, () -> need(p, s -> showProperties(s))));
         d.add(dk(IconView.SELECT_ALL, "Tümünü seç", "Tümü", false, p::selectAll));
         d.add(dk(IconView.SWAP, "Seçimi ters çevir", "Ters", false, p::invertSelection));
         d.add(dk(IconView.ARCHIVE, "ZIP olarak sıkıştır", "ZIP", false, () -> need(p, s -> zip(s))));

@@ -397,7 +397,7 @@ public final class PlayerUi implements Player.Listener {
         LongPress.on(popFavHolder, 400, () -> { File cf = pl.current(); if (cf != null) PlaylistView.pickAndAdd(act, java.util.Collections.singletonList(cf)); });
         btnRow.addView(btn(IconView.UP, 44, 24, this::hidePopup), new LinearLayout.LayoutParams(Theme.dp(44), Theme.dp(44)));
         btnRow.addView(new View(a), new LinearLayout.LayoutParams(0, 1, 1f));
-        btnRow.addView(popFavHolder, new LinearLayout.LayoutParams(Theme.dp(44), Theme.dp(44)));
+        btnRow.addView(btn(IconView.INFO, 44, 24, this::showFileInfo), new LinearLayout.LayoutParams(Theme.dp(44), Theme.dp(44)));
         btnRow.addView(btn(IconView.MORE, 44, 24, () -> PlayOptions.show(act)), new LinearLayout.LayoutParams(Theme.dp(44), Theme.dp(44)));
         card.addView(top, new LinearLayout.LayoutParams(-1, 0, 1f));
 
@@ -492,21 +492,9 @@ public final class PlayerUi implements Player.Listener {
         LinearLayout.LayoutParams epl = new LinearLayout.LayoutParams(-1, (int) (a.getResources().getDisplayMetrics().heightPixels * 0.40f));
         epl.topMargin = Theme.dp(12);
         card.addView(eqScroll, epl);
-        FrameLayout stop = new FrameLayout(a);
-        android.graphics.drawable.GradientDrawable sbg = new android.graphics.drawable.GradientDrawable();
-        sbg.setCornerRadius(Theme.dp(22));
-        sbg.setColor(0);
-        stop.setBackground(new android.graphics.drawable.RippleDrawable(
-                ColorStateList.valueOf((Theme.TEXT & 0x00FFFFFF) | 0x33000000), sbg, null));
-        stop.addView(new IconView(a, IconView.STOP, Theme.TEXT), new FrameLayout.LayoutParams(Theme.dp(20), Theme.dp(20), Gravity.CENTER));
-        stop.setContentDescription("Durdur ve kapat");
-        stop.setOnClickListener(v -> { hidePopup(); pl.stop(); });
-        LinearLayout.LayoutParams stp = new LinearLayout.LayoutParams(Theme.dp(96), Theme.dp(42));
-        stp.gravity = Gravity.CENTER_HORIZONTAL;
-        stp.topMargin = Theme.dp(12);
-        LinearLayout.LayoutParams stl = new LinearLayout.LayoutParams(Theme.dp(46), Theme.dp(26));
+        LinearLayout.LayoutParams stl = new LinearLayout.LayoutParams(Theme.dp(52), Theme.dp(36));
         stl.topMargin = Theme.dp(2);
-        bigCol.addView(stop, stl);
+        bigCol.addView(popFavHolder, stl);   // durdur düğmesi kalktı: yerine favori kalbi
         card.addView(pQueue, new LinearLayout.LayoutParams(-1, -2));
         lib = new PopupLibrary(act, pl);
         lib.setVisibility(View.GONE);
