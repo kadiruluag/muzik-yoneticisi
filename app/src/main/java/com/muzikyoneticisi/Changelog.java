@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Yan paneldeki simgeler üst ve alt kenara yaklaşırken yumuşakça soluyor, aniden kesilmiyor.\n"
+            "Sırala menüsü sadeleştirildi: simgesiz, seçili ölçüt işaretli, yön için “A → Z / Z → A”, “Eskiden yeniye / Yeniden eskiye” gibi anlaşılır seçenekler.\n"
+          + "Yan paneldeki simgeler üst ve alt kenara yaklaşırken yumuşakça soluyor, aniden kesilmiyor.\n"
           + "Klasöre taşı/kopyala artık onay penceresi gösteriyor: öğe sayısı ve toplam boyut, “Taşıma modu (kaynak dosyaları sil)” kutusu ve hedef yolu.\n"
           + "Filtre satırı ile klasör yolu arasındaki boşluk daraltıldı.\n"
           + "Sıralama artık klasör başına hatırlanıyor; Download klasörü varsayılan olarak son eklenen üstte. APK’ya dokununca doğrudan yükleyiciye aktarılıyor (ilk seferde “bu kaynaktan yükle” izni istenir).\n"

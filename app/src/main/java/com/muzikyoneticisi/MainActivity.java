@@ -2132,25 +2132,63 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         final int[] cs = PaneView.sortOf(sd);
         final int cur = cs[0];
         final boolean asc = cs[1] == 1;
-        Sheet s = new Sheet(this).title(sd == null ? "Sırala" : "Sırala · " + sd.getName() + " (hatırlanır)");
+        final Sheet s = new Sheet(this).title("Sırala");
+        if (sd != null) {
+            TextView sub = Theme.text(this, "“" + sd.getName() + "” klasörü için, hatırlanır", 12, Theme.TEXT3, false);
+            sub.setPadding(Theme.dp(4), 0, Theme.dp(4), Theme.dp(8));
+            s.add(sub);
+        }
         String[] names = {"Ada göre", "Tarihe göre", "Boyuta göre", "Türe göre"};
-        for (int i = 0; i < names.length; i++) {
-            final int idx = i;
-            s.item(IconView.SORT, (cur == i ? "✓  " : "     ") + names[i], () -> {
+        for (int i2 = 0; i2 < names.length; i2++) {
+            final int idx = i2;
+            final boolean on = cur == i2;
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(Theme.dp(14), Theme.dp(13), Theme.dp(14), Theme.dp(13));
+            row.setBackground(on ? Theme.rounded((Theme.ACCENT & 0x00FFFFFF) | 0x26000000, 12) : Theme.ripple(Theme.rounded(Color.TRANSPARENT, 12), 12));
+            TextView t = Theme.text(this, names[i2], 16, on ? Theme.ACCENT : Theme.TEXT, on);
+            row.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
+            if (on) row.addView(Theme.text(this, "✓", 18, Theme.ACCENT, true));
+            row.setOnClickListener(v -> {
+                s.dismiss();
                 PaneView.setSort(sd, idx, asc);
                 for (PaneView p : panes) p.resort();
             });
+            s.add(row);
         }
-        s.item(IconView.SWAP, asc ? "Sıra: artan  →  azalan yap" : "Sıra: azalan  →  artan yap", () -> {
-            PaneView.setSort(sd, cur, !asc);
-            for (PaneView p : panes) p.resort();
-        });
-        s.item(IconView.SORT, "Bu sıralamayı diğer klasörlerin varsayılanı yap", () -> {
+        // yön: seçili ölçüte göre anlaşılır ifadelerle
+        String[][] dirs = {{"A → Z", "Z → A"}, {"Eskiden yeniye", "Yeniden eskiye"}, {"Küçükten büyüğe", "Büyükten küçüğe"}, {"A → Z", "Z → A"}};
+        TextView dl = Theme.text(this, "Yön", 12, Theme.TEXT3, true);
+        dl.setPadding(Theme.dp(4), Theme.dp(14), Theme.dp(4), Theme.dp(6));
+        s.add(dl);
+        LinearLayout seg = new LinearLayout(this);
+        seg.setBackground(Theme.rounded(Theme.SURFACE2, 12));
+        seg.setPadding(Theme.dp(3), Theme.dp(3), Theme.dp(3), Theme.dp(3));
+        for (int k = 0; k < 2; k++) {
+            final boolean up = k == 0;
+            final boolean on = asc == up;
+            TextView b = Theme.text(this, dirs[Math.max(0, Math.min(3, cur))][k], 14, on ? Color.WHITE : Theme.TEXT2, true);
+            b.setGravity(Gravity.CENTER);
+            b.setPadding(Theme.dp(6), Theme.dp(10), Theme.dp(6), Theme.dp(10));
+            if (on) b.setBackground(Theme.rounded(Theme.ACCENT, 10));
+            b.setOnClickListener(v -> {
+                s.dismiss();
+                PaneView.setSort(sd, cur, up);
+                for (PaneView p : panes) p.resort();
+            });
+            seg.addView(b, new LinearLayout.LayoutParams(0, -2, 1f));
+        }
+        s.add(seg);
+        TextView def = Theme.text(this, "Bu sıralamayı diğer klasörlerin varsayılanı yap", 13, Theme.TEXT2, false);
+        def.setPadding(Theme.dp(4), Theme.dp(16), Theme.dp(4), Theme.dp(6));
+        def.setOnClickListener(v -> {
+            s.dismiss();
             Prefs.puti("sort", cur);
             Prefs.putFlag("asc", asc);
             for (PaneView p : panes) p.resort();
             Utils.toast(this, "Kayıtlı klasörler hariç tüm klasörlerde bu sıralama kullanılacak");
         });
+        s.add(def);
         s.show();
     }
 
