@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Sürükleyerek çoklu seçim: seçim modu açıkken satırın sol kenarından (kapak/onay kutusu) parmağı aşağı ya da yukarı kaydır, geçtiğin öğeler seçilir; kenara yaklaşınca liste kendiliğinden kayar. Seçili bir satırdan başlarsan seçimi kaldırır.\n"
+            "Çoklu seçim açıkken üstteki sıralama düğmesi “seçim seçenekleri” düğmesine dönüşür (tümünü seç, seçimi kaldır, aralığı seç, ters çevir, müzikleri seç, özellikler).\n"
+          + "Sürükleyerek çoklu seçim: seçim modu açıkken satırın sol kenarından (kapak/onay kutusu) parmağı aşağı ya da yukarı kaydır, geçtiğin öğeler seçilir; kenara yaklaşınca liste kendiliğinden kayar. Seçili bir satırdan başlarsan seçimi kaldırır.\n"
           + "Kaydırma tutamacı yenilendi: kenara yaslı, içinde ▲▼ okları olan renkli tutamaç; kullanılınca belirginleşir, sonra solar ve bir kez yanıp söner.\n"
           + "Üç çizgi (menü) düğmesi yan çubuğun en üstüne taşındı; dokununca menü açılır, yana sürüklenince çubuk karşı kenara geçer.\n"
           + "Açılır oynatıcı daha ferah: şarkı adı tam genişlikte, kalp/⋮/yukarı düğmeleri sağ üstte, üstten daha az boşluk.\n"

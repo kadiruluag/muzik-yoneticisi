@@ -52,7 +52,8 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     private TextView[] tabs = new TextView[2];
     private TextView title, subtitle;
     private LinearLayout topBar, searchBar, selBar, pasteBar;
-    private IconView navIcon;
+    private IconView navIcon, sortIcon;
+    private FrameLayout sortBtn;
     private EditText searchInput;
     private TextView pasteText;
     private PlayerUi playerUi;
@@ -421,7 +422,12 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         LongPress.on(tc, 450, () -> { active().open(Storage.primary()); Utils.toast(this, "Kök klasör (0)"); });
         topBar.addView(tc, tp);
         if (!xp) {
-            topBar.addView(iconButton(IconView.SORT, this::sortMenu), new LinearLayout.LayoutParams(Theme.dp(48), Theme.dp(48)));
+            sortBtn = new FrameLayout(this);
+            sortBtn.setBackground(Theme.rippleCircle(0));
+            sortIcon = new IconView(this, IconView.SORT, Theme.TEXT);
+            sortBtn.addView(sortIcon, new FrameLayout.LayoutParams(Theme.dp(23), Theme.dp(23), Gravity.CENTER));
+            sortBtn.setOnClickListener(v -> { if (active().inSelection()) advancedSelectionMenu(v); else sortMenu(); });
+            topBar.addView(sortBtn, new LinearLayout.LayoutParams(Theme.dp(48), Theme.dp(48)));
         }
         moreBtn = iconButton(IconView.MORE, this::moreMenu);
         topBar.addView(moreBtn, new LinearLayout.LayoutParams(Theme.dp(48), Theme.dp(48)));
@@ -649,6 +655,8 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
                 .item(IconView.CLOSE, "Listedeki tüm seçimleri kaldır", p::clearSelection)
                 .item(IconView.MOVE, "İlk ve son seçilen öğelerin arasını seç", p::selectRange)
                 .item(IconView.SWAP, "Seçimi tersine çevir", p::invertSelection)
+                .item(IconView.NOTE, "Bu klasördeki müzikleri seç", () -> p.selectWhere(Utils.K_AUDIO))
+                .item(IconView.INFO, "Seçilenlerin özellikleri", () -> showProperties(p.selectedFiles()))
                 .show(anchor);
     }
 
@@ -2103,7 +2111,9 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             title.setText(p.selectedCount() + " seçili");
             subtitle.setText("Eylem seç ya da ✕ ile bırak");
             navIcon.set(IconView.CLOSE);
+            if (sortIcon != null) { sortIcon.set(IconView.SELECT_ALL); sortIcon.tint(Theme.ACCENT); }
         } else {
+            if (sortIcon != null) { sortIcon.set(IconView.SORT); sortIcon.tint(Theme.TEXT); }
             File d = p.dir();
             title.setText(p.isSearch() ? "Arama sonuçları" : (d == null ? "" : (d.getParentFile() == null ? "Kök" : d.getName())));
             subtitle.setText(d == null ? "" : crumbs(d));
