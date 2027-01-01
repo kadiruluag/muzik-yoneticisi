@@ -49,7 +49,7 @@ public class CutActivity extends Activity {
         String p = getIntent().getStringExtra("path");
         if (p == null) { finish(); return; }
         file = new File(p);
-        if (!AudioCut.supports(file)) { Utils.toast(this, "Kesme MP3, WAV, M4A ve FLAC için"); finish(); return; }
+        if (!AudioCut.supports(file)) { Utils.toast(this, "Kesme MP3, WAV ve M4A için"); finish(); return; }
         try { dur = readDuration(); } catch (Exception e) { Utils.toast(this, "Dosya okunamadı"); finish(); return; }
         try { Player.get(this).pause(); } catch (Exception ignored) { }
         buildUi();
@@ -173,9 +173,7 @@ public class CutActivity extends Activity {
         LinearLayout.LayoutParams qb = new LinearLayout.LayoutParams(-1, -2);
         qb.topMargin = Theme.dp(10);
         c.addView(quickBtn, qb);
-        TextView note = Theme.text(this, AudioCut.isFlac(file)
-                ? "FLAC kesit MP3 (320 kbps) olarak kaydedilir. Özgün FLAC değişmez, kesit yanına yeni dosya olarak eklenir."
-                : "Kayıpsız kesilir: yeniden kodlanmaz, ses kalitesi düşmez. Özgün dosya değişmez, kesit yanına yeni dosya olarak kaydedilir.", 12, Theme.TEXT3, false);
+        TextView note = Theme.text(this, "Kayıpsız kesilir: yeniden kodlanmaz, ses kalitesi düşmez. Özgün dosya değişmez, kesit yanına yeni dosya olarak kaydedilir.", 12, Theme.TEXT3, false);
         LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(-1, -2);
         nl.topMargin = Theme.dp(10);
         c.addView(note, nl);

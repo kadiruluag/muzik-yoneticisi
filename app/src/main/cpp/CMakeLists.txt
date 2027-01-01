@@ -1,8 +1,0 @@
-cmake_minimum_required(VERSION 3.10)
-project(lamejni C)
-file(GLOB LAME_SRC ${CMAKE_SOURCE_DIR}/lame/*.c)
-add_library(lamejni SHARED ${LAME_SRC} lame_jni.c)
-target_include_directories(lamejni PRIVATE ${CMAKE_SOURCE_DIR}/lame)
-target_compile_definitions(lamejni PRIVATE ieee754_float32_t=float STDC_HEADERS=1 HAVE_STDINT_H=1 HAVE_LIMITS_H=1 HAVE_STRCHR=1 HAVE_MEMCPY=1 HAVE_ERRNO_H=1 HAVE_STRING_H=1 HAVE_INTTYPES_H=1 HAVE_UNISTD_H=1 HAVE_STDLIB_H=1 HAVE_SYS_TYPES_H=1 HAVE_SYS_STAT_H=1 HAVE_MEMORY_H=1 HAVE_STRINGS_H=1)
-target_compile_options(lamejni PRIVATE -O2 -w)
-target_link_libraries(lamejni m log)
