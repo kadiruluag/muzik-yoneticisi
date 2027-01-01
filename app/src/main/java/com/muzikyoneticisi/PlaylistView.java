@@ -97,6 +97,34 @@ public final class PlaylistView extends FrameLayout {
     private void renderLists() {
         title.setText("Çalma listeleri");
         final int ink = Theme.TEXT;
+        // en üstte: yeni liste ve çalan kuyruğu tek dokunuşla listeye kaydet
+        LinearLayout topRow = new LinearLayout(a);
+        TextView add = Theme.text(a, "＋  Yeni liste", 15, 0xFFFFFFFF, true);
+        add.setGravity(Gravity.CENTER);
+        add.setBackground(Theme.accentGradient(22));
+        add.setOnClickListener(v -> Sheet.input(a, "Yeni çalma listesi", "Liste adı", "", "Oluştur", nm -> {
+            if (!Playlists.create(nm)) Utils.toast(a, "Bu ad boş ya da zaten var"); else { open = nm.trim(); render(); }   // doğrudan açılır: “Müzik ara ve ekle” hemen orada
+        }));
+        topRow.addView(add, new LinearLayout.LayoutParams(0, Theme.dp(48), 1f));
+        TextView saveQ = Theme.text(a, "Kuyruğu kaydet", 15, Theme.ACCENT, true);
+        saveQ.setGravity(Gravity.CENTER);
+        saveQ.setBackground(Theme.rounded((Theme.ACCENT & 0x00FFFFFF) | 0x22000000, 22));
+        saveQ.setOnClickListener(v -> {
+            final List<String> q = new ArrayList<>();
+            for (File f : Player.get(a).queue()) q.add(f.getAbsolutePath());
+            if (q.isEmpty()) { Utils.toast(a, "Çalan kuyruk boş"); return; }
+            File cur = Player.get(a).current();
+            Sheet.input(a, "Kuyruğu listeye kaydet", "Liste adı", cur == null ? "" : "Kuyruk", "Kaydet", nm -> {
+                if (Playlists.create(nm)) { Playlists.add(nm.trim(), q); open = nm.trim(); render(); Utils.toast(a, q.size() + " şarkı kaydedildi"); }
+                else Utils.toast(a, "Bu ad boş ya da zaten var");
+            });
+        });
+        LinearLayout.LayoutParams sql = new LinearLayout.LayoutParams(0, Theme.dp(48), 1f);
+        sql.leftMargin = Theme.dp(10);
+        topRow.addView(saveQ, sql);
+        LinearLayout.LayoutParams trp = new LinearLayout.LayoutParams(-1, -2);
+        trp.bottomMargin = Theme.dp(14);
+        list.addView(topRow, trp);
         flatRow(IconView.CLOCK_ADD, "Son eklenen şarkılar", ink, () -> smartOpen("Son eklenen", recentAdded(100)));
         flatRow(IconView.HEART_FILL, "Favori şarkılar", ink, () -> { open = Playlists.FAV; render(); });
         TextView sec = Theme.text(a, "Çalma listelerin", 15, Theme.ACCENT, true);
@@ -109,13 +137,6 @@ public final class PlaylistView extends FrameLayout {
             final String name = n;
             flatRow(IconView.LIST, n, ink, () -> { open = name; render(); });
         }
-        TextView add = outline("＋  Yeni Çalma Listesi", Theme.ACCENT);
-        add.setOnClickListener(v -> Sheet.input(a, "Yeni çalma listesi", "Liste adı", "", "Oluştur", nm -> {
-            if (!Playlists.create(nm)) Utils.toast(a, "Bu ad boş ya da zaten var"); else { open = nm.trim(); render(); customize(open); }
-        }));
-        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(-2, -2);
-        ap.topMargin = Theme.dp(14);
-        list.addView(add, ap);
         TextView sec2 = Theme.text(a, "Diğer listeler", 15, Theme.ACCENT, true);
         LinearLayout.LayoutParams sp2 = new LinearLayout.LayoutParams(-1, -2);
         sp2.topMargin = Theme.dp(22);
@@ -526,11 +547,12 @@ public final class PlaylistView extends FrameLayout {
         final List<String> names = Playlists.names();
         List<String> labels = new ArrayList<>();
         for (String n : names) labels.add((Playlists.FAV.equals(n) ? "♥ " : "") + n + "  (" + Playlists.count(n) + ")");
-        labels.add("＋ Yeni liste…");
-        Sheet.choose(a, "Hangi listeye eklensin?", labels, i -> {
+        labels.add(0, "＋ Yeni liste…");
+        Sheet.choose(a, "Hangi listeye eklensin?", labels, i0 -> {
+            final int i = i0 - 1;   // 0 = yeni liste
             final List<String> ps = new ArrayList<>();
             for (File f : files) ps.add(f.getAbsolutePath());
-            if (i < names.size()) { int n = Playlists.add(names.get(i), ps); Utils.toast(a, n + " parça eklendi · " + names.get(i)); }
+            if (i >= 0) { int n = Playlists.add(names.get(i), ps); Utils.toast(a, n + " parça eklendi · " + names.get(i)); }
             else Sheet.input(a, "Yeni çalma listesi", "Liste adı", "", "Oluştur", nm -> {
                 if (Playlists.create(nm)) { Playlists.add(nm.trim(), ps); Utils.toast(a, "Liste oluşturuldu · " + ps.size() + " parça"); }
                 else Utils.toast(a, "Bu ad boş ya da zaten var");
