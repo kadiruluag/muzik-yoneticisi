@@ -8,6 +8,7 @@ import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.ViewConfiguration;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
@@ -336,10 +337,15 @@ public final class DockMenu {
 
         // tutamaç: yana sürükleyince çubuk karşı kenara geçer
         FrameLayout handle = new FrameLayout(act);
-        View pill = new View(act);
-        pill.setBackground(Theme.rounded(Theme.SURFACE3, 4));
-        handle.addView(pill, new FrameLayout.LayoutParams(Theme.dp(30), Theme.dp(5), Gravity.CENTER));
-        inner.addView(handle, new LinearLayout.LayoutParams(-1, Theme.dp(24)));
+        if (navIcon != null) {
+            if (navIcon.getParent() instanceof ViewGroup) ((ViewGroup) navIcon.getParent()).removeView(navIcon);
+            handle.addView(navIcon, new FrameLayout.LayoutParams(Theme.dp(26), Theme.dp(26), Gravity.CENTER));
+        } else {
+            View pill = new View(act);
+            pill.setBackground(Theme.rounded(Theme.SURFACE3, 4));
+            handle.addView(pill, new FrameLayout.LayoutParams(Theme.dp(30), Theme.dp(5), Gravity.CENTER));
+        }
+        inner.addView(handle, new LinearLayout.LayoutParams(-1, Theme.dp(46)));
         attachSideDrag(handle);
         infoTv = Theme.text(act, info, 11, Theme.ACCENT, true);
         infoTv.setGravity(Gravity.CENTER);
@@ -551,13 +557,16 @@ public final class DockMenu {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     d[0] = e.getRawX();
+                    tapOk = true;
                     for (View p = v; p.getParent() instanceof View; p = (View) p.getParent()) p.getParent().requestDisallowInterceptTouchEvent(true);
                     return true;
                 case MotionEvent.ACTION_MOVE:
+                    if (Math.abs(e.getRawX() - d[0]) > Theme.dp(8)) tapOk = false;
                     if (!snapped && Math.abs(e.getRawX() - d[0]) > Theme.dp(40)) { snapped = true; if (toggle != null) toggle.run(); }
                     return true;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL: {
+                    if (e.getActionMasked() == MotionEvent.ACTION_UP && tapOk && !snapped && menuTap != null) menuTap.run();
                     snapped = false;
                     return true;
                 }
@@ -575,7 +584,9 @@ public final class DockMenu {
         panel.setBackground(g);
     }
 
-    private boolean snapped;
+    private boolean snapped, tapOk;
+    public static IconView navIcon;
+    public static Runnable menuTap;
 
     // ------------------------------------------------------------ kapat
 

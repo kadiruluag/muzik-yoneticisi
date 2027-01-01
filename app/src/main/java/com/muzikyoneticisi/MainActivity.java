@@ -397,10 +397,10 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         nav.setBackground(Theme.rippleCircle(0));
         navIcon = new IconView(this, IconView.MENU, Theme.TEXT);
         nav.addView(navIcon, new FrameLayout.LayoutParams(Theme.dp(24), Theme.dp(24), Gravity.CENTER));
-        nav.setOnClickListener(v -> {
-            if (active().inSelection()) active().clearSelection(); else openDrawer();
-        });
-        topBar.addView(nav, new LinearLayout.LayoutParams(Theme.dp(48), Theme.dp(48)));
+        // üç çizgi artık yan çubuğun tutamacında (DockMenu); üst çubukta yer açılır
+        DockMenu.navIcon = navIcon;
+        DockMenu.menuTap = () -> { if (active().inSelection()) active().clearSelection(); else openDrawer(); };
+        topBar.addView(new View(this), new LinearLayout.LayoutParams(Theme.dp(12), Theme.dp(48)));
         LinearLayout tc = new LinearLayout(this);
         topTc = tc;
         tc.setOrientation(LinearLayout.VERTICAL);
