@@ -804,7 +804,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             Utils.toast(this, on ? "Çoklu seçim açık: seçmek için dosyalara dokun" : "Çoklu seçim kapandı");
             updateBars();
         }, false, p.selectMode() || p.inSelection()});
-        d.add(dk(IconView.TRASH, inTrash ? "Kalıcı olarak sil" : "Çöp kutusuna at", inTrash ? "Sil" : "Çöp", true,
+        d.add(dk(IconView.TRASH, inTrash ? "Kalıcı olarak sil" : "Çöp kutusuna at", "Sil", true,
                 () -> need(p, s -> { if (inTrash) deleteSelected(); else trashSelected(); })));
         d.add(dk(IconView.COPY, "Panoya kopyala", "Kopyala", false, () -> need(p, s -> setClip(s, false))));
         d.add(dk(IconView.MOVE, "Panoya kes (taşımak için)", "Kes", false, () -> need(p, s -> setClip(s, true))));
