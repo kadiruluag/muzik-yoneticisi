@@ -156,7 +156,7 @@ public final class Player {
             if (q.isEmpty() || mapped < 0) return false;
             repeat = o.optInt("rep", 0);
             shuffle = o.optBoolean("shuf", false);
-            startPos = Math.max(0, o.optInt("pos", 0) - 500);
+            startPos = 0;   // uygulama açılınca şarkı baştan başlasın
             play(q, mapped);
             return true;
         } catch (Throwable e) { return false; }

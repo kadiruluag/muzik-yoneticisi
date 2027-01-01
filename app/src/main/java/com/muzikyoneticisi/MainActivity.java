@@ -475,47 +475,62 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, -2, 1f);
         cp.leftMargin = Theme.dp(10);
         npStrip.addView(col2, cp);
-        npEq = new View(this) {
+        npEq = new View(this) {   // SoundCloud tarzı dalga formu: çalınan kısım renkli, kalanı soluk; dokun/sürükle ile sar
             private final android.graphics.Paint pt = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-            private final float[] spec = new float[Viz.N];
-            private final float[] lvl = new float[9];
-            private long lastT;
+            private boolean seeking;
+            private float seekFrac;
             @Override protected void onDraw(android.graphics.Canvas cv) {
-                // gerçek ses spektrumu: çalan parçanın o anki frekans bantları
-                boolean have = false;
-                try {
-                    Player pl = Player.get(getContext());
-                    File cf = pl.current();
-                    if (pl.isPlaying() && cf != null) {
-                        Wave.Result r = Wave.cached(cf);
-                        if (r != null && r.spec != null) { r.at(pl.vizPos() + 35, spec); have = true; }
-                        else if (Viz.live) { System.arraycopy(Viz.raw, 0, spec, 0, Viz.N); have = true; }
-                    }
-                } catch (Throwable ignored) { }
-                long now = android.os.SystemClock.uptimeMillis();
-                float dt = lastT == 0 ? 0.016f : Math.min(0.05f, (now - lastT) / 1000f);
-                lastT = now;
-                int bars = lvl.length;
-                float bw = Theme.dp(3.2f), gap = Theme.dp(2.6f), h = getHeight();
-                for (int i = 0; i < bars; i++) {
-                    float a = 0.04f;
-                    if (have) {
-                        int b0 = (int) (Math.pow(i / (float) bars, 1.5) * 34), b1 = Math.max(b0 + 1, (int) (Math.pow((i + 1) / (float) bars, 1.5) * 34));
-                        float sum = 0; int c2 = 0;
-                        for (int k = b0; k < b1 && k < Viz.N; k++) { sum += spec[k]; c2++; }
-                        a = Math.max(0.04f, Math.min(1f, (c2 == 0 ? 0f : sum / c2) * 1.5f));
-                    }
-                    lvl[i] += (a - lvl[i]) * (1f - (float) Math.exp(-dt * (a > lvl[i] ? 40f : 9f)));
-                    float bh = Math.max(Theme.dp(2), h * lvl[i]);
+                float w = getWidth(), h = getHeight();
+                if (w <= 0) return;
+                Player pl = Player.get(getContext());
+                File cf = pl.current();
+                Wave.Result r = cf == null ? null : Wave.cached(cf);
+                int dur = pl.dur();
+                float prog = seeking ? seekFrac : (dur > 0 ? Math.min(1f, pl.pos() / (float) dur) : 0f);
+                float bw = Theme.dp(2.2f), gap = Theme.dp(1.3f);
+                int n = Math.max(8, (int) (w / (bw + gap)));
+                float mid = h * 0.66f;
+                float mx = 0.0001f;
+                if (r != null && r.peaks != null) for (float v : r.peaks) if (v > mx) mx = v;
+                for (int i = 0; i < n; i++) {
+                    float a;
+                    if (r != null && r.peaks != null && r.peaks.length > 0) {
+                        int b0 = (int) ((long) i * r.peaks.length / n), b1 = Math.max(b0 + 1, (int) ((long) (i + 1) * r.peaks.length / n));
+                        float m = 0;
+                        for (int k = b0; k < b1 && k < r.peaks.length; k++) m = Math.max(m, r.peaks[k]);
+                        a = Math.max(0.08f, Math.min(1f, m / mx));
+                    } else a = 0.12f + 0.1f * (float) Math.abs(Math.sin(i * 0.7));
                     float x = i * (bw + gap);
-                    pt.setShader(new android.graphics.LinearGradient(0, h - bh, 0, h, Theme.ACCENT2, PlayerUi.RED, android.graphics.Shader.TileMode.CLAMP));
-                    cv.drawRoundRect(new android.graphics.RectF(x, h - bh, x + bw, h), bw / 2, bw / 2, pt);
+                    boolean played = (i + 0.5f) / n <= prog;
+                    int col = played ? PlayerUi.RED : Theme.TEXT3;
+                    float up = mid * a, dn = (h - mid) * a * 0.7f;
+                    pt.setColor(col);
+                    pt.setAlpha(played ? 255 : 150);
+                    cv.drawRoundRect(new android.graphics.RectF(x, mid - up, x + bw, mid), bw / 2, bw / 2, pt);
+                    pt.setAlpha(played ? 110 : 60);   // alttaki yansıma
+                    cv.drawRoundRect(new android.graphics.RectF(x, mid + Theme.dp(0.6f), x + bw, mid + Theme.dp(0.6f) + dn), bw / 2, bw / 2, pt);
                 }
-                pt.setShader(null);
                 if (isShown()) postInvalidateOnAnimation();
             }
+            @Override public boolean onTouchEvent(android.view.MotionEvent ev) {
+                float f = Math.max(0f, Math.min(1f, ev.getX() / Math.max(1f, getWidth())));
+                switch (ev.getActionMasked()) {
+                    case android.view.MotionEvent.ACTION_DOWN:
+                        seeking = true; seekFrac = f;
+                        if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+                        return true;
+                    case android.view.MotionEvent.ACTION_MOVE: seekFrac = f; invalidate(); return true;
+                    case android.view.MotionEvent.ACTION_UP: {
+                        Player pl = Player.get(getContext());
+                        if (pl.dur() > 0) pl.seekTo((int) (pl.dur() * f));
+                        seeking = false; invalidate(); return true;
+                    }
+                    case android.view.MotionEvent.ACTION_CANCEL: seeking = false; return true;
+                    default: return true;
+                }
+            }
         };
-        LinearLayout.LayoutParams ep = new LinearLayout.LayoutParams(Theme.dp(9 * 6 - 3), Theme.dp(30));
+        LinearLayout.LayoutParams ep = new LinearLayout.LayoutParams(Theme.dp(104), Theme.dp(34));
         ep.leftMargin = Theme.dp(8);
         npStrip.addView(npEq, ep);
         npStrip.setOnClickListener(v -> { playerUi.popup.bringToFront(); playerUi.showPopup(); });
