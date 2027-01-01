@@ -81,10 +81,28 @@ public final class PlayerUi implements Player.Listener {
     private FrameLayout bgBtn;
     private boolean vizOn;
 
+    /** Kırmızı minik düğme kenardan içeri kayar, birkaç saniye durur ve geri çekilir; basınca arka plan seçilir. */
+    private final Runnable peekRun = new Runnable() {
+        @Override public void run() {
+            if (vizOn && popupShown && bgBtn != null) {
+                bgBtn.animate().cancel();
+                bgBtn.setTranslationX(Theme.dp(48));
+                bgBtn.animate().translationX(0).setDuration(300).setInterpolator(new android.view.animation.OvershootInterpolator(1.3f))
+                        .withEndAction(() -> h.postDelayed(() -> { if (bgBtn != null) bgBtn.animate().translationX(Theme.dp(48)).setDuration(240).start(); }, 2600)).start();
+            }
+            h.postDelayed(this, 7500);
+        }
+    };
+
     private void setVizOn(boolean on) {
         vizOn = on;
         if (bassViz != null) bassViz.setVisibility(on ? View.VISIBLE : View.GONE);
-        if (bgBtn != null) bgBtn.setVisibility(on ? View.VISIBLE : View.GONE);
+        if (bgBtn != null) {
+            bgBtn.animate().cancel();
+            h.removeCallbacks(peekRun);
+            if (on) { bgBtn.setTranslationX(Theme.dp(48)); bgBtn.setVisibility(View.VISIBLE); h.postDelayed(peekRun, 700); }
+            else bgBtn.setVisibility(View.GONE);
+        }
         if (bassViz != null) bassViz.invalidate();
     }
 
@@ -331,8 +349,8 @@ public final class PlayerUi implements Player.Listener {
         bassViz.setVisibility(View.GONE);
         coverBox.addView(bassViz, new FrameLayout.LayoutParams(-1, -1));
         bgBtn = new FrameLayout(a);
-        bgBtn.setBackground(Theme.rounded(0x88000000, 18));
-        bgBtn.addView(new IconView(a, IconView.IMAGE, 0xFFFFFFFF), new FrameLayout.LayoutParams(Theme.dp(18), Theme.dp(18), Gravity.CENTER));
+        bgBtn.setBackground(Theme.rounded(0xFFFF1133, 5));   // minik kıpkırmızı dikdörtgen
+        bgBtn.addView(new IconView(a, IconView.IMAGE, 0xFFFFFFFF), new FrameLayout.LayoutParams(Theme.dp(11), Theme.dp(11), Gravity.CENTER));
         bgBtn.setContentDescription("Arka plan fotoğrafı");
         bgBtn.setVisibility(View.GONE);
         bgBtn.setOnClickListener(v -> {
@@ -341,8 +359,8 @@ public final class PlayerUi implements Player.Listener {
             act.startActivityForResult(Intent.createChooser(in, "Arka plan fotoğrafı"), 7710);
         });
         bgBtn.setOnLongClickListener(v -> { new File(act.getFilesDir(), "viz_bg.jpg").delete(); loadVizBg(); Utils.toast(act, "Arka plan sıfırlandı"); return true; });
-        FrameLayout.LayoutParams bgp = new FrameLayout.LayoutParams(Theme.dp(36), Theme.dp(36), Gravity.BOTTOM | Gravity.END);
-        bgp.setMargins(0, 0, Theme.dp(12), Theme.dp(12));
+        FrameLayout.LayoutParams bgp = new FrameLayout.LayoutParams(Theme.dp(38), Theme.dp(16), Gravity.BOTTOM | Gravity.END);
+        bgp.setMargins(0, 0, 0, Theme.dp(18));
         coverBox.addView(bgBtn, bgp);
         setVizOn("1".equals(Prefs.get("bviz", "0")));
         loadVizBg();
