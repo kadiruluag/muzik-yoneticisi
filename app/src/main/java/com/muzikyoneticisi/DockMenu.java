@@ -97,8 +97,10 @@ public final class DockMenu {
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         t.setGravity(Gravity.CENTER);
         t.setRotation(right() ? 90f : -90f);   // solda: telefonu sağa çevirince, sağda: sola çevirince okunur
-        h.addView(t, new FrameLayout.LayoutParams(Theme.dp(160), Theme.dp(18), Gravity.CENTER));
-        c.addView(h, new LinearLayout.LayoutParams(-1, Theme.dp(164)));
+        // alan adın uzunluğu kadar: kısa ad kısa, uzun ad (en çok ~164 dp) uzun
+        int len = Math.min(Theme.dp(164), Math.max(Theme.dp(28), Math.round(t.getPaint().measureText(tabNames[idx])) + Theme.dp(10)));
+        h.addView(t, new FrameLayout.LayoutParams(len, Theme.dp(18), Gravity.CENTER));
+        c.addView(h, new LinearLayout.LayoutParams(-1, len + Theme.dp(4)));
         c.setOnClickListener(v -> { if (tabSel != null) tabSel.accept(1 - idx); });
         c.setOnLongClickListener(v -> { if (tabLong != null) tabLong.accept(idx); return true; });
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
