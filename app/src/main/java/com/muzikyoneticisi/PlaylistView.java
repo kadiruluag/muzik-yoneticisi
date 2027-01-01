@@ -161,6 +161,39 @@ public final class PlaylistView extends FrameLayout {
         list.addView(ext, ep);
     }
 
+    private static final java.util.concurrent.ConcurrentHashMap<String, Long> DUR = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private void totalDuration(final List<String> paths, final java.util.function.Consumer<Long> cb) {
+        final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+        final List<String> copy = new ArrayList<>(paths);
+        new Thread(() -> {
+            long sum = 0;
+            for (String p : copy) {
+                Long d = DUR.get(p);
+                if (d == null) {
+                    long v = 0;
+                    android.media.MediaMetadataRetriever r = new android.media.MediaMetadataRetriever();
+                    try {
+                        r.setDataSource(p);
+                        String x = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION);
+                        if (x != null) v = Long.parseLong(x);
+                    } catch (Throwable ignored) { } finally { try { r.release(); } catch (Throwable ignored) { } }
+                    d = v;
+                    DUR.put(p, d);
+                }
+                sum += d;
+            }
+            final long total = sum;
+            main.post(() -> cb.accept(total));
+        }).start();
+    }
+
+    private static String fmtTotal(long ms) {
+        long min = Math.round(ms / 60000.0);
+        if (min < 60) return min + " dk";
+        return (min / 60) + " sa " + (min % 60) + " dk";
+    }
+
     /** Otomatik kolaj kapaklı liste satırı. */
     private void coverRow(final String name, int color, final Runnable r) {
         LinearLayout row = new LinearLayout(a);
@@ -298,6 +331,13 @@ public final class PlaylistView extends FrameLayout {
             bl.bottomMargin = Theme.dp(14);
             list.addView(big, bl);
         }
+        // şarkı sayısı ve toplam süre (süre arka planda hesaplanır, bir kez bulunanlar hatırlanır)
+        final TextView info = Theme.text(a, paths.size() + " şarkı", 14, Theme.TEXT2, false);
+        info.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(-1, -2);
+        il.bottomMargin = Theme.dp(12);
+        list.addView(info, il);
+        totalDuration(paths, ms -> info.setText(paths.size() + " şarkı  •  " + fmtTotal(ms)));
         LinearLayout acts = new LinearLayout(a);
         TextView play = pill("▶  Çal", true), shuf = pill("⤮  Karışık", false), more = pill("⋮", false);
         play.setOnClickListener(v -> playFrom(paths, 0, false));
