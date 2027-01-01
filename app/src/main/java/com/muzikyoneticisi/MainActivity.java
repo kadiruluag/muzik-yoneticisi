@@ -264,6 +264,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             // liste ve mini oynatıcı çubuğun yanında kalır (oynatıcı biraz yana kayar)
             for (int ci = 0; ci < column.getChildCount(); ci++) {
                 View t = column.getChildAt(ci);
+                if (!xp && t == playerUi.compact) continue;   // mini oynatıcı tam genişlik kalır
                 if (!(t.getLayoutParams() instanceof LinearLayout.LayoutParams)) continue;
                 LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) t.getLayoutParams();
                 if (right) lp.rightMargin = w; else lp.leftMargin = w;

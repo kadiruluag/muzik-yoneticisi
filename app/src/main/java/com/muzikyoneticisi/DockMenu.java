@@ -131,9 +131,11 @@ public final class DockMenu {
     }
 
     private void fit() {
-        // çubuk, ana sütundaki ilk görünen öğenin (en üstteki mini oynatıcı) hizasından başlar
+        // çubuk mini oynatıcının altından başlar (oynatıcı tam genişlik kalır); oynatıcı yoksa ilk görünen öğenin hizasından
         int top = anchor != null ? anchor.getTop() : Theme.dp(56);
-        if (anchor != null && anchor.getParent() instanceof android.view.ViewGroup) {
+        if (topView != null && topView.getVisibility() == View.VISIBLE && topView.getHeight() > 0) {
+            top = topView.getBottom();
+        } else if (anchor != null && anchor.getParent() instanceof android.view.ViewGroup) {
             android.view.ViewGroup g = (android.view.ViewGroup) anchor.getParent();
             for (int i = 0; i < g.getChildCount(); i++) {
                 View c = g.getChildAt(i);
@@ -536,34 +538,24 @@ public final class DockMenu {
 
     private void flipSide() {
         final boolean wasRight = right();
-        if (onSide != null) onSide.accept(!wasRight);
-        float dist = root.getWidth() - panelW;
-        final long dur = Anim.dur(260);
-        final android.view.animation.Interpolator ip = new android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f);
         panel.animate().cancel();
-        // pürüzsüz kayış: çubuk, liste ve oynatıcı aynı eğriyle birlikte yer değiştirir
-        panel.animate().translationX(wasRight ? -dist : dist).setDuration(dur).setInterpolator(ip)
+        final float out = panelW + Theme.dp(6);
+        // kenardan çıkar, karşı kenardan girer; liste ve panel içeriği çubuk görünmezken değişir, atlama görünmez
+        panel.animate().translationX(wasRight ? out : -out).setDuration(Anim.dur(95))
+                .setInterpolator(new android.view.animation.AccelerateInterpolator(1.4f))
                 .withEndAction(() -> {
                     if (dismissed) return;
                     Prefs.put("dock_side", wasRight ? "left" : "right");
                     FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) panel.getLayoutParams();
                     lp.gravity = (wasRight ? Gravity.START : Gravity.END) | Gravity.TOP;
                     panel.setLayoutParams(lp);
-                    panel.setTranslationX(0);
                     if (inset != null) { inset.accept(wasRight, 0); inset.accept(!wasRight, panelW); }
+                    if (onSide != null) onSide.accept(!wasRight);
                     buildTabs();
+                    panel.setTranslationX(wasRight ? -out : out);
+                    panel.animate().translationX(0).setDuration(Anim.dur(170))
+                            .setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).start();
                 }).start();
-        if (inset != null) {
-            android.animation.ValueAnimator va = android.animation.ValueAnimator.ofFloat(0f, 1f);
-            va.setDuration(dur);
-            va.setInterpolator(ip);
-            va.addUpdateListener(a -> {
-                float f = (Float) a.getAnimatedValue();
-                inset.accept(wasRight, Math.round(panelW * (1f - f)));
-                inset.accept(!wasRight, Math.round(panelW * f));
-            });
-            va.start();
-        }
     }
 
     // ------------------------------------------------------------ kapat
