@@ -21,7 +21,8 @@ public final class VizTile extends View {
     private final float[] spec = new float[Viz.N], sm = new float[Viz.N];
     private final float[] sx = new float[18], sy = new float[18], ss = new float[18], sp = new float[18];
     private Bitmap cover, small;
-    private float bass, mid, hi, rot, kick;
+    private float bass, mid, hi, rot, kick, prevBass;
+    private final float[] rp = new float[4];   // vuruşta açılan dalgalar (0..1, 0 = yok)
 
     public VizTile(Context c) {
         super(c);
@@ -54,7 +55,12 @@ public final class VizTile extends View {
         for (int i = 5; i < 17; i++) m += sm[i];
         for (int i = 17; i < Viz.N; i++) h += sm[i];
         bass = b / 5f; mid = m / 12f; hi = h / (Viz.N - 17);
-        kick = Math.max(kick * 0.86f, bass);
+        kick = Math.max(kick * 0.82f, bass);
+        if (bass > 0.30f && bass - prevBass > 0.10f) {
+            for (int i = 0; i < rp.length; i++) if (rp[i] <= 0f) { rp[i] = 0.001f; break; }
+        }
+        prevBass = bass;
+        for (int i = 0; i < rp.length; i++) if (rp[i] > 0f) { rp[i] += 0.045f; if (rp[i] >= 1f) rp[i] = 0f; }
     }
 
     @Override protected void onDraw(Canvas cv) {
@@ -69,7 +75,7 @@ public final class VizTile extends View {
         cv.drawColor(0xFF101014);
         if (small != null) {
             src.set(0, 0, small.getWidth(), small.getHeight());
-            float zoom = 1.5f + 0.12f * kick;
+            float zoom = 1.45f + 0.30f * kick;
             float dw = w * zoom, dh = h * zoom;
             rf.set((w - dw) / 2f, (h - dh) / 2f, (w + dw) / 2f, (h + dh) / 2f);
             cv.save(); cv.clipRect(0, 0, w / 2f, h); cv.drawBitmap(small, src, rf, p); cv.restore();
@@ -87,24 +93,21 @@ public final class VizTile extends View {
         }
         p.setAlpha(255);
         float cx = w / 2f, cy = h / 2f;
-        float rc = Math.min(w, h) * 0.27f * (1f + 0.16f * kick);
-        // halka çubuklar
-        int n = 28;
-        pl.setStrokeWidth(Theme.dp(1.6f));
-        for (int i = 0; i < n; i++) {
-            int k = i < n / 2 ? i : n - 1 - i;
-            float v = sm[Math.min(Viz.N - 1, 1 + k * 2)];
-            float ang = (float) Math.toRadians(rot + i * 360f / n);
-            float r0 = rc + Theme.dp(3.5f), r1 = r0 + Theme.dp(1.2f) + v * Theme.dp(7f);
+        float rc = Math.min(w, h) * 0.26f * (1f + 0.30f * kick);
+        // vuruşta açılan ince dalgalar
+        pl.setStrokeWidth(Theme.dp(1.4f));
+        for (int i = 0; i < rp.length; i++) {
+            if (rp[i] <= 0f) continue;
+            float rr = rc + (Math.max(w, h) * 0.75f - rc) * rp[i];
             pl.setColor(0xFFFFFFFF);
-            pl.setAlpha((int) (120 + 135 * v));
-            cv.drawLine(cx + (float) Math.cos(ang) * r0, cy + (float) Math.sin(ang) * r0, cx + (float) Math.cos(ang) * r1, cy + (float) Math.sin(ang) * r1, pl);
+            pl.setAlpha((int) (200 * (1f - rp[i])));
+            cv.drawCircle(cx, cy, rr, pl);
         }
         // kapak: renkli kenar ayrışması + ana resim
         rf.set(cx - rc, cy - rc, cx + rc, cy + rc);
         if (cover != null) {
             src.set(0, 0, cover.getWidth(), cover.getHeight());
-            float dx = Theme.dp(0.6f) + Theme.dp(1.8f) * kick;
+            float dx = Theme.dp(0.4f) + Theme.dp(3.2f) * kick;
             drawCircleImg(cv, cx - dx, cy, rc, 0xFFFF2A3C, 150);
             drawCircleImg(cv, cx + dx, cy, rc, 0xFF22C8FF, 150);
             drawCircleImg(cv, cx, cy, rc, 0xFFFFFFFF, 255);
