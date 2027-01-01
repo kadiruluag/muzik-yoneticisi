@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Klasör simgesinin köşesinde artık içindeki gerçek içeriğin küçük resmi görünür: fotoğraf klasöründe ilk fotoğraf, müzik klasöründe ilk şarkının albüm kapağı, e-kitap klasöründe ilk e-kitabın kapağı. Önizleme bulunamazsa önceki rozet kalır.\n"
+            "Depolama haritasında bir kutuya uzun basınca o klasör dosya yöneticisinde açılır (dosyaya uzun basınca bulunduğu klasör; “Diğer” kutusunda üst klasör).\n"
+          + "Klasör simgesinin köşesinde artık içindeki gerçek içeriğin küçük resmi görünür: fotoğraf klasöründe ilk fotoğraf, müzik klasöründe ilk şarkının albüm kapağı, e-kitap klasöründe ilk e-kitabın kapağı. Önizleme bulunamazsa önceki rozet kalır.\n"
           + "Mini çalar konumu seçilebilir (Ayarlar → Mini çalar konumu, küçük telefon krokileriyle): Üstte, Altta (yan panel onun üstünde biter), Yüzen kart, sürüklenebilir Balon (oynat/duraklat, başlığa dokununca tam ekran, yeri hatırlanır).\n"
           + "Depolama haritası yenilendi: iç içe kutular (klasör, içindeki klasörler ve dosyalar bir arada), her klasörün üstünde ad ve boyut başlığı, üst kademeler koyu alt kademeler açık renkli, dolu/boş disk çubuğu ve türlerin yüzdeleri.\n"
           + "Yerleşik video oynatıcı (oynat/duraklat, ±10 sn, arama çubuğu, hız, kaldığın yerden devam; açılamazsa başka uygulamaya verir) ve yerleşik metin görüntüleyici (txt, log, json, xml, csv, md, html, lrc… ve metin gibi görünen her dosya; yazı boyutu ve satır kaydırma). Böylece fotoğraf, PDF, video ve metin uygulamadan çıkmadan açılır.\n"

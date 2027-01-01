@@ -212,7 +212,7 @@ public final class StorageMap extends FrameLayout {
         Collections.sort(kids, new Comparator<Node>() { @Override public int compare(Node x, Node y) { return Long.compare(y.total, x.total); } });
         if (kids.size() > 28) {
             Node o = new Node();
-            o.other = true; o.name = "Diğer (" + (kids.size() - 28) + ")"; o.done = true;
+            o.other = true; o.f = f; o.name = "Diğer (" + (kids.size() - 28) + ")"; o.done = true;
             for (int i = 28; i < kids.size(); i++) { Node k = kids.get(i); o.total += k.total; o.files += k.files; for (int g = 0; g < 5; g++) o.size[g] += k.size[g]; }
             kids = new ArrayList<>(kids.subList(0, 28));
             kids.add(o);
@@ -247,7 +247,7 @@ public final class StorageMap extends FrameLayout {
             lp.rightMargin = Theme.dp(6);
             chips.addView(tv, lp);
         }
-        status.setText((done ? "" : "Taranıyor…  ") + "Toplam " + Utils.size(tot) + "  ·  " + files + " dosya  ·  kutuya dokun: içine gir");
+        status.setText((done ? "" : "Taranıyor…  ") + "Toplam " + Utils.size(tot) + "  ·  " + files + " dosya  ·  dokun: içine gir  ·  uzun bas: klasörü aç");
         map.setNodes(nodes);
     }
 
@@ -260,6 +260,22 @@ public final class StorageMap extends FrameLayout {
         private final List<Node> top = new ArrayList<>();
         private final List<Tile> tiles = new ArrayList<>();
         private float downX, downY;
+        private boolean longDone;
+        private final Runnable longRun = new Runnable() {
+            @Override public void run() {
+                for (int i = tiles.size() - 1; i >= 0; i--) {
+                    if (!tiles.get(i).r.contains(downX, downY)) continue;
+                    Node n = tiles.get(i).n;
+                    File t = n.f == null ? null : (n.dir || n.other ? n.f : n.f.getParentFile());
+                    if (t != null) {
+                        longDone = true;
+                        performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                        host.openFolder(t);
+                    }
+                    break;
+                }
+            }
+        };
 
         MapView(Context c) {
             super(c);
@@ -284,7 +300,7 @@ public final class StorageMap extends FrameLayout {
             for (int i = 0; i < s.size() && i < max; i++) top.add(s.get(i));
             if (s.size() > max) {
                 Node o = new Node();
-                o.other = true; o.name = "Diğer (" + (s.size() - max) + ")"; o.done = true;
+                o.other = true; o.f = cur(); o.name = "Diğer (" + (s.size() - max) + ")"; o.done = true;
                 for (int i = max; i < s.size(); i++) { o.total += s.get(i).total; o.files += s.get(i).files; for (int g = 0; g < 5; g++) o.size[g] += s.get(i).size[g]; }
                 top.add(o);
             }
@@ -410,8 +426,20 @@ public final class StorageMap extends FrameLayout {
 
         @Override public boolean onTouchEvent(MotionEvent e) {
             switch (e.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN: downX = e.getX(); downY = e.getY(); return true;
+                case MotionEvent.ACTION_DOWN:
+                    downX = e.getX(); downY = e.getY(); longDone = false;
+                    removeCallbacks(longRun);
+                    postDelayed(longRun, android.view.ViewConfiguration.getLongPressTimeout());
+                    return true;
+                case MotionEvent.ACTION_MOVE:
+                    if (Math.abs(e.getX() - downX) > Theme.dp(12) || Math.abs(e.getY() - downY) > Theme.dp(12)) removeCallbacks(longRun);
+                    return true;
+                case MotionEvent.ACTION_CANCEL:
+                    removeCallbacks(longRun);
+                    return true;
                 case MotionEvent.ACTION_UP:
+                    removeCallbacks(longRun);
+                    if (longDone) return true;
                     if (Math.abs(e.getX() - downX) < Theme.dp(12) && Math.abs(e.getY() - downY) < Theme.dp(12)) {
                         for (int i = tiles.size() - 1; i >= 0; i--) {   // en içteki (en derin) kutu önce
                             if (tiles.get(i).r.contains(e.getX(), e.getY())) { drill(tiles.get(i).n); break; }
