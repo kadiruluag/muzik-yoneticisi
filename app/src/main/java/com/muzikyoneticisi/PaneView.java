@@ -176,7 +176,7 @@ public class PaneView extends LinearLayout {
         FrameLayout.LayoutParams cp = new FrameLayout.LayoutParams(-2, -2);
         cp.gravity = Gravity.END | Gravity.CENTER_VERTICAL;
         crumbBar.addView(countView, cp);
-        addView(crumbBar, new LayoutParams(-1, Theme.dp(44)));
+        addView(crumbBar, new LayoutParams(-1, Theme.dp(38)));
 
         FrameLayout body = new FrameLayout(c);
         list = new ListView(c);

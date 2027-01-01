@@ -432,7 +432,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     private void buildSearchBar() {
         searchBar = new LinearLayout(this);
         searchBar.setGravity(Gravity.CENTER_VERTICAL);
-        searchBar.setPadding(Theme.dp(12), Theme.dp(2), Theme.dp(12), Theme.dp(6));
+        searchBar.setPadding(Theme.dp(12), Theme.dp(1), Theme.dp(12), Theme.dp(0));
         searchBar.setVisibility(View.GONE);
         LinearLayout box = new LinearLayout(this);
         box.setGravity(Gravity.CENTER_VERTICAL);
@@ -468,10 +468,10 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             return false;
         });
         searchInput.setOnEditorActionListener((v, id, ev) -> { deepSearch(); return true; });
-        box.addView(searchInput, new LinearLayout.LayoutParams(0, Theme.dp(46), 1f));
+        box.addView(searchInput, new LinearLayout.LayoutParams(0, Theme.dp(40), 1f));
         TextView deep = Theme.text(this, "Alt klasörler", 12, Color.WHITE, true);
         deep.setGravity(Gravity.CENTER);
-        deep.setPadding(Theme.dp(12), Theme.dp(8), Theme.dp(12), Theme.dp(8));
+        deep.setPadding(Theme.dp(12), Theme.dp(6), Theme.dp(12), Theme.dp(6));
         deep.setBackground(Theme.rippleRound(Theme.ACCENT, 14));
         deep.setOnClickListener(v -> deepSearch());
         box.addView(deep, new LinearLayout.LayoutParams(-2, -2));
