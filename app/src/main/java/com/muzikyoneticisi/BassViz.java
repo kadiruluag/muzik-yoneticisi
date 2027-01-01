@@ -29,6 +29,7 @@ public final class BassViz extends View {
     private final float[] px = new float[46], py = new float[46], pz = new float[46], ps = new float[46];
     private Bitmap cover, small, bg;
     private float bass, mid, hi, kick, prevBass, shake, t;
+    private int c1 = 0xFFFFFFFF, c2 = 0xFFFF2A3C, c3 = 0xFF2AA8FF;   // albüm kapağından çıkan renkler
 
     public BassViz(Context c) {
         super(c);
@@ -41,7 +42,37 @@ public final class BassViz extends View {
         cover = b;
         small = null;
         if (b != null) { try { small = Bitmap.createScaledBitmap(b, 16, 16, true); } catch (Throwable ignored) { } }
+        palette();
         invalidate();
+    }
+
+    /** Kapaktan üç canlı renk seçer: halka dolgusu ve iki kenar rengi. */
+    private void palette() {
+        if (small == null) { c1 = 0xFFFFFFFF; c2 = 0xFFFF2A3C; c3 = 0xFF2AA8FF; return; }
+        int n = small.getWidth() * small.getHeight();
+        float[][] hsv = new float[n][3];
+        float[] sc = new float[n];
+        for (int i = 0; i < n; i++) {
+            int px0 = small.getPixel(i % small.getWidth(), i / small.getWidth());
+            android.graphics.Color.colorToHSV(px0, hsv[i]);
+            sc[i] = hsv[i][1] * hsv[i][2] * (hsv[i][2] > 0.3f ? 1f : 0.2f);
+        }
+        int a = 0;
+        for (int i = 1; i < n; i++) if (sc[i] > sc[a]) a = i;
+        int b = -1, c = -1;
+        for (int i = 0; i < n; i++) if (hd(hsv[i][0], hsv[a][0]) > 50 && sc[i] > 0.12f && (b < 0 || sc[i] > sc[b])) b = i;
+        for (int i = 0; i < n; i++) if (b >= 0 && hd(hsv[i][0], hsv[a][0]) > 50 && hd(hsv[i][0], hsv[b][0]) > 50 && sc[i] > 0.12f && (c < 0 || sc[i] > sc[c])) c = i;
+        c1 = vivid(hsv[a], 0.55f);
+        float[] hb = b >= 0 ? hsv[b] : new float[]{(hsv[a][0] + 150f) % 360f, 0.8f, 1f};
+        float[] hc = c >= 0 ? hsv[c] : new float[]{(hsv[a][0] + 210f) % 360f, 0.8f, 1f};
+        c2 = vivid(hb, 0.7f);
+        c3 = vivid(hc, 0.7f);
+    }
+
+    private static float hd(float x, float y) { float d = Math.abs(x - y) % 360f; return d > 180f ? 360f - d : d; }
+
+    private static int vivid(float[] hsv, float minS) {
+        return android.graphics.Color.HSVToColor(new float[]{hsv[0], Math.max(hsv[1], minS), Math.max(hsv[2], 0.92f)});
     }
 
     /** Kullanıcının seçtiği arka plan fotoğrafı (boşsa bulanık aynalı kapak). */
@@ -98,30 +129,30 @@ public final class BassViz extends View {
             if (pz[i] > 0.75f) { sp.setAlpha((int) (40 * tw)); cv.drawCircle(px[i] * w, py[i] * h, rr * 2.6f, sp); }
         }
         // ---- halka: her noktanın yarıçapı müziğin ilgili bandına göre
-        float rc = S * 0.25f * (1f + 0.22f * kick);
+        float rc = S * 0.215f * (1f + 0.10f * kick);
         for (int i = 0; i < N; i++) {
             float tt = i / (float) N;
             float m2 = tt < 0.5f ? tt * 2f : (1f - tt) * 2f;   // sol-sağ simetrik
             int band = Math.min(Viz.N - 1, 1 + (int) (m2 * Viz.N * 0.55f));
             float v = sm[band] * 0.7f + sm[Math.min(Viz.N - 1, band + 1)] * 0.3f;
-            rad[i] = 1.03f + 0.55f * v + 0.22f * kick;
+            rad[i] = 1.06f + 0.24f * v + 0.07f * kick;
         }
         for (int i = 0; i < N; i++) radS[i] = (rad[(i + N - 1) % N] + rad[i] * 2f + rad[(i + 1) % N]) / 4f;
         buildBlob(cx, cy, rc, 0f, 0f);
         float d = Theme.dp(1.2f) + Theme.dp(4.5f) * kick;
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(Theme.dp(2.2f) + Theme.dp(3f) * kick);
-        p.setColor(0xFFFF2A3C); p.setAlpha(230);
+        p.setColor(c2); p.setAlpha(235);
         cv.save(); cv.translate(d, d * 0.4f); cv.drawPath(blob, p); cv.restore();
-        p.setColor(0xFF2AA8FF); p.setAlpha(230);
+        p.setColor(c3); p.setAlpha(235);
         cv.save(); cv.translate(-d, -d * 0.4f); cv.drawPath(blob, p); cv.restore();
-        p.setColor(0xFFFFD21F); p.setAlpha(210);
+        p.setColor(0xFFFFFFFF); p.setAlpha(170);
         cv.save(); cv.translate(0, -d); cv.drawPath(blob, p); cv.restore();
         p.setStyle(Paint.Style.FILL);
-        p.setColor(0xFFFFFFFF); p.setAlpha(255);
+        p.setColor(c1); p.setAlpha(255);
         cv.drawPath(blob, p);
         // ---- logo (albüm kapağı)
-        float rl = rc * 0.94f;
+        float rl = rc * 0.95f;
         if (cover != null) {
             rf.set(cx - rl, cy - rl, cx + rl, cy + rl);
             src.set(0, 0, cover.getWidth(), cover.getHeight());

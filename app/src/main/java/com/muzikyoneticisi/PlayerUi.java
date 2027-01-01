@@ -78,7 +78,7 @@ public final class PlayerUi implements Player.Listener {
     private final ImageView pCover;
     private TemplateView tplView;
     private BassViz bassViz;
-    private TextView bgBtn;
+    private FrameLayout bgBtn;
     private boolean vizOn;
 
     private void setVizOn(boolean on) {
@@ -330,10 +330,10 @@ public final class PlayerUi implements Player.Listener {
         bassViz = new BassViz(a);
         bassViz.setVisibility(View.GONE);
         coverBox.addView(bassViz, new FrameLayout.LayoutParams(-1, -1));
-        bgBtn = Theme.text(a, "Arka plan", 12, 0xFFFFFFFF, true);
-        bgBtn.setGravity(Gravity.CENTER);
-        bgBtn.setPadding(Theme.dp(12), Theme.dp(6), Theme.dp(12), Theme.dp(6));
-        bgBtn.setBackground(Theme.rounded(0x88000000, 16));
+        bgBtn = new FrameLayout(a);
+        bgBtn.setBackground(Theme.rounded(0x88000000, 18));
+        bgBtn.addView(new IconView(a, IconView.IMAGE, 0xFFFFFFFF), new FrameLayout.LayoutParams(Theme.dp(18), Theme.dp(18), Gravity.CENTER));
+        bgBtn.setContentDescription("Arka plan fotoğrafı");
         bgBtn.setVisibility(View.GONE);
         bgBtn.setOnClickListener(v -> {
             Intent in = new Intent(Intent.ACTION_GET_CONTENT);
@@ -341,7 +341,7 @@ public final class PlayerUi implements Player.Listener {
             act.startActivityForResult(Intent.createChooser(in, "Arka plan fotoğrafı"), 7710);
         });
         bgBtn.setOnLongClickListener(v -> { new File(act.getFilesDir(), "viz_bg.jpg").delete(); loadVizBg(); Utils.toast(act, "Arka plan sıfırlandı"); return true; });
-        FrameLayout.LayoutParams bgp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END);
+        FrameLayout.LayoutParams bgp = new FrameLayout.LayoutParams(Theme.dp(36), Theme.dp(36), Gravity.BOTTOM | Gravity.END);
         bgp.setMargins(0, 0, Theme.dp(12), Theme.dp(12));
         coverBox.addView(bgBtn, bgp);
         setVizOn("1".equals(Prefs.get("bviz", "0")));
@@ -504,8 +504,9 @@ public final class PlayerUi implements Player.Listener {
         under.addView(popFavHolder, ul2);
         under.addView(repeatChip, new LinearLayout.LayoutParams(Theme.dp(56), Theme.dp(36)));
         LinearLayout.LayoutParams ulp = new LinearLayout.LayoutParams(-2, -2);
-        ulp.topMargin = Theme.dp(2);
-        bigCol.addView(under, ulp);
+        ulp.topMargin = Theme.dp(4);
+        ulp.gravity = Gravity.CENTER_HORIZONTAL;
+        card.addView(under, card.indexOfChild(ctl) + 1, ulp);   // oynat düğmesinin altında, tam genişlikte
         card.addView(pQueue, new LinearLayout.LayoutParams(-1, -2));
         lib = new PopupLibrary(act, pl);
         lib.setVisibility(View.GONE);
