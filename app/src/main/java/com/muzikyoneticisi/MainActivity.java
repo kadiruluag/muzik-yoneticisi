@@ -1310,7 +1310,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     private String miniMode = "top";
     private FrameLayout miniCard;
     private LinearLayout miniBubble;
-    private TextView bubTitle;
+    private TextView bubTitle, bubArtist;
     private IconView bubIcon;
     private final Runnable bubTick = new Runnable() {
         @Override public void run() {
@@ -1318,11 +1318,15 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             Player pl = Player.get(MainActivity.this);
             File cur = pl.current();
             boolean show = cur != null && playerUi != null && !playerUi.isPopupShown();
-            miniBubble.setVisibility(show ? View.VISIBLE : View.GONE);
+            if (miniFloat != null && (!show)) collapseBubble();
+            miniBubble.setVisibility(show && miniFloat == null ? View.VISIBLE : View.GONE);
             if (show) {
                 Thumbs.Meta mt = Thumbs.get().cachedMeta(cur);
                 String t = mt != null && !mt.title.isEmpty() ? mt.title : cur.getName();
                 if (!t.contentEquals(bubTitle.getText())) bubTitle.setText(t);
+                String ar = mt != null ? mt.artist : "";
+                bubArtist.setText(ar);
+                bubArtist.setVisibility(ar.isEmpty() ? View.GONE : View.VISIBLE);
                 bubIcon.set(pl.isPlaying() ? IconView.PAUSE : IconView.PLAY);
             }
             miniBubble.postDelayed(this, 500);
@@ -1337,6 +1341,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         View c = playerUi.compact;
         if (c.getParent() instanceof ViewGroup) ((ViewGroup) c.getParent()).removeView(c);
         if (miniCard != null) { rootFrame.removeView(miniCard); miniCard = null; }
+        collapseBubble();
         if (miniBubble != null) { miniBubble.removeCallbacks(bubTick); rootFrame.removeView(miniBubble); miniBubble = null; }
         DockMenu.bottomView = null;
         DockMenu.topView = null;
@@ -1362,6 +1367,50 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             DockMenu.topView = c;
         }
         DockMenu.refit();
+    }
+
+    private FrameLayout miniFloat;
+
+    /** Balona dokununca: mini çalar, balonun durduğu yerde yüzen kart olarak açılır; dışına dokununca balona döner. */
+    private void expandBubble() {
+        if (miniBubble == null || miniFloat != null || playerUi == null) return;
+        final View c = playerUi.compact;
+        if (c.getParent() instanceof ViewGroup) ((ViewGroup) c.getParent()).removeView(c);
+        miniFloat = new FrameLayout(this);
+        miniFloat.setClickable(true);
+        miniFloat.setOnClickListener(v -> collapseBubble());
+        final FrameLayout card = new FrameLayout(this);
+        card.setBackground(Theme.rounded(Theme.SURFACE2, 18));
+        card.setElevation(Theme.dp(12));
+        c.setBackground(Theme.rounded(Theme.SURFACE2, 18));
+        card.setClickable(true);
+        card.addView(c, new FrameLayout.LayoutParams(-1, -2));
+        int w = Theme.dp(46), pad = Theme.dp(10);
+        float pos = DockMenu.posF;
+        final FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-1, -2, Gravity.TOP);
+        lp.rightMargin = pad + Math.round(w * (1f - pos));
+        lp.leftMargin = pad + Math.round(w * pos);
+        final int y0 = Math.round(miniBubble.getTop() + miniBubble.getTranslationY());
+        lp.topMargin = y0;
+        miniFloat.addView(card, lp);
+        rootFrame.addView(miniFloat, Math.min(rootFrame.indexOfChild(miniBubble) + 1, rootFrame.getChildCount()), new FrameLayout.LayoutParams(-1, -1));
+        miniBubble.setVisibility(View.GONE);
+        card.post(() -> {
+            int maxY = rootFrame.getHeight() - card.getHeight() - Theme.dp(10);
+            lp.topMargin = Math.max(Theme.dp(10), Math.min(y0, maxY));
+            card.setLayoutParams(lp);
+        });
+        Anim.enter(card, Anim.BOTTOM, Theme.dp(24));
+    }
+
+    private void collapseBubble() {
+        if (miniFloat == null) return;
+        FrameLayout f = miniFloat;
+        miniFloat = null;
+        View c = playerUi.compact;
+        if (c.getParent() instanceof ViewGroup) ((ViewGroup) c.getParent()).removeView(c);
+        rootFrame.removeView(f);
+        if (miniBubble != null) miniBubble.setVisibility(View.VISIBLE);
     }
 
     private void cardMargins(float pos) {
@@ -1418,16 +1467,28 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         pb.setBackground(Theme.rounded(Theme.ACCENT, 22));
         bubIcon = new IconView(this, IconView.PLAY, Color.WHITE);
         pb.addView(bubIcon, new FrameLayout.LayoutParams(Theme.dp(24), Theme.dp(24), Gravity.CENTER));
-        pb.setOnClickListener(v -> pl.toggle());
+        pb.setOnClickListener(v -> expandBubble());
+        pb.setOnLongClickListener(v -> { pl.toggle(); return true; });
         miniBubble.addView(pb, new LinearLayout.LayoutParams(Theme.dp(44), Theme.dp(44)));
         bubTitle = Theme.text(this, "", 13, Theme.TEXT, true);
         bubTitle.setSingleLine(true);
         bubTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
         bubTitle.setMaxWidth(Theme.dp(150));
-        bubTitle.setOnClickListener(v -> playerUi.showPopup());
+        bubArtist = Theme.text(this, "", 11, Theme.TEXT2, false);
+        bubArtist.setSingleLine(true);
+        bubArtist.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        bubArtist.setMaxWidth(Theme.dp(150));
+        bubArtist.setVisibility(View.GONE);
+        LinearLayout tcol = new LinearLayout(this);
+        tcol.setOrientation(LinearLayout.VERTICAL);
+        tcol.addView(bubTitle, new LinearLayout.LayoutParams(-2, -2));
+        tcol.addView(bubArtist, new LinearLayout.LayoutParams(-2, -2));
+        tcol.setOnClickListener(v -> expandBubble());
+        bubTitle.setOnClickListener(v -> expandBubble());
+        bubArtist.setOnClickListener(v -> expandBubble());
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
         tl.leftMargin = Theme.dp(10);
-        miniBubble.addView(bubTitle, tl);
+        miniBubble.addView(tcol, tl);
         miniBubble.setVisibility(View.GONE);
         rootFrame.addView(miniBubble, Math.min(at, rootFrame.getChildCount()), new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START));
         miniBubble.post(() -> {
@@ -2585,6 +2646,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     @Override
     public void onBackPressed() {
         if (settingsView != null) { closeSettings(); return; }
+        if (miniFloat != null) { collapseBubble(); return; }
         if (videoViewer != null) { videoViewer.back(); return; }
         if (textViewer != null) { textViewer.back(); return; }
         if (photoViewer != null) { photoViewer.back(); return; }
