@@ -24,7 +24,11 @@ public final class SongWorld extends FrameLayout {
     private final Activity a;
     private final PlayerUi ui;
     private final PlayerUi.Host host;
-    private final File file;
+    private File file;
+    private ImageView bgImg, nbCover;
+    private Bitmap heroOverride, bgOverride;
+    private boolean useOverride;
+    private boolean swiping;
     private final LinearLayout body;
     private final ScrollView sv;
     private FrameLayout hero;
@@ -48,7 +52,7 @@ public final class SongWorld extends FrameLayout {
         // bulanık arka plan: kapaktan
         Bitmap cv = ui.cover();
         if (cv != null) {
-            ImageView bg = new ImageView(a);
+            ImageView bg = bgImg = new ImageView(a);
             bg.setScaleType(ImageView.ScaleType.CENTER_CROP);
             try { bg.setImageBitmap(Bitmap.createScaledBitmap(cv, 24, Math.max(24, 24 * cv.getHeight() / Math.max(1, cv.getWidth())), true)); } catch (Throwable ignored) { }
             bg.setAlpha(0.55f);
@@ -91,6 +95,142 @@ public final class SongWorld extends FrameLayout {
         Anim.exit(this, Anim.BOTTOM, Theme.dp(160), () -> { if (p != null) p.removeView(this); ui.applyTemplate(); });
     }
 
+    // ------------------------------------------------------------- kapağı tutup kaydırarak şarkı değiştirme
+
+    private float dX0, dY0, dx;
+    private long dT0;
+    private boolean dragging;
+    private android.view.VelocityTracker vt;
+    private int dir;              // -1: sonraki şarkı (sola), +1: önceki (sağa)
+    private boolean nbReady;
+    private final android.os.Handler h2 = new android.os.Handler(android.os.Looper.getMainLooper());
+
+    private File neighbor(int d) {
+        Player pr = Player.get(a);
+        List<File> q = pr.queue();
+        if (q.size() < 2) return null;
+        int n = pr.index() + (d < 0 ? 1 : -1);
+        if (n >= q.size()) n = 0;
+        if (n < 0) n = q.size() - 1;
+        return q.get(n);
+    }
+
+    private void loadNb(int d) {
+        nbReady = false;
+        File nf = neighbor(d);
+        if (nf == null) { nbCover.setImageDrawable(null); return; }
+        nbCover.setImageDrawable(new IconDrawable(IconView.NOTE, cT3));
+        nbCover.setBackgroundColor(0xFF15151B);
+        Thumbs.get().loadCoverHi(nf, 900, bm -> {
+            if (bm != null) nbCover.setImageBitmap(bm);
+            nbBmp = bm;
+            nbReady = true;
+        });
+    }
+    private Bitmap nbBmp;
+
+    private boolean heroTouch(View v, android.view.MotionEvent e) {
+        if (heroCover == null || nbCover == null || swiping) return true;
+        float w = Math.max(1, hero.getWidth());
+        switch (e.getActionMasked()) {
+            case android.view.MotionEvent.ACTION_DOWN:
+                dX0 = e.getRawX(); dY0 = e.getRawY(); dT0 = e.getEventTime(); dragging = false; dx = 0; dir = 0;
+                if (vt != null) vt.recycle();
+                vt = android.view.VelocityTracker.obtain(); vt.addMovement(e);
+                return true;
+            case android.view.MotionEvent.ACTION_MOVE: {
+                if (vt != null) vt.addMovement(e);
+                float mx = e.getRawX() - dX0, my = e.getRawY() - dY0;
+                if (!dragging) {
+                    float slop = Theme.dp(10);
+                    if (Math.abs(mx) > slop && Math.abs(mx) > Math.abs(my) * 1.2f) {
+                        dragging = true;
+                        if (v.getParent() != null) v.getParent().requestDisallowInterceptTouchEvent(true);
+                        dX0 = e.getRawX();
+                        mx = 0;
+                    } else return true;
+                }
+                dx = mx;
+                int nd = dx < 0 ? -1 : 1;
+                if (nd != dir) { dir = nd; loadNb(dir); nbCover.setVisibility(View.VISIBLE); }
+                boolean has = neighbor(dir) != null;
+                float eff = has ? dx : dx * 0.3f;
+                // tutulan kapak parmakla gider, hafif döner ve küçülür; yenisi karşı taraftan çekilerek gelir
+                float f = Math.min(1f, Math.abs(eff) / w);
+                heroCover.setTranslationX(eff);
+                heroCover.setRotation(eff / w * 7f);
+                heroCover.setScaleX(1f - 0.08f * f); heroCover.setScaleY(1f - 0.08f * f);
+                heroCover.setAlpha(1f - 0.25f * f);
+                if (has) {
+                    nbCover.setTranslationX(eff + (dir < 0 ? w : -w) * 1.0f);
+                    nbCover.setRotation(eff / w * 7f);
+                    float sc = 0.9f + 0.1f * f;
+                    nbCover.setScaleX(sc); nbCover.setScaleY(sc);
+                    nbCover.setAlpha(0.6f + 0.4f * f);
+                } else nbCover.setVisibility(View.GONE);
+                return true;
+            }
+            case android.view.MotionEvent.ACTION_UP:
+            case android.view.MotionEvent.ACTION_CANCEL: {
+                if (vt != null) { vt.addMovement(e); vt.computeCurrentVelocity(1000); }
+                float vx = vt == null ? 0 : vt.getXVelocity();
+                if (vt != null) { vt.recycle(); vt = null; }
+                if (!dragging) {
+                    if (e.getActionMasked() == android.view.MotionEvent.ACTION_UP && e.getEventTime() - dT0 < 350) ui.showPhoto();
+                    return true;
+                }
+                dragging = false;
+                boolean has = dir != 0 && neighbor(dir) != null;
+                boolean go = has && e.getActionMasked() == android.view.MotionEvent.ACTION_UP
+                        && (Math.abs(dx) > w * 0.28f || (Math.abs(vx) > 900f && vx * dx > 0));
+                if (go) commitSwipe(dir, w); else snapBack();
+                return true;
+            }
+        }
+        return true;
+    }
+
+    private void snapBack() {
+        swiping = true;
+        heroCover.animate().translationX(0).rotation(0).scaleX(1).scaleY(1).alpha(1).setDuration(320)
+                .setInterpolator(new android.view.animation.OvershootInterpolator(1.4f)).withEndAction(() -> swiping = false).start();
+        float w = hero.getWidth();
+        nbCover.animate().translationX(dir < 0 ? w : -w).setDuration(260).withEndAction(() -> nbCover.setVisibility(View.GONE)).start();
+    }
+
+    private void commitSwipe(final int d, float w) {
+        swiping = true;
+        final File target = neighbor(d);
+        final String oldTitle = ui.title();
+        heroCover.animate().translationX(d < 0 ? -w * 1.1f : w * 1.1f).rotation(d < 0 ? -9f : 9f).alpha(0.4f).setDuration(240)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).start();
+        nbCover.animate().translationX(0).rotation(0).scaleX(1f).scaleY(1f).alpha(1f).setDuration(260)
+                .setInterpolator(new android.view.animation.OvershootInterpolator(0.8f)).withEndAction(() -> {
+            // yeni kapak yerine oturdu: gerçek oynatıcıyı değiştir, bilgi alanını yenile
+            heroOverride = nbBmp; useOverride = true;
+            if (nbBmp != null) heroCover.setImageBitmap(nbBmp); else heroCover.setImageDrawable(new IconDrawable(IconView.NOTE, cT3));
+            heroCover.setTranslationX(0); heroCover.setRotation(0); heroCover.setScaleX(1); heroCover.setScaleY(1); heroCover.setAlpha(1f);
+            nbCover.setVisibility(View.GONE);
+            if (target != null) file = target;
+            if (d < 0) Player.get(a).next(false); else Player.get(a).prev();
+            swiping = false;
+            pollRebuild(oldTitle, 0);
+        }).start();
+    }
+
+    /** Oynatıcı yeni şarkının bilgisini yükleyince sayfayı yeniler (sonra yüksek çözünürlüklü kapak gelince bir kez daha). */
+    private void pollRebuild(final String oldTitle, final int n) {
+        h2.postDelayed(() -> {
+            if (current != this) return;
+            boolean changed = !ui.title().equals(oldTitle);
+            if (changed || n >= 12) {
+                useOverride = true;
+                rebuild();
+                h2.postDelayed(() -> { if (current == this) { useOverride = false; heroOverride = null; rebuild(); } }, 900);
+            } else pollRebuild(oldTitle, n + 1);
+        }, 120);
+    }
+
     /** Şablon listesi değişince (içe aktarma) yeniden kurar. */
     public void rebuild() { int y = sv.getScrollY(); build(); sv.post(() -> sv.scrollTo(0, y)); }
 
@@ -100,6 +240,10 @@ public final class SongWorld extends FrameLayout {
 
     private void build() {
         body.removeAllViews();
+        if (bgImg != null) {
+            Bitmap bb = useOverride ? heroOverride : ui.cover();
+            if (bb != null) try { bgImg.setImageBitmap(Bitmap.createScaledBitmap(bb, 24, Math.max(24, 24 * bb.getHeight() / Math.max(1, bb.getWidth())), true)); } catch (Throwable ignored) { }
+        }
         String tn = Templates.selected(a);
         // kahraman alan
         hero = new FrameLayout(a);
@@ -109,16 +253,23 @@ public final class SongWorld extends FrameLayout {
         if (tn.isEmpty()) {
             heroCover = new ImageView(a);
             heroCover.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            if (ui.cover() != null) heroCover.setImageBitmap(ui.cover());
+            Bitmap hb = useOverride ? heroOverride : ui.cover();
+            if (hb != null) heroCover.setImageBitmap(hb);
             else heroCover.setImageDrawable(new IconDrawable(IconView.NOTE, cT3));
+            nbCover = new ImageView(a);
+            nbCover.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            nbCover.setVisibility(View.GONE);
+            hero.addView(nbCover, new FrameLayout.LayoutParams(-1, -1));
             hero.addView(heroCover, new FrameLayout.LayoutParams(-1, -1));
+            heroCover.bringToFront();
             hh = Math.round(getResources().getDisplayMetrics().widthPixels * 0.8f);
         } else {
             heroTpl = new TemplateView(a, false);
             hero.addView(heroTpl, new FrameLayout.LayoutParams(-1, -1));
             heroTpl.setTemplate(tn);
         }
-        hero.setOnClickListener(v -> ui.showPhoto());
+        if (tn.isEmpty()) hero.setOnTouchListener(this::heroTouch);
+        else hero.setOnClickListener(v -> ui.showPhoto());
         body.addView(hero, new LinearLayout.LayoutParams(-1, hh));
         TextView hint = Theme.text(a, tn.isEmpty() ? "Dokun: albüm resmini tam ekran aç" : "", 11, cT3, false);
         if (!tn.isEmpty()) hint.setVisibility(View.GONE);
