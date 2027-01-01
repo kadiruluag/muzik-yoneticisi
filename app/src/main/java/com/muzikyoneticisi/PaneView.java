@@ -80,6 +80,25 @@ public class PaneView extends LinearLayout {
     private float pinchF = 1f;
     private TextView modeHud;
 
+    // ---- sıralama klasör başına hatırlanır; Download klasörü varsayılan olarak “son eklenen üstte”
+    private static String sortKey(File d) { return "fsort:" + d.getAbsolutePath(); }
+
+    /** {mod, artan(1/0)} — bu klasör için kayıtlı, yoksa varsayılan. */
+    public static int[] sortOf(File d) {
+        if (d != null) {
+            String v = Prefs.get(sortKey(d), "");
+            if (!v.isEmpty()) {
+                try { String[] p = v.split(","); return new int[]{Integer.parseInt(p[0]), "1".equals(p[1]) ? 1 : 0}; } catch (Throwable ignored) { }
+            }
+            if (d.equals(new File(Storage.primary(), "Download"))) return new int[]{SORT_DATE, 0};
+        }
+        return new int[]{Prefs.geti("sort", SORT_NAME), Prefs.flag("asc", true) ? 1 : 0};
+    }
+
+    public static void setSort(File d, int mode, boolean asc) {
+        if (d != null) Prefs.put(sortKey(d), mode + "," + (asc ? "1" : "0"));
+    }
+
     public static int viewMode() { return Math.max(0, Math.min(4, Prefs.geti("view_mode", 1))); }
 
     /** Görünümü tüm bölmelerde değiştirir (animasyonlu). */
@@ -655,8 +674,9 @@ public class PaneView extends LinearLayout {
     private void sortShown() { sortList(shown); }
 
     private void sortList(List<Entry> target) {
-        final int mode = Prefs.geti("sort", SORT_NAME);
-        final boolean asc = Prefs.flag("asc", true);
+        final int[] so = sortOf(dir);
+        final int mode = so[0];
+        final boolean asc = so[1] == 1;
         Collections.sort(target, new Comparator<Entry>() {
             @Override public int compare(Entry a, Entry b) {
                 if (a.dir != b.dir) return a.dir ? -1 : 1;

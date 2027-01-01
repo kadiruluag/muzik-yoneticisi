@@ -1976,6 +1976,8 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             openPhotos(imgs, imgs.indexOf(f));
         } else if (EbookStats.isPdf(f)) {
             openPdf(f);
+        } else if (kind == Utils.K_APK) {
+            installApk(f);
         } else if (kind == Utils.K_VIDEO) {
             openVideo(f);
         } else if ((kind == Utils.K_TEXT || kind == Utils.K_OTHER) && !Utils.ext(f.getName()).matches("docx?|xlsx?|pptx?|odt|ods|epub|mobi") && TextViewer.looksText(f)) {
@@ -2002,6 +2004,25 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
                 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED)
             need.add("android.permission.POST_NOTIFICATIONS");
         if (!need.isEmpty()) requestPermissions(need.toArray(new String[0]), 78);
+    }
+
+    /** APK'ya dokununca doğrudan paket yükleyiciye aktarır. Gerekirse önce “bilinmeyen kaynaklar” izni istenir. */
+    private void installApk(File f) {
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                Utils.toast(this, "Önce bu uygulamaya “bu kaynaktan yükle” izni ver, sonra APK’ya tekrar dokun");
+                Intent st = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()));
+                startActivity(st);
+                return;
+            }
+            Intent i = new Intent(Intent.ACTION_VIEW);
+            i.setDataAndType(ShareProvider.uriFor(f), "application/vnd.android.package-archive");
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+        } catch (Throwable t) {
+            Utils.toast(this, "Yükleyici açılamadı, başka uygulamayla deniyorum");
+            openExternal(f);
+        }
     }
 
     private void openExternal(File f) {
@@ -2107,20 +2128,28 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     // ------------------------------------------------------------ menüler
 
     private void sortMenu() {
-        final int cur = Prefs.geti("sort", PaneView.SORT_NAME);
-        final boolean asc = Prefs.flag("asc", true);
-        Sheet s = new Sheet(this).title("Sırala");
+        final File sd = active().dir();
+        final int[] cs = PaneView.sortOf(sd);
+        final int cur = cs[0];
+        final boolean asc = cs[1] == 1;
+        Sheet s = new Sheet(this).title(sd == null ? "Sırala" : "Sırala · " + sd.getName() + " (hatırlanır)");
         String[] names = {"Ada göre", "Tarihe göre", "Boyuta göre", "Türe göre"};
         for (int i = 0; i < names.length; i++) {
             final int idx = i;
             s.item(IconView.SORT, (cur == i ? "✓  " : "     ") + names[i], () -> {
-                Prefs.puti("sort", idx);
+                PaneView.setSort(sd, idx, asc);
                 for (PaneView p : panes) p.resort();
             });
         }
         s.item(IconView.SWAP, asc ? "Sıra: artan  →  azalan yap" : "Sıra: azalan  →  artan yap", () -> {
-            Prefs.putFlag("asc", !asc);
+            PaneView.setSort(sd, cur, !asc);
             for (PaneView p : panes) p.resort();
+        });
+        s.item(IconView.SORT, "Bu sıralamayı diğer klasörlerin varsayılanı yap", () -> {
+            Prefs.puti("sort", cur);
+            Prefs.putFlag("asc", asc);
+            for (PaneView p : panes) p.resort();
+            Utils.toast(this, "Kayıtlı klasörler hariç tüm klasörlerde bu sıralama kullanılacak");
         });
         s.show();
     }
