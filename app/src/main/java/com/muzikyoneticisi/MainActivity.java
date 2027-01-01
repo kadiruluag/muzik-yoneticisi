@@ -237,22 +237,24 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
                 panes[i] = new PaneView(this, this);
                 pager.addView(panes[i], new FrameLayout.LayoutParams(-1, -1));
             }
-            pager.setListener(p -> { updateTabs(); updateBars(); });
-            pager.setScrollListener(pos -> { if (paneTabs != null) paneTabs.setPos(pos); });
-            pager.setSideListener(new Pager.SideListener() {
-                @Override public void onDrag(float dx) { DockMenu.dragBy(dx); }
-                @Override public void onEnd(float dx) { DockMenu.settle(dx); }
-            });
-            // iki ayrı klasör sistemi: çubuk sağdayken 1. panel, soldayken 2. panel; ilk geçişte diğer taraf ana dizinden başlar
+            // iki ayrı klasör sistemi: 1. panel çubuk sağdayken, 2. panel çubuk soldayken; ilk geçişte diğer taraf ana dizinden başlar
             final boolean[] sideSeen = new boolean[2];
             sideSeen[DockMenu.sideRight() ? 0 : 1] = true;
+            // çubuğun bulunduğu kenarda panellerin içeriği çubuğun altında kalmasın
+            panes[0].setPadding(0, 0, Theme.dp(46), 0);
+            panes[1].setPadding(Theme.dp(46), 0, 0, 0);
+            pager.setListener(p -> {
+                Prefs.put("dock_side", p == 0 ? "right" : "left");
+                if (!sideSeen[p]) { sideSeen[p] = true; panes[p].open(Storage.primary()); }
+                updateTabs(); updateBars();
+            });
+            pager.setScrollListener(pos -> {
+                if (paneTabs != null) paneTabs.setPos(pos);
+                DockMenu.setPos(pos);   // çubuk, paneller parmakla kayarken onlarla birlikte kenardan kenara akar
+            });
             pager.setPage(DockMenu.sideRight() ? 0 : 1, false);
-            DockMenu.onSide = right -> {
-                int pg = right ? 0 : 1;
-                if (!sideSeen[pg]) { sideSeen[pg] = true; panes[pg].open(Storage.primary()); }
-                pager.setPage(pg, false);
-            };
-            DockMenu.tabSel = i -> DockMenu.flipCurrent();
+            DockMenu.tabSel = i -> pager.setPage(1 - pager.page(), true);
+            DockMenu.toggle = () -> pager.setPage(1 - pager.page(), true);
             DockMenu.tabLong = i -> { panes[i].open(Storage.primary()); Utils.toast(this, "Kök klasör (0)"); };
             column.addView(pager, new LinearLayout.LayoutParams(-1, 0, 1f));
         }
@@ -260,21 +262,27 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         DockMenu.anchor = pager != null ? pager : column.getChildAt(column.getChildCount() - 1);
         DockMenu.topView = xp ? null : playerUi.compact;
         if (!xp) playerUi.onCompactVis = DockMenu::refit;
-        DockMenu.inset = (right, w) -> {
-            // tam ekran oynatıcı pop-up'ı çubuğun karşı tarafındaki alanda açılır, çubuğun üstüne geçmez
-            if (playerUi != null && playerUi.popup != null && playerUi.popup.getLayoutParams() instanceof FrameLayout.LayoutParams) {
-                FrameLayout.LayoutParams pl = (FrameLayout.LayoutParams) playerUi.popup.getLayoutParams();
-                if (right) pl.rightMargin = w; else pl.leftMargin = w;
-                playerUi.popup.setLayoutParams(pl);
-            }
-            // liste ve mini oynatıcı çubuğun yanında kalır (oynatıcı biraz yana kayar)
+        final int[] popSide = {-1};
+        DockMenu.follow = pos -> {
+            int w = Theme.dp(46);
+            // üst çubuklar çubuğun yanında kalır; pozisyonla birlikte kayar
             for (int ci = 0; ci < column.getChildCount(); ci++) {
                 View t = column.getChildAt(ci);
-                if (!xp && t == playerUi.compact) continue;   // mini oynatıcı tam genişlik kalır
+                if (t == pager) continue;                      // paneller kendi iç boşluklarıyla çubuğa yer açar
+                if (!xp && t == playerUi.compact) continue;    // mini oynatıcı tam genişlik kalır
                 if (!(t.getLayoutParams() instanceof LinearLayout.LayoutParams)) continue;
                 LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) t.getLayoutParams();
-                if (right) lp.rightMargin = w; else lp.leftMargin = w;
-                t.setLayoutParams(lp);
+                int r = Math.round(w * (1f - pos)), l = Math.round(w * pos);
+                if (lp.rightMargin != r || lp.leftMargin != l) { lp.rightMargin = r; lp.leftMargin = l; t.setLayoutParams(lp); }
+            }
+            // tam ekran oynatıcı pop-up'ı çubuğun karşı tarafındaki alanda açılır
+            int side = pos < 0.5f ? 0 : 1;
+            if (side != popSide[0] && playerUi != null && playerUi.popup != null && playerUi.popup.getLayoutParams() instanceof FrameLayout.LayoutParams) {
+                popSide[0] = side;
+                FrameLayout.LayoutParams pl = (FrameLayout.LayoutParams) playerUi.popup.getLayoutParams();
+                pl.rightMargin = side == 0 ? w : 0;
+                pl.leftMargin = side == 1 ? w : 0;
+                playerUi.popup.setLayoutParams(pl);
             }
         };
         buildPasteBar();

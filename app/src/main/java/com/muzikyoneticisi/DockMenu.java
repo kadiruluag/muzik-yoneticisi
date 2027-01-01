@@ -50,12 +50,21 @@ public final class DockMenu {
     /** Çubuğun üstten başlayacağı görünüm (mini oynatıcı görünürse o); yoksa anchor. */
     public static View topView;
     /** Kenar değişince çağrılır (true: sağ). Ana ekran buna göre soldaki / sağdaki klasör panelini açar. */
-    public static java.util.function.Consumer<Boolean> onSide;
 
     public static boolean sideRight() { return !"left".equals(Prefs.get("dock_side", "right")); }
 
-    public static void flipCurrent() {
-        if (current != null && !current.dismissed && current.panel != null) current.flipSide();
+    /** 0 = çubuk sağda (1. panel), 1 = çubuk solda (2. panel); sayfa kaydırılırken ara değerler alır. */
+    public static float posF = sideRight() ? 0f : 1f;
+    /** Çubuğun kaydırmayla (ara değerlerle) konumlanması; ana ekran kenar paylarını buna göre ayarlar. */
+    public static java.util.function.Consumer<Float> follow;
+    /** Yana kaydırma hareketi: diğer panele geçir. */
+    public static Runnable toggle;
+
+    public static void setPos(float p) {
+        posF = Math.max(0f, Math.min(1f, p));
+        DockMenu d = current;
+        if (d != null && !d.dismissed && d.panel != null) d.onPos();
+        if (follow != null) follow.accept(posF);
     }
 
     public static void refit() {
@@ -63,10 +72,17 @@ public final class DockMenu {
         if (d == null || d.dismissed || d.root == null) return;
         d.root.post(() -> { if (!d.dismissed) d.fit(); });
     }
-    public static java.util.function.BiConsumer<Boolean, Integer> inset;
+    private boolean lastRight = true;
 
-    private void notifyInset(boolean on) {
-        if (inset != null) inset.accept(right(), on ? panelW : 0);
+    private void onPos() {
+        applyPos();
+        boolean r = right();
+        if (r != lastRight) { lastRight = r; styleBg(); buildTabs(); }
+    }
+
+    private void applyPos() {
+        int w = root.getWidth();
+        if (w > 0) panel.setTranslationX(-posF * (w - panelW));
     }
 
     // ---- üstteki panel sekmeleri (klasör simgesi + yan yatık klasör adı)
@@ -77,15 +93,6 @@ public final class DockMenu {
 
     public static void renderTabs() {
         if (current != null && !current.dismissed) current.buildTabs();
-    }
-
-    /** Kaydırma eşiği geçilince çubuk anında (şak diye) karşı kenara geçer; parmağı takip etmez. */
-    public static void dragBy(float dx) {
-        if (current != null && !current.dismissed && current.panel != null) current.snapIfPast(dx);
-    }
-
-    public static void settle(float dx) {
-        if (current != null) current.snapped = false;
     }
 
     private void buildTabs() {
@@ -146,6 +153,7 @@ public final class DockMenu {
         lp.topMargin = top;
         lp.height = Math.max(Theme.dp(160), root.getHeight() - top);
         panel.setLayoutParams(lp);
+        applyPos();
         infoTv.setText(info);
     }
 
@@ -288,7 +296,7 @@ public final class DockMenu {
                 switch (e.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN: return true;
                     case MotionEvent.ACTION_MOVE:
-                        if (swiping) snapIfPast(e.getRawX() - dx0);
+                        if (swiping && !snapped && Math.abs(e.getRawX() - dx0) > Theme.dp(40)) { snapped = true; if (toggle != null) toggle.run(); }
                         return true;
                     case MotionEvent.ACTION_UP:
                     case MotionEvent.ACTION_CANCEL:
@@ -332,7 +340,7 @@ public final class DockMenu {
         panel.addView(inner, new FrameLayout.LayoutParams(-1, -1));
 
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(panelW, Theme.dp(200));
-        lp.gravity = (right() ? Gravity.END : Gravity.START) | Gravity.TOP;
+        lp.gravity = Gravity.END | Gravity.TOP;
         // oynatıcı pop-up'ı, çekmece ve diğer ekranlar çubuğun üstünde kalsın: çubuk, ana sütunun hemen üstüne eklenir
         int at = -1;
         if (anchor != null && anchor.getParent() instanceof View) at = root.indexOfChild((View) anchor.getParent());
@@ -341,12 +349,14 @@ public final class DockMenu {
         root.post(() -> { if (!dismissed) fit(); });
         root.postDelayed(() -> { if (!dismissed) fit(); }, 300);
 
-        notifyInset(true);
-        panel.setTranslationX(right() ? panelW : -panelW);
-        panel.animate().translationX(0).setDuration(Anim.dur(220)).setInterpolator(new DecelerateInterpolator()).start();
+        lastRight = right();
+        applyPos();
+        panel.setAlpha(0f);
+        panel.animate().alpha(1f).setDuration(Anim.dur(200)).start();
+        if (follow != null) follow.accept(posF);
     }
 
-    private boolean right() { return !"left".equals(Prefs.get("dock_side", "right")); }
+    private boolean right() { return posF < 0.5f; }
 
     private void buildCells() {
         col.removeAllViews();
@@ -520,7 +530,7 @@ public final class DockMenu {
                     for (View p = v; p.getParent() instanceof View; p = (View) p.getParent()) p.getParent().requestDisallowInterceptTouchEvent(true);
                     return true;
                 case MotionEvent.ACTION_MOVE:
-                    snapIfPast(e.getRawX() - d[0]);
+                    if (!snapped && Math.abs(e.getRawX() - d[0]) > Theme.dp(40)) { snapped = true; if (toggle != null) toggle.run(); }
                     return true;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL: {
@@ -543,36 +553,6 @@ public final class DockMenu {
 
     private boolean snapped;
 
-    private void snapIfPast(float dx) {
-        if (snapped) return;
-        boolean r = right();
-        float thr = Theme.dp(40);
-        if ((dx < -thr && r) || (dx > thr && !r)) { snapped = true; flipSide(); }
-    }
-
-    private void flipSide() {
-        final boolean wasRight = right();
-        panel.animate().cancel();
-        final float out = panelW + Theme.dp(6);
-        // kenardan çıkar, karşı kenardan girer; liste ve panel içeriği çubuk görünmezken değişir, atlama görünmez
-        panel.animate().translationX(wasRight ? out : -out).setDuration(Anim.dur(95))
-                .setInterpolator(new android.view.animation.AccelerateInterpolator(1.4f))
-                .withEndAction(() -> {
-                    if (dismissed) return;
-                    Prefs.put("dock_side", wasRight ? "left" : "right");
-                    FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) panel.getLayoutParams();
-                    lp.gravity = (wasRight ? Gravity.START : Gravity.END) | Gravity.TOP;
-                    panel.setLayoutParams(lp);
-                    if (inset != null) { inset.accept(wasRight, 0); inset.accept(!wasRight, panelW); }
-                    if (onSide != null) onSide.accept(!wasRight);
-                    buildTabs();
-                    styleBg();
-                    panel.setTranslationX(wasRight ? -out : out);
-                    panel.animate().translationX(0).setDuration(Anim.dur(170))
-                            .setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).start();
-                }).start();
-    }
-
     // ------------------------------------------------------------ kapat
 
     public void dismiss() {
@@ -582,7 +562,6 @@ public final class DockMenu {
         if (sv != null) sv.removeCallbacks(autoScroll);
         final FrameLayout pn = panel;
         if (pn == null) return;
-        if (inset != null) { inset.accept(true, 0); inset.accept(false, 0); }
-        pn.animate().translationX(right() ? panelW : -panelW).setDuration(Anim.dur(160)).withEndAction(() -> root.removeView(pn)).start();
+        pn.animate().alpha(0f).setDuration(Anim.dur(120)).withEndAction(() -> root.removeView(pn)).start();
     }
 }
