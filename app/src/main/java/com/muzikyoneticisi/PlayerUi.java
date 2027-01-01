@@ -62,6 +62,7 @@ public final class PlayerUi implements Player.Listener {
     public static final int RED = 0xFFFF1A1A;
 
     public final FrameLayout popup;
+    private LinearLayout btnRow;
 
     // şerit
     private final ImageView cCover;
@@ -290,11 +291,11 @@ public final class PlayerUi implements Player.Listener {
         card.setOrientation(LinearLayout.VERTICAL);
         GradientBg bg = new GradientBg();
         card.setBackground(bg.make());
-        card.setPadding(Theme.dp(18), Theme.dp(14), Theme.dp(18), Theme.dp(16));
+        card.setPadding(Theme.dp(18), Theme.dp(8), Theme.dp(18), Theme.dp(12));
         card.setClickable(true);
 
         LinearLayout top = new LinearLayout(a);
-        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.setGravity(Gravity.TOP);
         pCover = new ImageView(a);
         pCover.setScaleType(ImageView.ScaleType.CENTER_CROP);
         pCover.setBackground(Theme.rounded(Theme.SURFACE3, 16));
@@ -308,7 +309,9 @@ public final class PlayerUi implements Player.Listener {
         coverBox.addView(tplView, new FrameLayout.LayoutParams(-1, -1));
         coverBox.setOnClickListener(v -> showNowPlaying());
         LongPress.on(coverBox, 380, this::coverMenu, null, this::findCover);
-        top.addView(coverBox, new LinearLayout.LayoutParams(Theme.dp(84), Theme.dp(84)));
+        LinearLayout.LayoutParams cbl = new LinearLayout.LayoutParams(Theme.dp(92), Theme.dp(92));
+        cbl.topMargin = Theme.dp(8);
+        top.addView(coverBox, cbl);
         BassPulse.attach(coverBox, 0.06f);
         LinearLayout tc = new LinearLayout(a);
         tc.setOrientation(LinearLayout.VERTICAL);
@@ -325,11 +328,15 @@ public final class PlayerUi implements Player.Listener {
         pInfo.setSingleLine(true);
         pInfo.setEllipsize(TextUtils.TruncateAt.END);
         pTitle.setOnClickListener(v -> { File cf = pl.current(); if (cf != null) host.reveal(cf, true); });
+        btnRow = new LinearLayout(a);
+        btnRow.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        tc.addView(btnRow, new LinearLayout.LayoutParams(-1, Theme.dp(38)));
         tc.addView(pTitle);
-        tc.addView(pArtist, mt(5));
-        tc.addView(pInfo, mt(5));
+        tc.addView(pArtist, mt(3));
+        tc.addView(pInfo, mt(3));
         LinearLayout.LayoutParams tcp = new LinearLayout.LayoutParams(0, -2, 1f);
-        tcp.leftMargin = Theme.dp(14);
+        tcp.leftMargin = Theme.dp(16);
+        tcp.rightMargin = Theme.dp(2);
         top.addView(tc, tcp);
         FrameLayout popFavHolder = new FrameLayout(a);
         popFavHolder.setBackground(Theme.rippleCircle(0));
@@ -337,9 +344,9 @@ public final class PlayerUi implements Player.Listener {
         popFavHolder.addView(popFav, new FrameLayout.LayoutParams(Theme.dp(24), Theme.dp(24), Gravity.CENTER));
         popFavHolder.setOnClickListener(v -> { File cf = pl.current(); if (cf != null) { boolean nf = PlaylistView.toggleFavQuiet(act, cf); updateFav(); popHeartOn(popFav, nf); } });
         LongPress.on(popFavHolder, 400, () -> { File cf = pl.current(); if (cf != null) PlaylistView.pickAndAdd(act, java.util.Collections.singletonList(cf)); });
-        top.addView(popFavHolder, new LinearLayout.LayoutParams(Theme.dp(40), Theme.dp(40)));
-        top.addView(btn(IconView.MORE, 40, 22, () -> PlayOptions.show(act)), new LinearLayout.LayoutParams(Theme.dp(40), Theme.dp(40)));
-        top.addView(btn(IconView.UP, 40, 22, this::hidePopup), new LinearLayout.LayoutParams(Theme.dp(40), Theme.dp(40)));
+        btnRow.addView(popFavHolder, new LinearLayout.LayoutParams(Theme.dp(38), Theme.dp(38)));
+        btnRow.addView(btn(IconView.MORE, 38, 22, () -> PlayOptions.show(act)), new LinearLayout.LayoutParams(Theme.dp(38), Theme.dp(38)));
+        btnRow.addView(btn(IconView.UP, 38, 22, this::hidePopup), new LinearLayout.LayoutParams(Theme.dp(38), Theme.dp(38)));
         card.addView(top, new LinearLayout.LayoutParams(-1, -2));
 
         // arama çubuğu
@@ -367,7 +374,7 @@ public final class PlayerUi implements Player.Listener {
         pDur.setGravity(Gravity.END);
         seekRow.addView(pDur, new LinearLayout.LayoutParams(Theme.dp(42), -2));
         LinearLayout.LayoutParams srp = new LinearLayout.LayoutParams(-1, -2);
-        srp.topMargin = Theme.dp(14);
+        srp.topMargin = Theme.dp(10);
         card.addView(seekRow, srp);
 
         // kontrol düğmeleri
@@ -388,7 +395,7 @@ public final class PlayerUi implements Player.Listener {
         ctl.addView(skip(IconView.SKIP_FWD, 10000), lpm(Theme.dp(52), Theme.dp(52), 4));
         ctl.addView(btn(IconView.NEXT, 52, 26, () -> pl.next(false)), new LinearLayout.LayoutParams(Theme.dp(52), Theme.dp(52)));
         LinearLayout.LayoutParams ctp = new LinearLayout.LayoutParams(-1, -2);
-        ctp.topMargin = Theme.dp(6);
+        ctp.topMargin = Theme.dp(2);
         card.addView(ctl, ctp);
 
         // ikincil satır
@@ -420,7 +427,7 @@ public final class PlayerUi implements Player.Listener {
         for (View v : new View[]{listsChip, shuffleChip, repeatChip, eqChip, tags, where})
             sec.addView(v, new LinearLayout.LayoutParams(0, Theme.dp(56), 1f));
         LinearLayout.LayoutParams sp2 = new LinearLayout.LayoutParams(-1, -2);
-        sp2.topMargin = Theme.dp(12);
+        sp2.topMargin = Theme.dp(8);
         View wrap = sec;
         card.addView(wrap, sp2);
         eqPanel = new EqPanel(a);

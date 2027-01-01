@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Varsayılan sıralama her klasörde ada göre A-Z; yalnızca İndirilenler’de klasörler A-Z, dosyalar en yeni indirilen başta.\n"
+            "Açılır oynatıcı daha ferah: şarkı adı tam genişlikte, kalp/⋮/yukarı düğmeleri sağ üstte, üstten daha az boşluk.\n"
+          + "Varsayılan sıralama her klasörde ada göre A-Z; yalnızca İndirilenler’de klasörler A-Z, dosyalar en yeni indirilen başta.\n"
           + "Yeni “Ağaç” görünümü (⋮ > Görünüm): klasörler satırın içinde açılır, bulunduğun klasör ve alt klasörleri çerçeveyle gösterilir; dokununca geçer, tekrar dokununca kapanır.\n"
           + "Yeni kaydırma tutamacı: sağ kenardaki sütuna dokununca mor-turkuaz olarak belirginleşir, sürüklerken yanında baş harf / tarih / boyut balonu çıkar; kullanımdan sonra saniyeler içinde solar, bir kez yanıp sönerek yerini belli eder ve hep soluk kalır.\n"
           + "Sırala menüsü sadeleştirildi: simgesiz, seçili ölçüt işaretli, yön için “A → Z / Z → A”, “Eskiden yeniye / Yeniden eskiye” gibi anlaşılır seçenekler.\n"
