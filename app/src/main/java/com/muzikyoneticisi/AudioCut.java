@@ -17,10 +17,16 @@ public final class AudioCut {
 
     public static boolean supports(File f) {
         String n = f.getName().toLowerCase(Locale.ROOT);
-        return n.endsWith(".mp3") || n.endsWith(".wav") || n.endsWith(".m4a");
+        return n.endsWith(".mp3") || n.endsWith(".wav") || n.endsWith(".m4a") || isFlac(f);
     }
 
+    public static boolean isFlac(File f) { return f.getName().toLowerCase(Locale.ROOT).endsWith(".flac"); }
+
+    /** FLAC kesilince çıktı MP3 olur (yeniden kodlanır, 320 kbps). */
+    public static int mp3Kbps = 320;
+
     public static String ext(File f) {
+        if (isFlac(f)) return ".mp3";
         String n = f.getName();
         int d = n.lastIndexOf('.');
         return d < 0 ? "" : n.substring(d);
@@ -213,9 +219,110 @@ public final class AudioCut {
         }
     }
 
+    /** FLAC'in seçili bölümünü çözer (MediaCodec) ve LAME ile MP3'e kodlar. */
+    public static void flacToMp3(File src, File dst, double start, double end) throws Exception {
+        MediaExtractor ex = new MediaExtractor();
+        MediaCodec codec = null;
+        Mp3Enc enc = null;
+        FileOutputStream os = null;
+        try {
+            ex.setDataSource(src.getAbsolutePath());
+            int track = -1;
+            MediaFormat fmt = null;
+            for (int i = 0; i < ex.getTrackCount(); i++) {
+                MediaFormat f = ex.getTrackFormat(i);
+                String mime = f.getString(MediaFormat.KEY_MIME);
+                if (mime != null && mime.startsWith("audio/")) { track = i; fmt = f; break; }
+            }
+            if (track < 0) throw new Exception("Ses kanalı bulunamadı");
+            ex.selectTrack(track);
+            ex.seekTo((long) (start * 1_000_000L), MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
+            codec = MediaCodec.createDecoderByType(fmt.getString(MediaFormat.KEY_MIME));
+            codec.configure(fmt, null, null, 0);
+            codec.start();
+            os = new FileOutputStream(dst);
+            final long startUs = (long) (start * 1_000_000L), endUs = (long) (end * 1_000_000L);
+            MediaCodec.BufferInfo bi = new MediaCodec.BufferInfo();
+            boolean inDone = false, outDone = false;
+            int rate = fmt.getInteger(MediaFormat.KEY_SAMPLE_RATE), ch = fmt.getInteger(MediaFormat.KEY_CHANNEL_COUNT);
+            boolean pcmFloat = false;
+            long guard = 0;
+            while (!outDone) {
+                if (!inDone) {
+                    int ii = codec.dequeueInputBuffer(10000);
+                    if (ii >= 0) {
+                        ByteBuffer ib = codec.getInputBuffer(ii);
+                        int sz = ex.readSampleData(ib, 0);
+                        long ts = ex.getSampleTime();
+                        if (sz < 0 || ts > endUs + 200_000L) {
+                            codec.queueInputBuffer(ii, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM);
+                            inDone = true;
+                        } else {
+                            codec.queueInputBuffer(ii, 0, sz, ts, 0);
+                            ex.advance();
+                        }
+                    }
+                }
+                int oi = codec.dequeueOutputBuffer(bi, 10000);
+                if (oi == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                    MediaFormat of = codec.getOutputFormat();
+                    rate = of.getInteger(MediaFormat.KEY_SAMPLE_RATE);
+                    ch = of.getInteger(MediaFormat.KEY_CHANNEL_COUNT);
+                    pcmFloat = of.containsKey(MediaFormat.KEY_PCM_ENCODING) && of.getInteger(MediaFormat.KEY_PCM_ENCODING) == android.media.AudioFormat.ENCODING_PCM_FLOAT;
+                } else if (oi >= 0) {
+                    if (bi.size > 0) {
+                        if (enc == null) enc = new Mp3Enc(rate, ch, mp3Kbps);
+                        ByteBuffer ob = codec.getOutputBuffer(oi);
+                        ob.position(bi.offset);
+                        ob.limit(bi.offset + bi.size);
+                        ob.order(java.nio.ByteOrder.LITTLE_ENDIAN);
+                        int bytesPer = pcmFloat ? 4 : 2;
+                        int frames = bi.size / (bytesPer * ch);
+                        long chunkStartUs = bi.presentationTimeUs;
+                        int skip = 0, take = frames;
+                        if (chunkStartUs < startUs) skip = (int) Math.min(frames, (startUs - chunkStartUs) * rate / 1_000_000L);
+                        long chunkEndUs = chunkStartUs + frames * 1_000_000L / rate;
+                        if (chunkEndUs > endUs) take = (int) Math.max(0, Math.min(frames, (endUs - chunkStartUs) * rate / 1_000_000L));
+                        int cnt = take - skip;
+                        if (cnt > 0) {
+                            short[] pcm = new short[cnt * ch];
+                            int idx = 0;
+                            for (int fr = skip; fr < take; fr++) {
+                                for (int c = 0; c < ch; c++) {
+                                    if (pcmFloat) {
+                                        float v = ob.getFloat(bi.offset + (fr * ch + c) * 4);
+                                        pcm[idx++] = (short) Math.max(-32768, Math.min(32767, Math.round(v * 32767f)));
+                                    } else {
+                                        pcm[idx++] = ob.getShort(bi.offset + (fr * ch + c) * 2);
+                                    }
+                                }
+                            }
+                            if (ch > 2) throw new Exception("En çok 2 kanal desteklenir");
+                            enc.encode(pcm, cnt, os);
+                        }
+                        if (chunkEndUs >= endUs) outDone = true;
+                    }
+                    codec.releaseOutputBuffer(oi, false);
+                    if ((bi.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) outDone = true;
+                } else if (oi == MediaCodec.INFO_TRY_AGAIN_LATER && inDone && ++guard > 500) {
+                    outDone = true;
+                }
+            }
+            if (enc == null) throw new Exception("Seçim çok kısa");
+            enc.finish(os);
+            enc = null;
+        } finally {
+            try { if (enc != null) enc.close(); } catch (Exception ignored) { }
+            try { if (codec != null) { codec.stop(); codec.release(); } } catch (Exception ignored) { }
+            try { if (os != null) os.close(); } catch (Exception ignored) { }
+            ex.release();
+        }
+    }
+
     public static void cut(File src, File dst, double start, double end) throws Exception {
         String n = src.getName().toLowerCase(Locale.ROOT);
-        if (n.endsWith(".mp3")) cutMp3(src, dst, start, end);
+        if (isFlac(src)) flacToMp3(src, dst, start, end);
+        else if (n.endsWith(".mp3")) cutMp3(src, dst, start, end);
         else if (n.endsWith(".wav")) cutWav(src, dst, start, end);
         else cutM4a(src, dst, start, end);
     }

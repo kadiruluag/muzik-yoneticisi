@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Üstteki “şimdi çalıyor” şeridinde gerçek ses görselleştirici: 9 çubuk, çalan parçanın o anki frekans bantlarına göre (bas, orta, tiz) hareket eder.\n"
+            "FLAC dosyaları artık kesilebilir: seçilen bölüm LAME ile 320 kbps MP3 olarak yanına kaydedilir (Ses kes ekranı, oynatıcıdaki “Kes” ve dosya menüsü).\n"
+          + "Üstteki “şimdi çalıyor” şeridinde gerçek ses görselleştirici: 9 çubuk, çalan parçanın o anki frekans bantlarına göre (bas, orta, tiz) hareket eder.\n"
           + "Açılır oynatıcı tam ekran oldu: üstte kapat / kalp / ⋮, ortada büyük kare kapak, altında ortalanmış şarkı adı ve sanatçı; çubuk, kontroller ve seçenekler başparmağın ulaşacağı alt kısımda.\n"
           + "Seçim sayısının yanında seçilen dosyaların toplam boyutu görünür (ör. “3 seçili · 62.4 MB”).\n"
           + "Sürükleyerek seçim artık satırın her yerinden çalışır: çoklu seçim açıkken parmağını aşağı/yukarı kaydırdıkça geçtiğin tüm dosyalar seçilir (galeri gibi).\n"
