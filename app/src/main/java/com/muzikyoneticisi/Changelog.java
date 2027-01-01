@@ -6,8 +6,7 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Yana kaydırma yönü fark etmez: sağa da sola da kaydırınca kenar çubuğu karşı kenara geçer.\n"
-          + "Tam ekran oynatıcı pop-up’ı artık kenar çubuğunun karşı tarafındaki alanda açılır; çubuğun üstüne geçmez, çubuk oynatıcı açıkken de erişilebilir kalır.\n"
+            "Tam ekran oynatıcı pop-up’ı artık kenar çubuğunun karşı tarafındaki alanda açılır; çubuğun üstüne geçmez, çubuk oynatıcı açıkken de erişilebilir kalır.\n"
           + "Kenar çubuğu çekmecedeki gibi modern: her işlem renkli, yumuşak köşeli bir simge karosunda; çubuğun iç kenarı yuvarlak; klasör düğmesi vurgu renginde karo.\n"
           + "Kenar çubuğu mini oynatıcının altından başlar, oynatıcı tam genişlikte kalır. Kenar değiştirme animasyonu yenilendi: çubuk bulunduğu kenardan kısa sürede çıkar, karşı kenardan yumuşakça girer; liste çubuk görünmezken yer değiştirdiği için atlama ya da titreme görünmez.\n"
           + "Listenin sağ kenarındaki hızlı kaydırma tutamacı yalnızca yaklaşık 2 saniye aşağı-yukarı kaydırınca etkinleşir, duraklayınca kapanır; böylece sağ kenardan yana kaydırmayı engellemez.\n"
