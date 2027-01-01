@@ -274,6 +274,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
                 View t = column.getChildAt(ci);
                 if (t == pager) continue;                      // paneller kendi iç boşluklarıyla çubuğa yer açar
                 if (!xp && t == playerUi.compact) continue;    // mini oynatıcı tam genişlik kalır
+                if (t == topBar) continue;                     // üst çubuk (şimdi çalıyor şeridi) sağa sola kaydırmadan etkilenmez, sabit kalır
                 if (!(t.getLayoutParams() instanceof LinearLayout.LayoutParams)) continue;
                 LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) t.getLayoutParams();
                 int r = Math.round(w * (1f - pos)), l = Math.round(w * pos);
@@ -402,7 +403,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         // üç çizgi artık yan çubuğun tutamacında (DockMenu); üst çubukta yer açılır
         DockMenu.navIcon = navIcon;
         DockMenu.menuTap = () -> { if (active().inSelection()) active().clearSelection(); else openDrawer(); };
-        topBar.addView(new View(this), new LinearLayout.LayoutParams(Theme.dp(12), Theme.dp(48)));
+        topBar.addView(new View(this), new LinearLayout.LayoutParams(Theme.dp(2), Theme.dp(48)));
         LinearLayout tc = new LinearLayout(this);
         topTc = tc;
         tc.setOrientation(LinearLayout.VERTICAL);
