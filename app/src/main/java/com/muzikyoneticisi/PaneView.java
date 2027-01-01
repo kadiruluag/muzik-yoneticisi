@@ -187,7 +187,33 @@ public class PaneView extends LinearLayout {
 
         FrameLayout body = new FrameLayout(c);
         list = new ListView(c) {
+            private float lpx, lpy;
+            private final Runnable lpRun = () -> {
+                int pos = pointToPosition((int) lpx, (int) lpy);
+                if (pos < 0 || curCols != 1) return;
+                android.view.MotionEvent cn = android.view.MotionEvent.obtain(android.os.SystemClock.uptimeMillis(), android.os.SystemClock.uptimeMillis(), android.view.MotionEvent.ACTION_CANCEL, lpx, lpy, 0);
+                super.dispatchTouchEvent(cn);
+                cn.recycle();
+                performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                onLongItem(pos);
+            };
             @Override public boolean dispatchTouchEvent(android.view.MotionEvent ev) {
+                // uzun basma süresi sistemdekinden daha uzun (yanlışlıkla seçmeyi önler)
+                switch (ev.getActionMasked()) {
+                    case android.view.MotionEvent.ACTION_DOWN:
+                        lpx = ev.getX(); lpy = ev.getY();
+                        removeCallbacks(lpRun);
+                        postDelayed(lpRun, 800);
+                        break;
+                    case android.view.MotionEvent.ACTION_MOVE:
+                        if (Math.abs(ev.getX() - lpx) > Theme.dp(8) || Math.abs(ev.getY() - lpy) > Theme.dp(8)) removeCallbacks(lpRun);
+                        break;
+                    case android.view.MotionEvent.ACTION_UP:
+                    case android.view.MotionEvent.ACTION_CANCEL:
+                        removeCallbacks(lpRun);
+                        break;
+                    default: break;
+                }
                 int r = dragSel(ev);
                 if (r == 0) return super.dispatchTouchEvent(ev);
                 if (r == 1) {   // sürükleyerek seçim başladı: liste/satır dokunuşunu iptal et
@@ -292,7 +318,6 @@ public class PaneView extends LinearLayout {
             }
             return false;
         });
-        list.setOnItemLongClickListener((p, v, pos, id) -> { if (curCols != 1) return false; onLongItem(pos); return true; });
         body.addView(list, new FrameLayout.LayoutParams(-1, -1));
         fastThumb = new FastThumb(c);
         body.addView(fastThumb, new FrameLayout.LayoutParams(Theme.dp(190), -1, Gravity.END));   // balon sığsın diye geniş; yalnızca sağ kenar şeridi dokunuş alır
