@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Balon modunda balona dokununca mini çalar, balonun durduğu yerde yüzen kart olarak açılır; dışına dokununca ya da geri tuşuyla balona döner. Balonda oynat/duraklat için düğmeye uzun bas.\n"
+            "Tam ekran oynatıcı yan panelin yanında düzgün durur: kart panelden boşluk bırakır, dört köşesi yuvarlaktır ve yan panel de arkadaki karartmayla birlikte loşlaşır (eskiden panel parlak, kart panele yapışık görünüyordu).\n"
+          + "Balon modunda balona dokununca mini çalar, balonun durduğu yerde yüzen kart olarak açılır; dışına dokununca ya da geri tuşuyla balona döner. Balonda oynat/duraklat için düğmeye uzun bas.\n"
           + "Depolama haritasında bir kutuya uzun basınca o klasör dosya yöneticisinde açılır (dosyaya uzun basınca bulunduğu klasör; “Diğer” kutusunda üst klasör).\n"
           + "Klasör simgesinin köşesinde artık içindeki gerçek içeriğin küçük resmi görünür: fotoğraf klasöründe ilk fotoğraf, müzik klasöründe ilk şarkının albüm kapağı, e-kitap klasöründe ilk e-kitabın kapağı. Önizleme bulunamazsa önceki rozet kalır.\n"
           + "Mini çalar konumu seçilebilir (Ayarlar → Mini çalar konumu, küçük telefon krokileriyle): Üstte, Altta (yan panel onun üstünde biter), Yüzen kart, sürüklenebilir Balon (oynat/duraklat, başlığa dokununca tam ekran, yeri hatırlanır).\n"

@@ -280,13 +280,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             cardMargins(pos);
             // tam ekran oynatıcı pop-up'ı çubuğun karşı tarafındaki alanda açılır
             int side = pos < 0.5f ? 0 : 1;
-            if (side != popSide[0] && playerUi != null && playerUi.popup != null && playerUi.popup.getLayoutParams() instanceof FrameLayout.LayoutParams) {
-                popSide[0] = side;
-                FrameLayout.LayoutParams pl = (FrameLayout.LayoutParams) playerUi.popup.getLayoutParams();
-                pl.rightMargin = side == 0 ? w : 0;
-                pl.leftMargin = side == 1 ? w : 0;
-                playerUi.popup.setLayoutParams(pl);
-            }
+            if (side != popSide[0] && playerUi != null) { popSide[0] = side; playerUi.setDock(side); }
         };
         buildPasteBar();
         buildSelectionBar();

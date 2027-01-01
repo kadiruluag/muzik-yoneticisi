@@ -47,6 +47,9 @@ public final class PlayerUi implements Player.Listener {
     public final LinearLayout compact;
     public Runnable onCompactVis;
     public Runnable onPopupToggle;
+    /** Yan panelin tarafı: 0 sağda, 1 solda, -1 yok. Tam ekran oynatıcı kartı panelin yanında boşluk bırakır, panel de loşlaşır. */
+    private int dockSide = -1;
+    public void setDock(int side) { if (side != dockSide) { dockSide = side; applyPlayerTheme(); } }
 
     /** Üst çubuğa gömülürken: karıştır, tekrarla ve kapat düğmeleri gizlenir; başlığa yer açılır. */
     public void slim() {
@@ -702,12 +705,16 @@ public final class PlayerUi implements Player.Listener {
                 d.setStroke(Theme.dp(1), Theme.SURFACE3);
                 break;
             default:
-                d.setCornerRadii(new float[]{0, 0, 0, 0, r, r, r, r});
+                if (dockSide >= 0) d.setCornerRadii(new float[]{r, r, r, r, r, r, r, r});   // yan panel yanında: dört köşe yuvarlak, aralıklı
+                else d.setCornerRadii(new float[]{0, 0, 0, 0, r, r, r, r});
         }
         card.setBackground(d);
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) card.getLayoutParams();
         int m = floating ? Theme.dp(10) : 0;
-        lp.setMargins(m, floating ? Theme.dp(34) : 0, m, 0);
+        int gap = dockSide >= 0 ? Theme.dp(46) + Theme.dp(10) : 0;
+        int ml = m + (dockSide == 1 ? gap : 0) + (dockSide >= 0 && !floating ? Theme.dp(10) : 0);
+        int mr = m + (dockSide == 0 ? gap : 0) + (dockSide >= 0 && !floating ? Theme.dp(10) : 0);
+        lp.setMargins(ml, floating ? Theme.dp(34) : (dockSide >= 0 ? Theme.dp(6) : 0), mr, 0);
         card.setLayoutParams(lp);
         card.setElevation(floating ? Theme.dp(12) : 0);
     }
