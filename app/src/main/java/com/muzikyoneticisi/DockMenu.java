@@ -520,19 +520,32 @@ public final class DockMenu {
     private void flipSide() {
         final boolean wasRight = right();
         float dist = root.getWidth() - panelW;
+        final long dur = Anim.dur(260);
+        final android.view.animation.Interpolator ip = new android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f);
         panel.animate().cancel();
-        // şak: çok kısa, süssüz kayış
-        panel.animate().translationX(wasRight ? -dist : dist).setDuration(Anim.dur(70)).setInterpolator(new DecelerateInterpolator())
+        // pürüzsüz kayış: çubuk, liste ve oynatıcı aynı eğriyle birlikte yer değiştirir
+        panel.animate().translationX(wasRight ? -dist : dist).setDuration(dur).setInterpolator(ip)
                 .withEndAction(() -> {
                     if (dismissed) return;
                     Prefs.put("dock_side", wasRight ? "left" : "right");
                     FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) panel.getLayoutParams();
                     lp.gravity = (wasRight ? Gravity.START : Gravity.END) | Gravity.TOP;
                     panel.setLayoutParams(lp);
-                    if (inset != null) { inset.accept(wasRight, 0); inset.accept(!wasRight, panelW); }
                     panel.setTranslationX(0);
+                    if (inset != null) { inset.accept(wasRight, 0); inset.accept(!wasRight, panelW); }
                     buildTabs();
                 }).start();
+        if (inset != null) {
+            android.animation.ValueAnimator va = android.animation.ValueAnimator.ofFloat(0f, 1f);
+            va.setDuration(dur);
+            va.setInterpolator(ip);
+            va.addUpdateListener(a -> {
+                float f = (Float) a.getAnimatedValue();
+                inset.accept(wasRight, Math.round(panelW * (1f - f)));
+                inset.accept(!wasRight, Math.round(panelW * f));
+            });
+            va.start();
+        }
     }
 
     // ------------------------------------------------------------ kapat

@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Kenar çubuğu yukarıda mini oynatıcının hizasından başlar; oynatıcı çubuğun yanında hafifçe yana kayar, böylece çubuk, liste ve oynatıcı aynı anda erişilebilir.\n"
+            "Kenar çubuğu geçişi pürüzsüz: çubuk yumuşak bir eğriyle kayarken liste ve mini oynatıcı da aynı anda akıcı biçimde yer değiştirir.\n"
+          + "Kenar çubuğu yukarıda mini oynatıcının hizasından başlar; oynatıcı çubuğun yanında hafifçe yana kayar, böylece çubuk, liste ve oynatıcı aynı anda erişilebilir.\n"
           + "Kenar çubuğunda artık yalnızca o an seçili panelin klasör adı yazar (uzun, yukarıya kadar); dokununca diğer panele geçer ve onun adı görünür.\n"
           + "Kenar çubuğu geçişi sadeleşti: çubuk parmağı takip etmiyor, kaydırma eşiği geçilince anında (çok kısa bir kayışla) karşı kenara geçiyor; yatma ve yaylanma efekti kaldırıldı.\n"
           + "Kenar çubuğu sağ-sol geçişinde hızlı ve tatlı bir animasyon: hafif yana yatıp karşı kenara uçar, duvara çarpıp yaylanarak yerine oturur.\n"
