@@ -311,8 +311,7 @@ public final class PlayerUi implements Player.Listener {
         };
         sc.cb = dx -> {
             compact.animate().translationX(0).setDuration(120).start();
-            if (dx < -Theme.dp(70)) { mode = 1; Utils.toast(act, "Açılır oynatıcı"); showPopup(); }
-            else if (dx > Theme.dp(70)) { mode = 2; Utils.toast(act, "Açılır oynatıcı"); showPopup(); }
+            // açılır (yan) oynatıcı kaldırıldı: yatay kaydırma bir şey yapmaz
         };
 
         // ---------- pop-up ----------
@@ -555,9 +554,7 @@ public final class PlayerUi implements Player.Listener {
             else card.animate().translationY(0).setDuration(150).start();
         };
         swCard.cb = dx -> {
-            if (dx < -Theme.dp(70)) dock(1);
-            else if (dx > Theme.dp(70)) dock(2);
-            else card.animate().translationX(0).setDuration(150).start();
+            card.animate().translationX(0).setDuration(150).start();
         };
         FrameLayout.LayoutParams cardLp = new FrameLayout.LayoutParams(-1, -1, Gravity.TOP);   // tam ekran
         popup.addView(card, cardLp);
