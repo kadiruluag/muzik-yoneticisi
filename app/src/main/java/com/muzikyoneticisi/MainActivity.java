@@ -243,6 +243,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             // çubuğun bulunduğu kenarda panellerin içeriği çubuğun altında kalmasın
             panes[0].setPadding(0, 0, Theme.dp(46), 0);
             panes[1].setPadding(Theme.dp(46), 0, 0, 0);
+            pager.setPage(DockMenu.sideRight() ? 0 : 1, false);   // dinleyiciler bağlanmadan: açılışta yarım kurulu arayüze dokunmasın
             pager.setListener(p -> {
                 Prefs.put("dock_side", p == 0 ? "right" : "left");
                 if (!sideSeen[p]) { sideSeen[p] = true; panes[p].open(Storage.primary()); }
@@ -252,7 +253,6 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
                 if (paneTabs != null) paneTabs.setPos(pos);
                 DockMenu.setPos(pos);   // çubuk, paneller parmakla kayarken onlarla birlikte kenardan kenara akar
             });
-            pager.setPage(DockMenu.sideRight() ? 0 : 1, false);
             DockMenu.tabSel = i -> pager.setPage(1 - pager.page(), true);
             DockMenu.toggle = () -> pager.setPage(1 - pager.page(), true);
             DockMenu.tabLong = i -> { panes[i].open(Storage.primary()); Utils.toast(this, "Kök klasör (0)"); };
@@ -1683,7 +1683,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     }
 
     private void updateBars() {
-        if (!uiBuilt) return;
+        if (!uiBuilt || pasteBar == null || title == null) return;   // arayüz henüz tam kurulmadıysa dokunma
         if (selBtnIcon != null) selBtnIcon.tint(active().selectMode() || active().inSelection() ? Theme.ACCENT : Theme.TEXT);
         PaneView p = active();
         boolean sel = p.inSelection();

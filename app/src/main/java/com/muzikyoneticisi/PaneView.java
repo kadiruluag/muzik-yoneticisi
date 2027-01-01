@@ -119,7 +119,7 @@ public class PaneView extends LinearLayout {
         final boolean[] fastOn = {false};
         final Runnable fastOff = () -> {
             scrollSince[0] = 0;
-            if (fastOn[0]) { fastOn[0] = false; list.setFastScrollEnabled(false); }
+            if (fastOn[0]) { fastOn[0] = false; try { list.setFastScrollEnabled(false); } catch (Throwable ignored) { } }
         };
         list.setOnScrollListener(new android.widget.AbsListView.OnScrollListener() {
             @Override public void onScrollStateChanged(android.widget.AbsListView v, int st) {
@@ -134,7 +134,7 @@ public class PaneView extends LinearLayout {
             @Override public void onScroll(android.widget.AbsListView v, int first, int vis, int total) {
                 if (!fastOn[0] && scrollSince[0] != 0 && android.os.SystemClock.uptimeMillis() - scrollSince[0] >= 2000) {
                     fastOn[0] = true;
-                    list.setFastScrollEnabled(true);
+                    list.post(() -> { try { list.setFastScrollEnabled(true); } catch (Throwable ignored) { fastOn[0] = false; } });
                 }
             }
         });

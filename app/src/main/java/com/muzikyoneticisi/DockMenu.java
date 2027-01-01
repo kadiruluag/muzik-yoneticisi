@@ -554,7 +554,7 @@ public final class DockMenu {
     private void styleBg() {
         android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
         g.setColor(Theme.SURFACE);
-        float r = Theme.dp(20);
+        float r = 0f;   // düz, keskin köşeler
         g.setCornerRadii(right() ? new float[]{r, r, 0, 0, 0, 0, r, r} : new float[]{0, 0, r, r, r, r, 0, 0});
         panel.setBackground(g);
     }
