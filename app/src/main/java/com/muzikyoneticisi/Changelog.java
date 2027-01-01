@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Filtre satırı ile klasör yolu arasındaki boşluk daraltıldı.\n"
+            "Klasöre taşı/kopyala artık onay penceresi gösteriyor: öğe sayısı ve toplam boyut, “Taşıma modu (kaynak dosyaları sil)” kutusu ve hedef yolu.\n"
+          + "Filtre satırı ile klasör yolu arasındaki boşluk daraltıldı.\n"
           + "Sıralama artık klasör başına hatırlanıyor; Download klasörü varsayılan olarak son eklenen üstte. APK’ya dokununca doğrudan yükleyiciye aktarılıyor (ilk seferde “bu kaynaktan yükle” izni istenir).\n"
           + "Yan panel artık üst çubuğun bittiği yerden başlıyor. X-plore düzeni (deneme) kaldırıldı.\n"
           + "Yeni görüntüleme seçenekleri: kompakt liste, ayrıntılı liste ve üç boyutta ızgara (fotoğraf, video, kapak ve PDF önizlemeleriyle). Listede iki parmakla açıp kapatarak geçiş yapılıyor (animasyonlu); ⋮ menüsünde “Görünüm” de var.\n"

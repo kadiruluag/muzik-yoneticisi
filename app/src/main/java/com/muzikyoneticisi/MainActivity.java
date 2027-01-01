@@ -2327,10 +2327,42 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         if (list.size() == 1) subject = (list.get(0).isDirectory() ? "📁 " : "🎵 ") + list.get(0).getName();
         else subject = list.size() + " öğe: " + list.get(0).getName() + " ve diğerleri";
         FolderPicker.show(this, cut ? "Hangi klasöre taşınsın?" : "Hangi klasöre kopyalansın?", subject,
-                cut ? "Buraya taşı" : "Buraya kopyala", start, dst -> {
-                    active().clearSelection();
-                    transfer(list, dst, cut);
-                });
+                cut ? "Buraya taşı" : "Buraya kopyala", start, dst -> confirmTransfer(list, dst, cut));
+    }
+
+    /** Hedef seçilince: kaç öğe / toplam boyut, “taşıma modu” kutusu ve hedef yolu ile onay penceresi. */
+    private void confirmTransfer(final List<File> list, final File dst, final boolean cut) {
+        final Sheet s = new Sheet(this, false).title(cut ? "Taşı" : "Kopyala");
+        final TextView info = Theme.text(this, list.size() + " öğe  ·  boyut hesaplanıyor…", 15, Theme.TEXT, true);
+        info.setPadding(Theme.dp(4), Theme.dp(6), Theme.dp(4), Theme.dp(6));
+        s.add(info);
+        final android.widget.CheckBox cb = new android.widget.CheckBox(this);
+        cb.setText("Taşıma modu (kaynak dosyaları sil)");
+        cb.setTextColor(Theme.TEXT);
+        cb.setTextSize(14);
+        cb.setChecked(cut);
+        if (android.os.Build.VERSION.SDK_INT >= 21) cb.setButtonTintList(android.content.res.ColorStateList.valueOf(Theme.ACCENT));
+        s.add(cb);
+        String abs = dst.getAbsolutePath(), base = Storage.primary().getAbsolutePath();
+        String rel = abs.equals(base) ? "Dahili depolama" : abs.startsWith(base + "/") ? abs.substring(base.length() + 1) : abs;
+        TextView to = Theme.text(this, "Hedef:", 13, Theme.TEXT2, false);
+        to.setPadding(Theme.dp(4), Theme.dp(10), Theme.dp(4), 0);
+        s.add(to);
+        TextView path = Theme.text(this, "📁  " + rel, 15, Theme.TEXT, true);
+        path.setPadding(Theme.dp(4), Theme.dp(2), Theme.dp(4), Theme.dp(6));
+        s.add(path);
+        s.button("İptal", false, null);
+        s.button("Tamam", true, () -> {
+            active().clearSelection();
+            transfer(list, dst, cb.isChecked());
+        });
+        s.show();
+        new Thread(() -> {
+            long total = 0;
+            try { for (File f : list) total += FileOps.sizeOf(f); } catch (Throwable ignored) { }
+            final long t = total;
+            runOnUiThread(() -> info.setText(list.size() + " öğe  ·  " + Utils.size(t)));
+        }, "boyut").start();
     }
 
     @Override
