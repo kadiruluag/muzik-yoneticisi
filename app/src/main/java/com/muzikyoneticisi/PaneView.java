@@ -736,9 +736,11 @@ public class PaneView extends LinearLayout {
         final int[] so = sortOf(dir);
         final int mode = so[0];
         final boolean asc = so[1] == 1;
+        final boolean dl = dir != null && dir.equals(new File(Storage.primary(), "Download"));
         Collections.sort(target, new Comparator<Entry>() {
             @Override public int compare(Entry a, Entry b) {
                 if (a.dir != b.dir) return a.dir ? -1 : 1;
+                if (a.dir && dl) return Utils.natural(a.name, b.name);   // Download: klasörler hep A-Z
                 int c;
                 switch (mode) {
                     case SORT_DATE: c = Long.compare(a.mtime, b.mtime); break;
