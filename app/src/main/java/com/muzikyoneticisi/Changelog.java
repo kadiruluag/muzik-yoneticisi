@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Açılışta kapanma düzeltildi: kenar çubuğu solda kaydedilmişken uygulama henüz kurulmamış arayüze dokunup çöküyordu. Hızlı kaydırma tutamacı açılıp kapanırken olası çökmeye karşı korundu. Kenar çubuğunun yuvarlak köşeleri kaldırıldı, düz ve keskin.\n"
+            "Yan panel ve klasör geçişi iki kat hızlandı (110 ms, sona doğru yavaşlayan kısa kayış).\n"
+          + "Açılışta kapanma düzeltildi: kenar çubuğu solda kaydedilmişken uygulama henüz kurulmamış arayüze dokunup çöküyordu. Hızlı kaydırma tutamacı açılıp kapanırken olası çökmeye karşı korundu. Kenar çubuğunun yuvarlak köşeleri kaldırıldı, düz ve keskin.\n"
           + "Uygulama açılır açılmaz Download klasörü gösterilir (diğer panel Music klasöründe bekler).\n"
           + "Tam ekran oynatıcı açıkken kenar çubuğu en üstten başlar, üstte boşluk kalmaz. Çubuktaki Seç (çoklu seçim) düğmesi açıkken vurgulanır ve açılıp kapandığını bildirir; her zaman o an görünen panele uygulanır.\n"
           + "Yana kaydırma artık X-plore’daki gibi pürüzsüz: iki klasör paneli parmağı takip ederek kayar, kenar çubuğu da onlarla birlikte kenardan kenara akar (sağdayken 1. panel, soldayken 2. panel). Bırakınca en yakın panele yumuşakça oturur. Çubuk üzerinde ya da klasör düğmesine dokunmak da aynı geçişi yapar.\n"

@@ -76,9 +76,8 @@ public class Pager extends FrameLayout {
             apply();
         } else {
             anim = ValueAnimator.ofFloat(pos, p);
-            anim.setDuration(Anim.dur(220));
-            if (Anim.style() == 4) anim.setInterpolator(new android.view.animation.OvershootInterpolator(0.8f));
-            else if (Anim.style() == 2) anim.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
+            anim.setDuration(Anim.dur(110));   // hızlı geçiş
+            anim.setInterpolator(new android.view.animation.DecelerateInterpolator(1.4f));
             anim.addUpdateListener(a -> { pos = (Float) a.getAnimatedValue(); apply(); });
             anim.start();
         }
