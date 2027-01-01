@@ -1655,6 +1655,10 @@ public final class PlayerUi implements Player.Listener {
         }
     }
 
+    public String nowTitle() { return curTitle == null ? "" : curTitle; }
+    public String nowArtist() { return curArtist == null ? "" : curArtist; }
+    public Bitmap nowCover() { return curCover; }
+
     private void setTexts(String title, String artist, String info) {
         cTitle.setText(title);
         cSub.setText(artist.isEmpty() ? "Bilinmeyen sanatçı" : artist);

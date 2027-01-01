@@ -1226,6 +1226,7 @@ public class PaneView extends LinearLayout {
         private final android.graphics.Paint tp = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         private float frac, live;      // konum 0..1, canlılık 0 (soluk) .. 1 (belirgin)
         private boolean drag, hidden = true;
+        private float grab;   // parmağın tutamaç içindeki yeri (tutunca zıplamasın)
         private String label = "";
         private android.animation.ValueAnimator anim;
         private final Runnable fadeStart = () -> fade();
@@ -1305,10 +1306,11 @@ public class PaneView extends LinearLayout {
 
         private void moveTo(float y) {
             int th = thumbH();
-            float f = Math.max(0f, Math.min(1f, (y - th / 2f) / Math.max(1f, getHeight() - th)));
+            float f = Math.max(0f, Math.min(1f, (y - grab) / Math.max(1f, getHeight() - th)));
             frac = f;
             int n = adapter.getCount();
-            int pos = Math.max(0, Math.min(n - 1, Math.round(f * (n - 1))));
+            int span = Math.max(1, n - Math.max(1, list.getChildCount()));   // sync() ile aynı eşleme: bırakınca tutamaç zıplamasın
+            int pos = Math.max(0, Math.min(n - 1, Math.round(f * span)));
             list.setSelectionFromTop(pos, 0);
             label = labelFor(pos);
             invalidate();
@@ -1318,12 +1320,18 @@ public class PaneView extends LinearLayout {
             if (hidden) return false;
             if (!drag && ev.getActionMasked() == android.view.MotionEvent.ACTION_DOWN && ev.getX() < getWidth() - Theme.dp(34)) return false;
             switch (ev.getActionMasked()) {
-                case android.view.MotionEvent.ACTION_DOWN:
+                case android.view.MotionEvent.ACTION_DOWN: {
+                    int th = thumbH();
+                    float top = frac * (getHeight() - th);
+                    float y = ev.getY();
                     drag = true;
+                    // tutamaca dokunduysan olduğu yerden tut; sütunun boş yerine dokunduysan tutamaç ortalanır
+                    grab = (y >= top - Theme.dp(10) && y <= top + th + Theme.dp(10)) ? y - top : th / 2f;
                     if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
                     wake();
-                    moveTo(ev.getY());
+                    moveTo(y);
                     return true;
+                }
                 case android.view.MotionEvent.ACTION_MOVE:
                     if (drag) moveTo(ev.getY());
                     return true;
@@ -1342,10 +1350,10 @@ public class PaneView extends LinearLayout {
             int th = thumbH();
             float top = frac * (getHeight() - th);
             // kenara yaslı yarım hap: solda yuvarlak, sağda düz; içinde ▲ ▼ okları
-            float w = Theme.dp(16) + live * Theme.dp(8) + (drag ? Theme.dp(4) : 0);
+            float w = Theme.dp(8) + live * Theme.dp(5) + (drag ? Theme.dp(3) : 0);
             float right = getWidth();
             android.graphics.RectF r = new android.graphics.RectF(right - w, top, right + w, top + th);
-            float rad = Theme.dp(14) + live * Theme.dp(4);
+            float rad = Theme.dp(8) + live * Theme.dp(3);
             p.setShader(new android.graphics.LinearGradient(0, top, 0, top + th, Theme.ACCENT, Theme.ACCENT2, android.graphics.Shader.TileMode.CLAMP));
             p.setAlpha(Math.round(60 + 195 * live));
             cv.drawRoundRect(r, rad, rad, p);
@@ -1354,10 +1362,10 @@ public class PaneView extends LinearLayout {
             p.setStyle(android.graphics.Paint.Style.STROKE);
             p.setStrokeCap(android.graphics.Paint.Cap.ROUND);
             p.setStrokeJoin(android.graphics.Paint.Join.ROUND);
-            p.setStrokeWidth(Theme.dp(2));
+            p.setStrokeWidth(Theme.dp(1.6f));
             p.setColor(Color.WHITE);
             p.setAlpha(Math.round(90 + 165 * live));
-            float cx = right - w / 2f, cy = top + th / 2f, a = Theme.dp(4.5f), g = Theme.dp(5);
+            float cx = right - w / 2f, cy = top + th / 2f, a = Theme.dp(3f), g = Theme.dp(4);
             android.graphics.Path up = new android.graphics.Path();
             up.moveTo(cx - a, cy - g + a * 0.6f); up.lineTo(cx, cy - g - a * 0.6f); up.lineTo(cx + a, cy - g + a * 0.6f);
             android.graphics.Path dn = new android.graphics.Path();

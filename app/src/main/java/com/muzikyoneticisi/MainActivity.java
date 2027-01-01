@@ -23,6 +23,7 @@ import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -420,7 +421,11 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1f);
         tp.leftMargin = Theme.dp(4);
         LongPress.on(tc, 450, () -> { active().open(Storage.primary()); Utils.toast(this, "Kök klasör (0)"); });
-        topBar.addView(tc, tp);
+        FrameLayout tcWrap = new FrameLayout(this);
+        tcWrap.addView(tc, new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER_VERTICAL));
+        buildNowStrip(tcWrap);
+        topBar.addView(tcWrap, tp);
+        topBar.post(this::npTick);
         if (!xp) {
             sortBtn = new FrameLayout(this);
             sortBtn.setBackground(Theme.rippleCircle(0));
@@ -433,6 +438,101 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         topBar.addView(moreBtn, new LinearLayout.LayoutParams(Theme.dp(48), Theme.dp(48)));
         column.addView(topBar, new LinearLayout.LayoutParams(-1, -2));
         DockMenu.barView = topBar;
+    }
+
+    // ---- üst çubukta "şimdi çalıyor" şeridi: müzik çalarken klasör adının yerine kayarak gelir
+    private LinearLayout npStrip;
+    private ImageView npCover;
+    private TextView npTitle, npArtist;
+    private View npEq;
+    private boolean npShown;
+    private String npKey = "";
+
+    private void buildNowStrip(FrameLayout wrap) {
+        npStrip = new LinearLayout(this);
+        npStrip.setOrientation(LinearLayout.HORIZONTAL);
+        npStrip.setGravity(Gravity.CENTER_VERTICAL);
+        npStrip.setVisibility(View.INVISIBLE);
+        npStrip.setAlpha(0f);
+        npCover = new ImageView(this);
+        npCover.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        npCover.setBackground(Theme.rounded(Theme.SURFACE3, 10));
+        npCover.setClipToOutline(true);
+        npStrip.addView(npCover, new LinearLayout.LayoutParams(Theme.dp(40), Theme.dp(40)));
+        LinearLayout col2 = new LinearLayout(this);
+        col2.setOrientation(LinearLayout.VERTICAL);
+        npTitle = Theme.text(this, "", 15, Theme.TEXT, true);
+        npArtist = Theme.text(this, "", 12, Theme.ACCENT2, false);
+        for (TextView t : new TextView[]{npTitle, npArtist}) {
+            t.setSingleLine(true);
+            t.setEllipsize(android.text.TextUtils.TruncateAt.MARQUEE);
+            t.setMarqueeRepeatLimit(-1);
+            t.setHorizontallyScrolling(true);
+            t.setSelected(true);
+        }
+        col2.addView(npTitle);
+        col2.addView(npArtist);
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, -2, 1f);
+        cp.leftMargin = Theme.dp(10);
+        npStrip.addView(col2, cp);
+        npEq = new View(this) {
+            private final android.graphics.Paint pt = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            @Override protected void onDraw(android.graphics.Canvas cv) {
+                float t = android.os.SystemClock.uptimeMillis() / 1000f;
+                float bw = Theme.dp(3.5f), gap = Theme.dp(3), h = getHeight();
+                pt.setColor(PlayerUi.RED);
+                for (int i = 0; i < 4; i++) {
+                    float f = 0.3f + 0.7f * (0.5f + 0.5f * (float) Math.sin(t * (5.5f + i * 1.7f) + i * 1.9f));
+                    float x = i * (bw + gap), bh = h * f;
+                    cv.drawRoundRect(new android.graphics.RectF(x, h - bh, x + bw, h), bw / 2, bw / 2, pt);
+                }
+                if (isShown()) postInvalidateOnAnimation();
+            }
+        };
+        LinearLayout.LayoutParams ep = new LinearLayout.LayoutParams(Theme.dp(26), Theme.dp(22));
+        ep.leftMargin = Theme.dp(6);
+        npStrip.addView(npEq, ep);
+        npStrip.setOnClickListener(v -> { playerUi.popup.bringToFront(); playerUi.showPopup(); });
+        wrap.addView(npStrip, new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER_VERTICAL));
+    }
+
+    private void npTick() {
+        if (npStrip == null || topBar == null) return;
+        try {
+            Player pl = Player.get(this);
+            boolean want = playerUi != null && pl.hasTrack() && pl.isPlaying() && !active().inSelection() && !playerUi.isPopupShown();
+            if (want) {
+                File cf = pl.current();
+                String key = (cf == null ? "" : cf.getAbsolutePath()) + "|" + playerUi.nowTitle() + "|" + (playerUi.nowCover() != null);
+                if (!key.equals(npKey)) {
+                    npKey = key;
+                    String t = playerUi.nowTitle();
+                    npTitle.setText(t.isEmpty() && cf != null ? cf.getName().replaceAll("\\.[^.]+$", "") : t);
+                    String ar = playerUi.nowArtist();
+                    npArtist.setText(ar.isEmpty() ? "Şimdi çalıyor" : ar);
+                    if (playerUi.nowCover() != null) npCover.setImageBitmap(playerUi.nowCover());
+                    else npCover.setImageDrawable(new IconDrawable(IconView.NOTE, Theme.TEXT3));
+                    npTitle.setSelected(false); npTitle.setSelected(true);
+                }
+            }
+            if (want != npShown) {
+                npShown = want;
+                final View tcv = topTc;
+                if (want) {
+                    npStrip.setVisibility(View.VISIBLE);
+                    npStrip.setTranslationY(Theme.dp(10));
+                    npStrip.animate().alpha(1f).translationY(0).setDuration(Anim.dur(260)).start();
+                    tcv.animate().alpha(0f).translationY(-Theme.dp(10)).setDuration(Anim.dur(200)).withEndAction(() -> { if (npShown) tcv.setVisibility(View.INVISIBLE); }).start();
+                    npEq.invalidate();
+                } else {
+                    tcv.setVisibility(View.VISIBLE);
+                    tcv.setTranslationY(-Theme.dp(10));
+                    tcv.animate().alpha(1f).translationY(0).setDuration(Anim.dur(260)).start();
+                    npStrip.animate().alpha(0f).translationY(Theme.dp(10)).setDuration(Anim.dur(200)).withEndAction(() -> { if (!npShown) npStrip.setVisibility(View.INVISIBLE); }).start();
+                }
+            }
+        } catch (Throwable ignored) { }
+        topBar.postDelayed(this::npTick, 400);
     }
 
     private void buildSearchBar() {

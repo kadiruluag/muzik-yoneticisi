@@ -6,7 +6,9 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Yan çubuktaki klasör sekmesi yukarı kaydı: menü düğmesi ile sekme arasındaki boşluk azaltıldı.\n"
+            "Kaydırma tutamacı daha ince; tutunca zıplamıyor ve bırakınca aşağı kaymıyor.\n"
+          + "Müzik çalarken üst çubukta klasör adının yerine animasyonlu “şimdi çalıyor” şeridi kayarak gelir (kapak, kayan şarkı adı, oynayan ses çubukları); dokununca oynatıcı açılır.\n"
+          + "Yan çubuktaki klasör sekmesi yukarı kaydı: menü düğmesi ile sekme arasındaki boşluk azaltıldı.\n"
           + "Çoklu seçim açıkken üstteki sıralama düğmesi “seçim seçenekleri” düğmesine dönüşür (tümünü seç, seçimi kaldır, aralığı seç, ters çevir, müzikleri seç, özellikler).\n"
           + "Sürükleyerek çoklu seçim: seçim modu açıkken satırın sol kenarından (kapak/onay kutusu) parmağı aşağı ya da yukarı kaydır, geçtiğin öğeler seçilir; kenara yaklaşınca liste kendiliğinden kayar. Seçili bir satırdan başlarsan seçimi kaldırır.\n"
           + "Kaydırma tutamacı yenilendi: kenara yaslı, içinde ▲▼ okları olan renkli tutamaç; kullanılınca belirginleşir, sonra solar ve bir kez yanıp söner.\n"
