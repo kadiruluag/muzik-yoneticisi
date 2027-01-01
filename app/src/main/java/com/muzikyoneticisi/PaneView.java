@@ -930,7 +930,7 @@ public class PaneView extends LinearLayout {
         switch (ev.getActionMasked()) {
             case android.view.MotionEvent.ACTION_DOWN:
                 dsOn = false;
-                dsArmed = !selected.isEmpty() && curCols == 1 && !searchMode && ev.getX() < Theme.dp(96);
+                dsArmed = !selected.isEmpty() && curCols == 1 && !searchMode && ev.getX() < list.getWidth() - Theme.dp(36);   // satırın her yerinden (sağ kenardaki kaydırma tutamağı hariç)
                 dsX0 = ev.getX(); dsY0 = ev.getY(); dsY = dsY0;
                 return 0;
             case android.view.MotionEvent.ACTION_MOVE: {
