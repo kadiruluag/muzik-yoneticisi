@@ -186,7 +186,19 @@ public class PaneView extends LinearLayout {
         addView(crumbBar, new LayoutParams(-1, Theme.dp(38)));
 
         FrameLayout body = new FrameLayout(c);
-        list = new ListView(c);
+        list = new ListView(c) {
+            @Override public boolean dispatchTouchEvent(android.view.MotionEvent ev) {
+                int r = dragSel(ev);
+                if (r == 0) return super.dispatchTouchEvent(ev);
+                if (r == 1) {   // sürükleyerek seçim başladı: liste/satır dokunuşunu iptal et
+                    android.view.MotionEvent cn = android.view.MotionEvent.obtain(ev);
+                    cn.setAction(android.view.MotionEvent.ACTION_CANCEL);
+                    super.dispatchTouchEvent(cn);
+                    cn.recycle();
+                }
+                return true;
+            }
+        };
         list.setDivider(null);
         list.setDividerHeight(0);
         list.setSelector(android.R.color.transparent);
@@ -875,6 +887,80 @@ public class PaneView extends LinearLayout {
                 selected.addAll(keep);
                 return;
             }
+        }
+    }
+
+    // ---- parmakla sürükleyerek çoklu seçim (seçim modu açıkken, satırın sol kenarından)
+    private boolean dsArmed, dsOn, dsSelect;
+    private int dsStart = -1, dsLast = -1;
+    private float dsX0, dsY0, dsY;
+    private final Runnable dsTick = new Runnable() {
+        @Override public void run() {
+            if (!dsOn) return;
+            int edge = Theme.dp(72), h = list.getHeight();
+            if (dsY < edge) list.scrollListBy(-Theme.dp(16));
+            else if (dsY > h - edge) list.scrollListBy(Theme.dp(16));
+            dsApply();
+            list.postDelayed(this, 16);
+        }
+    };
+
+    private void dsApply() {
+        int cur = list.pointToPosition(Theme.dp(120), (int) Math.max(0, Math.min(list.getHeight() - 1, dsY)));
+        if (cur < 0) return;
+        cur = Math.min(cur, shown.size() - 1);
+        int lo = Math.min(dsStart, cur), hi = Math.max(dsStart, cur);
+        boolean changed = false;
+        for (int i = lo; i <= hi; i++) changed |= dsSet(i, dsSelect);
+        // imleç geri dönünce aradan çıkanları eski haline getir
+        int plo = Math.min(dsStart, dsLast), phi = Math.max(dsStart, dsLast);
+        for (int i = plo; i <= phi; i++) if (i < lo || i > hi) changed |= dsSet(i, !dsSelect);
+        dsLast = cur;
+        if (changed) { adapter.notifyDataSetChanged(); host.onSelectionChanged(this); }
+    }
+
+    private boolean dsSet(int i, boolean on) {
+        if (i < 0 || i >= shown.size()) return false;
+        String p = shown.get(i).f.getAbsolutePath();
+        return on ? selected.add(p) : selected.remove(p);
+    }
+
+    /** 0: dokunuşa karışma, 1: sürükleyerek seçim az önce başladı, 2: sürükleyerek seçim sürüyor. */
+    private int dragSel(android.view.MotionEvent ev) {
+        switch (ev.getActionMasked()) {
+            case android.view.MotionEvent.ACTION_DOWN:
+                dsOn = false;
+                dsArmed = !selected.isEmpty() && curCols == 1 && !searchMode && ev.getX() < Theme.dp(96);
+                dsX0 = ev.getX(); dsY0 = ev.getY(); dsY = dsY0;
+                return 0;
+            case android.view.MotionEvent.ACTION_MOVE: {
+                dsY = ev.getY();
+                if (dsOn) return 2;
+                if (!dsArmed) return 0;
+                float dy = Math.abs(ev.getY() - dsY0), dx = Math.abs(ev.getX() - dsX0);
+                if (dy > Theme.dp(10) && dy > dx) {
+                    int pos = list.pointToPosition((int) dsX0, (int) dsY0);
+                    if (pos < 0 || pos >= shown.size()) { dsArmed = false; return 0; }
+                    dsOn = true;
+                    dsStart = pos; dsLast = pos;
+                    dsSelect = !selected.contains(shown.get(pos).f.getAbsolutePath());
+                    for (android.view.ViewParent pr = list.getParent(); pr != null; pr = pr.getParent()) pr.requestDisallowInterceptTouchEvent(true);
+                    list.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+                    dsApply();
+                    list.removeCallbacks(dsTick);
+                    list.post(dsTick);
+                    return 1;
+                }
+                return 0;
+            }
+            case android.view.MotionEvent.ACTION_UP:
+            case android.view.MotionEvent.ACTION_CANCEL:
+                boolean was = dsOn;
+                dsOn = false; dsArmed = false;
+                list.removeCallbacks(dsTick);
+                return was ? 2 : 0;
+            default:
+                return dsOn ? 2 : 0;
         }
     }
 
