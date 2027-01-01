@@ -312,10 +312,12 @@ public final class PlayerUi implements Player.Listener {
         final FrameLayout coverHolder = new FrameLayout(a);
         coverHolder.addView(coverBox, new FrameLayout.LayoutParams(Theme.dp(200), Theme.dp(200), Gravity.CENTER));
         coverHolder.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or2, ob) -> {
-            int side2 = Math.max(Theme.dp(120), Math.min(r - l, b - t));
+            int side2 = Math.max(Theme.dp(72), Math.min(r - l, b - t));
             FrameLayout.LayoutParams cl = (FrameLayout.LayoutParams) coverBox.getLayoutParams();
             if (cl.width != side2 || cl.height != side2) { cl.width = side2; cl.height = side2; coverBox.post(coverBox::requestLayout); }
         });
+        coverHolder.setMinimumHeight(Theme.dp(72));
+        coverHolder.setClipChildren(true);
         BassPulse.attach(coverBox, 0.06f);
         LinearLayout tc = new LinearLayout(a);
         tc.setOrientation(LinearLayout.VERTICAL);
@@ -1299,7 +1301,7 @@ public final class PlayerUi implements Player.Listener {
             setChipOn(listsChip, false);
             return;
         }
-        lib.getLayoutParams().height = Math.max(Theme.dp(220), Math.min(Theme.dp(420), Math.round(popup.getHeight() * 0.5f)));
+        lib.getLayoutParams().height = Math.max(Theme.dp(180), Math.min(Theme.dp(340), Math.round(popup.getHeight() * 0.36f)));
         lib.requestLayout();
         lib.setAlpha(0f);
         lib.setVisibility(View.VISIBLE);
