@@ -135,7 +135,7 @@ public final class PlaylistView extends FrameLayout {
         for (String n : Playlists.names()) {
             if (n.endsWith(AUTO) || Playlists.FAV.equals(n)) continue;
             final String name = n;
-            flatRow(IconView.LIST, n, ink, () -> { open = name; render(); });
+            coverRow(n, ink, () -> { open = name; render(); });
         }
         TextView sec2 = Theme.text(a, "Diğer listeler", 15, Theme.ACCENT, true);
         LinearLayout.LayoutParams sp2 = new LinearLayout.LayoutParams(-1, -2);
@@ -159,6 +159,28 @@ public final class PlaylistView extends FrameLayout {
         LinearLayout.LayoutParams ep = new LinearLayout.LayoutParams(-2, -2);
         ep.topMargin = Theme.dp(22);
         list.addView(ext, ep);
+    }
+
+    /** Otomatik kolaj kapaklı liste satırı. */
+    private void coverRow(final String name, int color, final Runnable r) {
+        LinearLayout row = new LinearLayout(a);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(Theme.dp(66));
+        row.setPadding(Theme.dp(6), Theme.dp(5), Theme.dp(6), Theme.dp(5));
+        row.setBackground(Theme.ripple(Theme.rounded(Color.TRANSPARENT, 0), 14));
+        row.addView(new PlaylistCover(a, Playlists.get(name), 8), new LinearLayout.LayoutParams(Theme.dp(54), Theme.dp(54)));
+        LinearLayout col = new LinearLayout(a);
+        col.setOrientation(LinearLayout.VERTICAL);
+        TextView t = Theme.text(a, name, 17, Theme.TEXT, false);
+        t.setSingleLine(true);
+        col.addView(t);
+        TextView sub = Theme.text(a, Playlists.count(name) + " şarkı", 12, Theme.TEXT3, false);
+        col.addView(sub);
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1f);
+        tl.leftMargin = Theme.dp(16);
+        row.addView(col, tl);
+        row.setOnClickListener(v -> r.run());
+        list.addView(row, new LinearLayout.LayoutParams(-1, -2));
     }
 
     private void flatRow(int icon, String label, int color, final Runnable r) {
@@ -268,6 +290,14 @@ public final class PlaylistView extends FrameLayout {
         final String name = open;
         title.setText((plIcon(name).isEmpty() ? "" : plIcon(name) + "  ") + name);
         final List<String> paths = Playlists.get(name);
+        if (!paths.isEmpty()) {
+            PlaylistCover big = new PlaylistCover(a, paths, 16);
+            int side = Math.min(Theme.dp(190), a.getResources().getDisplayMetrics().widthPixels - Theme.dp(120));
+            LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(side, side);
+            bl.gravity = Gravity.CENTER_HORIZONTAL;
+            bl.bottomMargin = Theme.dp(14);
+            list.addView(big, bl);
+        }
         LinearLayout acts = new LinearLayout(a);
         TextView play = pill("▶  Çal", true), shuf = pill("⤮  Karışık", false), more = pill("⋮", false);
         play.setOnClickListener(v -> playFrom(paths, 0, false));

@@ -33,6 +33,8 @@ public final class Stats {
         } catch (Exception ignored) { }
     }
 
+    public static int count(String path) { return counts().optInt(path, 0); }
+
     /** En son çalınan, yeniden eskiye. Silinmiş dosyalar atlanır. */
     public static List<File> recentFiles(int max) {
         List<File> out = new ArrayList<>();
