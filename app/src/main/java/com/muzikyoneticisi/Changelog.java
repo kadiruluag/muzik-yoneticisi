@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Üç çizgi (menü) düğmesi yan çubuğun en üstüne taşındı; dokununca menü açılır, yana sürüklenince çubuk karşı kenara geçer.\n"
+            "Kaydırma tutamacı yenilendi: kenara yaslı, içinde ▲▼ okları olan renkli tutamaç; kullanılınca belirginleşir, sonra solar ve bir kez yanıp söner.\n"
+          + "Üç çizgi (menü) düğmesi yan çubuğun en üstüne taşındı; dokununca menü açılır, yana sürüklenince çubuk karşı kenara geçer.\n"
           + "Açılır oynatıcı daha ferah: şarkı adı tam genişlikte, kalp/⋮/yukarı düğmeleri sağ üstte, üstten daha az boşluk.\n"
           + "Varsayılan sıralama her klasörde ada göre A-Z; yalnızca İndirilenler’de klasörler A-Z, dosyalar en yeni indirilen başta.\n"
           + "Yeni “Ağaç” görünümü (⋮ > Görünüm): klasörler satırın içinde açılır, bulunduğun klasör ve alt klasörleri çerçeveyle gösterilir; dokununca geçer, tekrar dokununca kapanır.\n"

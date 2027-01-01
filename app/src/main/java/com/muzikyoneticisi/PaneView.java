@@ -1152,7 +1152,7 @@ public class PaneView extends LinearLayout {
             tp.setTextAlign(android.graphics.Paint.Align.CENTER);
         }
 
-        private int thumbH() { return Theme.dp(60); }
+        private int thumbH() { return Theme.dp(64); }
 
         private void stopAnim() {
             removeCallbacks(fadeStart);
@@ -1255,24 +1255,30 @@ public class PaneView extends LinearLayout {
             if (hidden || getHeight() <= 0) return;
             int th = thumbH();
             float top = frac * (getHeight() - th);
-            float w = Theme.dp(4.5f) + live * Theme.dp(4.5f) + (drag ? Theme.dp(2) : 0);
-            float right = getWidth() - Theme.dp(3);
-            android.graphics.RectF r = new android.graphics.RectF(right - w, top, right, top + th);
-            float rad = w / 2f;
-            // sütun (yalnızca canlıyken hafifçe görünür)
-            if (live > 0.02f) {
-                p.setShader(null);
-                p.setColor(Theme.ACCENT);
-                p.setAlpha(Math.round(26 * live));
-                cv.drawRoundRect(new android.graphics.RectF(right - Theme.dp(11), 0, right + Theme.dp(1), getHeight()), Theme.dp(6), Theme.dp(6), p);
-                // ışıma
-                p.setAlpha(Math.round(70 * live));
-                cv.drawRoundRect(new android.graphics.RectF(r.left - Theme.dp(3), r.top - Theme.dp(3), r.right + Theme.dp(1), r.bottom + Theme.dp(3)), rad + Theme.dp(3), rad + Theme.dp(3), p);
-            }
+            // kenara yaslı yarım hap: solda yuvarlak, sağda düz; içinde ▲ ▼ okları
+            float w = Theme.dp(16) + live * Theme.dp(8) + (drag ? Theme.dp(4) : 0);
+            float right = getWidth();
+            android.graphics.RectF r = new android.graphics.RectF(right - w, top, right + w, top + th);
+            float rad = Theme.dp(14) + live * Theme.dp(4);
             p.setShader(new android.graphics.LinearGradient(0, top, 0, top + th, Theme.ACCENT, Theme.ACCENT2, android.graphics.Shader.TileMode.CLAMP));
-            p.setAlpha(Math.round(70 + 185 * live));
+            p.setAlpha(Math.round(60 + 195 * live));
             cv.drawRoundRect(r, rad, rad, p);
             p.setShader(null);
+            // oklar
+            p.setStyle(android.graphics.Paint.Style.STROKE);
+            p.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+            p.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+            p.setStrokeWidth(Theme.dp(2));
+            p.setColor(Color.WHITE);
+            p.setAlpha(Math.round(90 + 165 * live));
+            float cx = right - w / 2f, cy = top + th / 2f, a = Theme.dp(4.5f), g = Theme.dp(5);
+            android.graphics.Path up = new android.graphics.Path();
+            up.moveTo(cx - a, cy - g + a * 0.6f); up.lineTo(cx, cy - g - a * 0.6f); up.lineTo(cx + a, cy - g + a * 0.6f);
+            android.graphics.Path dn = new android.graphics.Path();
+            dn.moveTo(cx - a, cy + g - a * 0.6f); dn.lineTo(cx, cy + g + a * 0.6f); dn.lineTo(cx + a, cy + g - a * 0.6f);
+            cv.drawPath(up, p);
+            cv.drawPath(dn, p);
+            p.setStyle(android.graphics.Paint.Style.FILL);
             // tutarken yanında baş harf / tarih / boyut balonu
             if (drag && !label.isEmpty()) {
                 float tw = tp.measureText(label);
