@@ -87,7 +87,7 @@ public final class VideoViewer extends FrameLayout {
         // ekranın en sağ kenarında kilit düğmesi
         lockBtn = new FrameLayout(a);
         lockBtn.setBackground(Theme.rounded(0xB3000000, 26));
-        lockIcon = new IconView(a, IconView.LOCK, Color.WHITE);
+        lockIcon = new IconView(a, IconView.LOCK, PlayerUi.RED);
         lockBtn.addView(lockIcon, new FrameLayout.LayoutParams(Theme.dp(24), Theme.dp(24), Gravity.CENTER));
         lockBtn.setOnClickListener(v -> setLocked(!locked));
         FrameLayout.LayoutParams lkp = new FrameLayout.LayoutParams(Theme.dp(48), Theme.dp(48), Gravity.END | Gravity.CENTER_VERTICAL);
@@ -113,8 +113,8 @@ public final class VideoViewer extends FrameLayout {
         bottom.setBackgroundColor(0xB3000000);
         bottom.setPadding(Theme.dp(12), Theme.dp(6), Theme.dp(12), Theme.dp(8));
         seek = new SeekBar(a);
-        seek.setProgressTintList(ColorStateList.valueOf(Theme.ACCENT));
-        seek.setThumbTintList(ColorStateList.valueOf(Theme.ACCENT));
+        seek.setProgressTintList(ColorStateList.valueOf(PlayerUi.RED));
+        seek.setThumbTintList(ColorStateList.valueOf(PlayerUi.RED));
         seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar s, int p, boolean user) { if (user) time.setText(fmt(p) + " / " + fmt(vv.getDuration())); }
             @Override public void onStartTrackingTouch(SeekBar s) { tracking = true; }
@@ -125,17 +125,17 @@ public final class VideoViewer extends FrameLayout {
         row.setGravity(Gravity.CENTER_VERTICAL);
         time = Theme.text(a, "0:00 / 0:00", 12, 0xFFDDDDDD, false);
         row.addView(time, new LinearLayout.LayoutParams(0, -2, 1f));
-        row.addView(btn(IconView.SKIP_BACK, v -> jump(-10000)), new LinearLayout.LayoutParams(Theme.dp(46), Theme.dp(46)));
+        row.addView(btn(IconView.SKIP_BACK, PlayerUi.RED, v -> jump(-10000)), new LinearLayout.LayoutParams(Theme.dp(46), Theme.dp(46)));
         FrameLayout pb = new FrameLayout(a);
-        pb.setBackground(Theme.rounded(Theme.ACCENT, 26));
+        pb.setBackground(Theme.rippleCircle(PlayerUi.RED));
         playIcon = new IconView(a, IconView.PLAY, Color.WHITE);
         pb.addView(playIcon, new FrameLayout.LayoutParams(Theme.dp(26), Theme.dp(26), Gravity.CENTER));
         pb.setOnClickListener(v -> { if (vv.isPlaying()) vv.pause(); else vv.start(); playIcon.set(vv.isPlaying() ? IconView.PAUSE : IconView.PLAY); });
         LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(Theme.dp(52), Theme.dp(52));
         pp.setMargins(Theme.dp(8), 0, Theme.dp(8), 0);
         row.addView(pb, pp);
-        row.addView(btn(IconView.SKIP_FWD, v -> jump(10000)), new LinearLayout.LayoutParams(Theme.dp(46), Theme.dp(46)));
-        speedBtn = Theme.text(a, "1x", 13, Color.WHITE, true);
+        row.addView(btn(IconView.SKIP_FWD, PlayerUi.RED, v -> jump(10000)), new LinearLayout.LayoutParams(Theme.dp(46), Theme.dp(46)));
+        speedBtn = Theme.text(a, "1x", 13, PlayerUi.RED, true);
         speedBtn.setGravity(Gravity.CENTER);
         speedBtn.setOnClickListener(v -> cycleSpeed());
         row.addView(speedBtn, new LinearLayout.LayoutParams(0, Theme.dp(46), 1f));
@@ -164,10 +164,12 @@ public final class VideoViewer extends FrameLayout {
         h.post(tick);
     }
 
-    private View btn(int icon, OnClickListener l) {
+    private View btn(int icon, OnClickListener l) { return btn(icon, Color.WHITE, l); }
+
+    private View btn(int icon, int color, OnClickListener l) {
         FrameLayout b = new FrameLayout(a);
         b.setBackground(Theme.rippleCircle(0));
-        b.addView(new IconView(a, icon, Color.WHITE), new FrameLayout.LayoutParams(Theme.dp(24), Theme.dp(24), Gravity.CENTER));
+        b.addView(new IconView(a, icon, color), new FrameLayout.LayoutParams(Theme.dp(24), Theme.dp(24), Gravity.CENTER));
         b.setOnClickListener(l);
         return b;
     }

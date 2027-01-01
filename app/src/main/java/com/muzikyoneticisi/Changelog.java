@@ -6,7 +6,9 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Fotoğraf görüntüleyiciye “Sil” düğmesi eklendi: gösterilen fotoğraf çöp kutusuna atılır ve sıradaki açılır.\n"
+            "Yeni görüntüleme seçenekleri: kompakt liste, ayrıntılı liste ve üç boyutta ızgara (fotoğraf, video, kapak ve PDF önizlemeleriyle). Listede iki parmakla açıp kapatarak geçiş yapılıyor (animasyonlu); ⋮ menüsünde “Görünüm” de var.\n"
+          + "Video oynatıcının düğmeleri ve çubuğu müzik çalar gibi kıpkırmızı oldu.\n"
+          + "Fotoğraf görüntüleyiciye “Sil” düğmesi eklendi: gösterilen fotoğraf çöp kutusuna atılır ve sıradaki açılır.\n"
           + "Zip dosyaları listede yeni “.ZIP” dosya simgesiyle görünüyor.\n"
           + "Video oynatıcıda hareketler: solda yukarı/aşağı kaydır = parlaklık, sağda = ses, yana kaydır = ileri/geri sar. Sağ kenardaki kilit düğmesiyle ekran kilitlenir.\n"
           + "Video oynatıcıda ileri sarma düzeltildi: istenen saniyeye tam atlıyor (eskiden anahtar kareye, yani çoğu zaman başa dönüyordu); atlarken çubuk geri sıçramıyor.\n"

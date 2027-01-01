@@ -36,19 +36,67 @@ public final class Thumbs {
         @Override protected int sizeOf(String k, Bitmap b) { return b.getByteCount(); }
     };
 
+    // ızgara görünümü için daha büyük önizlemeler (ayrı önbellek)
+    private final LruCache<String, Bitmap> big = new LruCache<String, Bitmap>(28 * 1024 * 1024) {
+        @Override protected int sizeOf(String k, Bitmap b) { return b.getByteCount(); }
+    };
+
     private Thumbs() {}
+
+    private static String bigKey(File f, int px) { return key(f) + "|" + (px / 64); }
+
+    public Bitmap cachedBig(File f, int px) { return big.get(bigKey(f, px)); }
+
+    public void loadBig(File f, int px, Callback cb) {
+        final String k = bigKey(f, px);
+        ex.execute(() -> {
+            Bitmap b = big.get(k);
+            if (b == null) {
+                try {
+                    if (Utils.kindOf(f) == Utils.K_VIDEO) {
+                        b = ThumbnailUtils.createVideoThumbnail(f.getAbsolutePath(), MediaStore.Images.Thumbnails.MINI_KIND);
+                    } else {
+                        BitmapFactory.Options o = new BitmapFactory.Options();
+                        o.inJustDecodeBounds = true;
+                        BitmapFactory.decodeFile(f.getAbsolutePath(), o);
+                        o.inSampleSize = sample(o.outWidth, o.outHeight, px);
+                        o.inJustDecodeBounds = false;
+                        b = BitmapFactory.decodeFile(f.getAbsolutePath(), o);
+                        if (b != null) {
+                            int deg = 0;
+                            try {
+                                int or = new android.media.ExifInterface(f.getAbsolutePath()).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 1);
+                                deg = or == android.media.ExifInterface.ORIENTATION_ROTATE_90 ? 90 : or == android.media.ExifInterface.ORIENTATION_ROTATE_180 ? 180 : or == android.media.ExifInterface.ORIENTATION_ROTATE_270 ? 270 : 0;
+                            } catch (Throwable ignored) { }
+                            if (deg != 0) {
+                                android.graphics.Matrix mx = new android.graphics.Matrix();
+                                mx.postRotate(deg);
+                                Bitmap r = Bitmap.createBitmap(b, 0, 0, b.getWidth(), b.getHeight(), mx, true);
+                                if (r != b) b.recycle();
+                                b = r;
+                            }
+                        }
+                    }
+                } catch (Throwable ignored) { }
+                if (b != null) big.put(k, b);
+            }
+            final Bitmap fb = b;
+            main.post(() -> cb.done(null, fb));
+        });
+    }
 
     private static String key(File f) { return f.getAbsolutePath() + "|" + f.lastModified() + "|" + f.length(); }
 
     public Meta cachedMeta(File f) { return metas.get(key(f)); }
     public Bitmap cachedBitmap(File f) { return bitmaps.get(key(f)); }
 
-    public void clear() { metas.evictAll(); bitmaps.evictAll(); }
+    public void clear() { metas.evictAll(); bitmaps.evictAll(); big.evictAll(); }
 
     public void invalidate(File f) {
         String p = f.getAbsolutePath();
         for (String k : metas.snapshot().keySet()) if (k.startsWith(p + "|")) metas.remove(k);
         for (String k : bitmaps.snapshot().keySet()) if (k.startsWith(p + "|")) bitmaps.remove(k);
+        for (String k : big.snapshot().keySet()) if (k.startsWith(p + "|")) big.remove(k);
     }
 
     public void loadAudio(File f, Callback cb) {

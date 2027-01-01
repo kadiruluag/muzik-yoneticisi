@@ -372,6 +372,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         col.addView(xpTool(IconView.FOLDER_PLUS, "Yeni", 0xFF62D2CF, this::newFolder));
         col.addView(xpTool(IconView.SEARCH, "Ara", Theme.TEXT, this::toggleSearch));
         col.addView(xpTool(IconView.SORT, "Sırala", Theme.TEXT, this::sortMenu));
+        col.addView(xpTool(IconView.MAP, "Görünüm", Theme.TEXT, this::viewMenu));
         col.addView(xpTool(IconView.NOTE, "Kütüphane", 0xFF22D3EE, () -> openLibrary()));
         col.addView(xpTool(IconView.HEART, "Listeler", 0xFFFF2D95, () -> openPlaylists(null)));
         col.addView(xpTool(IconView.CLOCK, "Çalma ayar", 0xFFFBBF24, () -> PlayOptions.show(this)));
@@ -2123,6 +2124,19 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         s.show();
     }
 
+    /** Görünüm seçenekleri (parmakla yakınlaştırıp uzaklaştırarak da değişir). */
+    private void viewMenu() {
+        final int cur = PaneView.viewMode();
+        Sheet s = new Sheet(this).title("Görünüm");
+        int[] icons = {IconView.MENU, IconView.FILE, IconView.MAP, IconView.MAP, IconView.MAP};
+        for (int i = 0; i < PaneView.VIEW_NAMES.length; i++) {
+            final int idx = i;
+            s.item(icons[i], (cur == i ? "✓  " : "     ") + PaneView.VIEW_NAMES[i], () -> PaneView.setViewModeAll(idx));
+        }
+        s.item(IconView.INFO, "İpucu: listede iki parmağınla açıp kapatarak da değiştirebilirsin", () -> { });
+        s.show();
+    }
+
     private View moreBtn;
 
     private void moreMenu() {
@@ -2130,6 +2144,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         DropMenu s = new DropMenu(this);
         s.header(p.dir() == null ? "Menü" : p.dir().getName());
         s.item(IconView.FOLDER_PLUS, "Yeni klasör", this::newFolder);
+        s.item(IconView.MAP, "Görünüm: " + PaneView.VIEW_NAMES[PaneView.viewMode()], this::viewMenu);
         s.item(IconView.REFRESH, "Yenile", () -> { Thumbs.get().clear(); for (PaneView x : panes) x.reload(); });
         s.item(IconView.BOOKMARK, "Bu klasörü yer imine ekle", () -> {
             if (p.dir() == null) return;

@@ -71,6 +71,62 @@ public class PaneView extends LinearLayout {
     private final Map<String, List<Entry>> kidCache = new HashMap<>();
     private final Map<String, int[]> scrollMem = new HashMap<>();
     private String filter = "";
+
+    // ---- görünüm kipleri: 0 kompakt liste, 1 ayrıntılı liste, 2-4 ızgara (küçük/orta/büyük)
+    public static final String[] VIEW_NAMES = {"Kompakt liste", "Ayrıntılı liste", "Izgara · küçük", "Izgara · orta", "Izgara · büyük"};
+    private static final List<java.lang.ref.WeakReference<PaneView>> INST = new ArrayList<>();
+    private int curCols = 1;
+    private boolean pinching, pinchDone;
+    private float pinchF = 1f;
+    private TextView modeHud;
+
+    public static int viewMode() { return Math.max(0, Math.min(4, Prefs.geti("view_mode", 1))); }
+
+    /** Görünümü tüm bölmelerde değiştirir (animasyonlu). */
+    public static void setViewModeAll(int m) {
+        Prefs.puti("view_mode", Math.max(0, Math.min(4, m)));
+        for (java.lang.ref.WeakReference<PaneView> w : new ArrayList<>(INST)) {
+            PaneView p = w.get();
+            if (p != null) p.viewChanged();
+        }
+    }
+
+    private boolean refreshCols() {
+        int m = viewMode();
+        int nc = tree() ? 1 : (m == 2 ? 4 : m == 3 ? 3 : m == 4 ? 2 : 1);
+        boolean ch = nc != curCols;
+        curCols = nc;
+        return ch;
+    }
+
+    private void viewChanged() {
+        final int firstItem = list.getFirstVisiblePosition() * curCols;
+        final Runnable apply = () -> {
+            refreshCols();
+            list.setAdapter(adapter);
+            list.setSelection(firstItem / Math.max(1, curCols));
+        };
+        list.animate().cancel();
+        list.animate().alpha(0f).scaleX(0.95f).scaleY(0.95f).setDuration(90).withEndAction(() -> {
+            apply.run();
+            list.setScaleX(1.05f);
+            list.setScaleY(1.05f);
+            list.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(150).start();
+        }).start();
+        if (modeHud != null) {
+            modeHud.setText(VIEW_NAMES[viewMode()]);
+            modeHud.animate().cancel();
+            modeHud.setVisibility(VISIBLE);
+            modeHud.setAlpha(1f);
+            modeHud.animate().alpha(0f).setStartDelay(900).setDuration(300).withEndAction(() -> modeHud.setVisibility(GONE)).start();
+        }
+    }
+
+    private void stepMode(int d) {
+        int m = viewMode(), n = Math.max(0, Math.min(4, m + d));
+        if (n == m) { Utils.toast(getContext(), d > 0 ? "En büyük görünüm" : "En küçük görünüm"); return; }
+        setViewModeAll(n);
+    }
     private boolean searchMode;
     private String searchQuery = "";
     private final AtomicInteger gen = new AtomicInteger();
@@ -80,6 +136,7 @@ public class PaneView extends LinearLayout {
     public PaneView(Context c, Host host) {
         super(c);
         this.host = host;
+        INST.add(new java.lang.ref.WeakReference<>(this));
         setOrientation(VERTICAL);
         setBackgroundColor(Theme.paneBg());
 
@@ -150,8 +207,26 @@ public class PaneView extends LinearLayout {
         }
         list.setClipToPadding(false);
         list.setPadding(0, 0, 0, Theme.dp(8));
+        refreshCols();
         list.setAdapter(adapter);
-        list.setOnItemClickListener((p, v, pos, id) -> onClickItem(pos));
+        list.setOnItemClickListener((p, v, pos, id) -> { if (curCols == 1) onClickItem(pos); });
+        final android.view.ScaleGestureDetector sgd = new android.view.ScaleGestureDetector(c, new android.view.ScaleGestureDetector.SimpleOnScaleGestureListener() {
+            @Override public boolean onScaleBegin(android.view.ScaleGestureDetector d) {
+                pinching = true; pinchDone = false; pinchF = 1f;
+                android.view.MotionEvent cn = android.view.MotionEvent.obtain(android.os.SystemClock.uptimeMillis(), android.os.SystemClock.uptimeMillis(), android.view.MotionEvent.ACTION_CANCEL, 0f, 0f, 0);
+                list.onTouchEvent(cn);
+                cn.recycle();
+                return true;
+            }
+            @Override public boolean onScale(android.view.ScaleGestureDetector d) {
+                pinchF *= d.getScaleFactor();
+                if (!pinchDone && (pinchF > 1.2f || pinchF < 0.83f)) {   // parmakları açınca büyür, kapatınca küçülür
+                    pinchDone = true;
+                    stepMode(pinchF > 1f ? 1 : -1);
+                }
+                return true;
+            }
+        });
         final TextView pullHint = Theme.text(c, "↓ Aşağı çek, yenilensin", 13, Theme.TEXT2, true);
         pullHint.setGravity(Gravity.CENTER);
         pullHint.setVisibility(GONE);
@@ -159,6 +234,12 @@ public class PaneView extends LinearLayout {
         final float[] pull = new float[3]; // [başlangıç y, listenin tepesinde mi, çekme miktarı]
         final int maxPull = Theme.dp(90), trigger = Theme.dp(64);
         list.setOnTouchListener((v, ev) -> {
+            sgd.onTouchEvent(ev);
+            if (pinching || sgd.isInProgress()) {
+                int am = ev.getActionMasked();
+                if ((am == android.view.MotionEvent.ACTION_UP || am == android.view.MotionEvent.ACTION_CANCEL)) pinching = false;
+                return true;
+            }
             switch (ev.getActionMasked()) {
                 case android.view.MotionEvent.ACTION_DOWN:
                     lastX = ev.getRawX(); lastY = ev.getRawY();
@@ -189,8 +270,15 @@ public class PaneView extends LinearLayout {
             }
             return false;
         });
-        list.setOnItemLongClickListener((p, v, pos, id) -> { onLongItem(pos); return true; });
+        list.setOnItemLongClickListener((p, v, pos, id) -> { if (curCols != 1) return false; onLongItem(pos); return true; });
         body.addView(list, new FrameLayout.LayoutParams(-1, -1));
+        modeHud = Theme.text(c, "", 14, 0xFFFFFFFF, true);
+        modeHud.setPadding(Theme.dp(16), Theme.dp(8), Theme.dp(16), Theme.dp(8));
+        modeHud.setBackground(Theme.rounded(0xCC000000, 20));
+        modeHud.setVisibility(GONE);
+        FrameLayout.LayoutParams mhp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        mhp.topMargin = Theme.dp(14);
+        body.addView(modeHud, mhp);
         empty = Theme.text(c, "", 14, Theme.TEXT3, false);
         empty.setGravity(Gravity.CENTER);
         empty.setPadding(Theme.dp(30), 0, Theme.dp(30), 0);
@@ -359,7 +447,7 @@ public class PaneView extends LinearLayout {
     private void saveScroll() {
         if (dir == null) return;
         View v = list.getChildAt(0);
-        scrollMem.put(dir.getAbsolutePath(), new int[]{list.getFirstVisiblePosition(), v == null ? 0 : v.getTop()});
+        scrollMem.put(dir.getAbsolutePath(), new int[]{list.getFirstVisiblePosition() * curCols, v == null ? 0 : v.getTop()});
     }
 
     private void load() {
@@ -519,7 +607,7 @@ public class PaneView extends LinearLayout {
                 highlightPath = revealPath;
                 highlightUntil = android.os.SystemClock.uptimeMillis() + 3500;
                 final int idx = i;
-                if (revealScroll) list.post(() -> list.setSelectionFromTop(idx, Theme.dp(140)));
+                if (revealScroll) list.post(() -> list.setSelectionFromTop(idx / Math.max(1, curCols), Theme.dp(140)));
                 adapter.notifyDataSetChanged();
                 list.postDelayed(() -> adapter.notifyDataSetChanged(), 3600);
                 revealPath = null;
@@ -529,6 +617,7 @@ public class PaneView extends LinearLayout {
     }
 
     private void applyView(boolean restoreScroll) {
+        if (refreshCols()) list.setAdapter(adapter);
         shown.clear();
         if (tree()) {
             List<Entry> top = new ArrayList<>();
@@ -555,7 +644,7 @@ public class PaneView extends LinearLayout {
         updateEmpty();
         if (restoreScroll && dir != null && !searchMode) {
             int[] m = scrollMem.get(dir.getAbsolutePath());
-            if (m != null) list.setSelectionFromTop(m[0], m[1]); else list.setSelection(0);
+            if (m != null) list.setSelectionFromTop(m[0] / Math.max(1, curCols), m[1]); else list.setSelection(0);
         } else if (restoreScroll) {
             list.setSelection(0);
         }
@@ -801,6 +890,22 @@ public class PaneView extends LinearLayout {
             chk.setVisibility(GONE);
         }
 
+        void setCompact(boolean on) {
+            LayoutParams tl = (LayoutParams) tile.getLayoutParams();
+            int t = Theme.dp(on ? 34 : 50);
+            if (tl.width != t) { tl.width = t; tl.height = t; tile.setLayoutParams(tl); }
+            int pv = Math.round(Theme.dp(on ? 2.5f : 7) * Theme.densityScale);
+            if (getPaddingTop() != pv) setPadding(getPaddingLeft(), pv, getPaddingRight(), pv);
+            title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, on ? 14 : 15);
+            if (on) {
+                sub1.setVisibility(GONE);
+                sub2.setVisibility(GONE);
+                thumb.setVisibility(GONE);
+                int w = icon.getLayoutParams().width;
+                iconSize(w > Theme.dp(30) ? 30 : 18);
+            } else sub1.setVisibility(VISIBLE);
+        }
+
         void iconSize(int dp) {
             android.view.ViewGroup.LayoutParams lp = icon.getLayoutParams();
             int px = Theme.dp(dp);
@@ -930,13 +1035,147 @@ public class PaneView extends LinearLayout {
         }
     }
 
+    // ------------------------------------------------------------ ızgara
+
+    private final class Cell extends LinearLayout {
+        final FrameLayout box, chk;
+        final ImageView img;
+        final IconView icon;
+        final TextView name, sub;
+        String path = "";
+
+        Cell(Context c) {
+            super(c);
+            setOrientation(VERTICAL);
+            setGravity(Gravity.CENTER_HORIZONTAL);
+            setPadding(Theme.dp(3), Theme.dp(3), Theme.dp(3), Theme.dp(3));
+            box = new FrameLayout(c);
+            img = new ImageView(c);
+            img.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            box.addView(img, new FrameLayout.LayoutParams(-1, -1));
+            icon = new IconView(c, IconView.FILE);
+            box.addView(icon, new FrameLayout.LayoutParams(Theme.dp(28), Theme.dp(28), Gravity.CENTER));
+            chk = new FrameLayout(c);
+            chk.setBackground(Theme.rounded(Theme.ACCENT, 12));
+            chk.addView(new IconView(c, IconView.CHECK, Color.WHITE), new FrameLayout.LayoutParams(Theme.dp(16), Theme.dp(16), Gravity.CENTER));
+            FrameLayout.LayoutParams kp = new FrameLayout.LayoutParams(Theme.dp(24), Theme.dp(24), Gravity.TOP | Gravity.START);
+            kp.setMargins(Theme.dp(6), Theme.dp(6), 0, 0);
+            box.addView(chk, kp);
+            box.setClipToOutline(true);
+            box.setOutlineProvider(new android.view.ViewOutlineProvider() {
+                @Override public void getOutline(View v, android.graphics.Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), Theme.dp(12)); }
+            });
+            addView(box, new LayoutParams(-1, Theme.dp(80)));
+            name = Theme.text(c, "", 11, Theme.TEXT, false);
+            name.setGravity(Gravity.CENTER);
+            name.setMaxLines(2);
+            name.setEllipsize(TextUtils.TruncateAt.END);
+            name.setPadding(Theme.dp(2), Theme.dp(4), Theme.dp(2), 0);
+            addView(name, new LayoutParams(-1, -2));
+            sub = Theme.text(c, "", 10, Theme.TEXT3, false);
+            sub.setGravity(Gravity.CENTER);
+            sub.setSingleLine(true);
+            addView(sub, new LayoutParams(-1, -2));
+            setOnTouchListener((v, ev) -> { lastX = ev.getRawX(); lastY = ev.getRawY(); return false; });
+        }
+
+        void showImg(Bitmap b, boolean crop) {
+            img.setScaleType(crop ? ImageView.ScaleType.CENTER_CROP : ImageView.ScaleType.FIT_CENTER);
+            img.setImageBitmap(b);
+            img.setVisibility(VISIBLE);
+            icon.setVisibility(GONE);
+        }
+
+        void showIcon(int kind, int color, int sizePx) {
+            img.setVisibility(GONE);
+            img.setImageDrawable(null);
+            icon.set(kind).tint(color);
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) icon.getLayoutParams();
+            if (lp.width != sizePx) { lp.width = sizePx; lp.height = sizePx; icon.setLayoutParams(lp); }
+            icon.setVisibility(VISIBLE);
+        }
+    }
+
+    private final class GridRow extends LinearLayout {
+        final Cell[] cells;
+        GridRow(Context c, int n) {
+            super(c);
+            setOrientation(HORIZONTAL);
+            setPadding(Theme.dp(8), Theme.dp(3), Theme.dp(8), Theme.dp(3));
+            cells = new Cell[n];
+            for (int i = 0; i < n; i++) {
+                cells[i] = new Cell(c);
+                addView(cells[i], new LayoutParams(0, -2, 1f));
+            }
+        }
+    }
+
+    private View gridRow(int row, View cv, ViewGroup parent) {
+        GridRow g = cv instanceof GridRow && ((GridRow) cv).cells.length == curCols ? (GridRow) cv : new GridRow(parent.getContext(), curCols);
+        int W = list.getWidth() > 0 ? list.getWidth() : getResources().getDisplayMetrics().widthPixels;
+        int cw = (W - Theme.dp(16)) / curCols - Theme.dp(6);
+        for (int c = 0; c < curCols; c++) {
+            int i = row * curCols + c;
+            Cell cell = g.cells[c];
+            if (i >= shown.size()) { cell.setVisibility(INVISIBLE); cell.setOnClickListener(null); cell.setOnLongClickListener(null); cell.setClickable(false); cell.path = ""; continue; }
+            bindCell(cell, shown.get(i), i, cw);
+        }
+        return g;
+    }
+
+    private void bindCell(final Cell c, final Entry e, final int i, int cw) {
+        final String path = e.f.getAbsolutePath();
+        c.path = path;
+        c.setVisibility(VISIBLE);
+        c.setOnClickListener(v -> onClickItem(i));
+        c.setOnLongClickListener(v -> { onLongItem(i); return true; });
+        boolean sel = selected.contains(path);
+        c.setBackground(sel ? Theme.rounded(0x338B6CFF, 14) : null);
+        c.chk.setVisibility(sel ? VISIBLE : GONE);
+        LinearLayout.LayoutParams bl = (LinearLayout.LayoutParams) c.box.getLayoutParams();
+        if (bl.height != cw) { bl.height = cw; c.box.setLayoutParams(bl); }
+        c.name.setText(e.name);
+        c.name.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, curCols >= 4 ? 10.5f : curCols == 3 ? 11.5f : 13f);
+        c.name.setTextColor(Theme.TEXT);
+        c.sub.setText(e.dir || curCols >= 4 ? "" : Utils.size(e.size));
+        c.sub.setVisibility(curCols >= 4 ? GONE : VISIBLE);
+        final int px = Math.max(Theme.dp(96), cw);
+        final int big = Math.round(cw * 0.8f);
+        c.box.setBackground(Theme.rounded(Theme.SURFACE2, 12));
+        c.showIcon(iconFor(e.kind), tint(e.kind), Math.round(cw * 0.36f));
+        if (e.dir) {
+            c.box.setBackground(null);
+            FolderStats.Stat fs0 = FolderStats.cached(e.f);
+            c.showIcon(folderIcon(fs0), 0xFF4FC3F7, big);
+            if (fs0 == null) FolderStats.get(e.f, st -> { if (path.equals(c.path)) c.showIcon(folderIcon(st), 0xFF4FC3F7, big); });
+        } else if (e.kind == Utils.K_IMAGE || e.kind == Utils.K_VIDEO) {
+            Bitmap b = Thumbs.get().cachedBig(e.f, px);
+            if (b != null) c.showImg(b, true);
+            else Thumbs.get().loadBig(e.f, px, (m, bm) -> { if (bm != null && path.equals(c.path)) c.showImg(bm, true); });
+        } else if (e.kind == Utils.K_AUDIO) {
+            Thumbs.Meta m = Thumbs.get().cachedMeta(e.f);
+            if (m != null && m.cover != null) c.showImg(m.cover, true);
+            else if (m == null) Thumbs.get().loadAudio(e.f, (mm, b) -> { Bitmap cv = mm != null && mm.cover != null ? mm.cover : b; if (cv != null && path.equals(c.path)) c.showImg(cv, true); });
+        } else if (EbookStats.isPdf(e.f)) {
+            Bitmap pc = EbookStats.cachedCover(e.f);
+            if (pc != null) c.showImg(pc, true);
+            else EbookStats.cover(e.f, Math.max(160, cw), b -> { if (b != null && path.equals(c.path)) c.showImg(b, true); });
+        } else if (e.kind == Utils.K_ARCHIVE && Utils.ext(e.name).equals("zip") && zipBitmap(c.getContext()) != null) {
+            c.box.setBackground(null);
+            c.showImg(zipBitmap(c.getContext()), false);
+        }
+    }
+
     private final class Adapter extends BaseAdapter {
-        @Override public int getCount() { return shown.size(); }
-        @Override public Object getItem(int i) { return shown.get(i); }
+        @Override public int getCount() { return curCols == 1 ? shown.size() : (shown.size() + curCols - 1) / curCols; }
+        @Override public Object getItem(int i) { int k = i * curCols; return k < shown.size() ? shown.get(k) : null; }
         @Override public long getItemId(int i) { return i; }
+        @Override public int getViewTypeCount() { return 2; }
+        @Override public int getItemViewType(int i) { return curCols == 1 ? 0 : 1; }
 
         @Override
         public View getView(int pos, View cv, ViewGroup parent) {
+            if (curCols > 1) return gridRow(pos, cv, parent);
             Row r = cv instanceof Row ? (Row) cv : new Row(parent.getContext());
             Entry e = shown.get(pos);
             final String path = e.f.getAbsolutePath();
@@ -1047,6 +1286,7 @@ public class PaneView extends LinearLayout {
                     });
                 }
             }
+            r.setCompact(viewMode() == 0);
             r.jumpDrawablesToCurrentState();
             return r;
         }
