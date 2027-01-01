@@ -205,7 +205,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             topBar.addView(xpMini, 1, new LinearLayout.LayoutParams(0, -2, 1f));
             playerUi.onCompactVis = this::xpSync;
         } else {
-            column.addView(playerUi.compact, new LinearLayout.LayoutParams(-1, -2));
+            column.addView(playerUi.compact, 0, new LinearLayout.LayoutParams(-1, -2));   // mini oynatıcı en üstte
         }
 
         if (xp) {
@@ -243,7 +243,16 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
                 @Override public void onDrag(float dx) { DockMenu.dragBy(dx); }
                 @Override public void onEnd(float dx) { DockMenu.settle(dx); }
             });
-            DockMenu.tabSel = i -> pager.setPage(i, true);
+            // iki ayrı klasör sistemi: çubuk sağdayken 1. panel, soldayken 2. panel; ilk geçişte diğer taraf ana dizinden başlar
+            final boolean[] sideSeen = new boolean[2];
+            sideSeen[DockMenu.sideRight() ? 0 : 1] = true;
+            pager.setPage(DockMenu.sideRight() ? 0 : 1, false);
+            DockMenu.onSide = right -> {
+                int pg = right ? 0 : 1;
+                if (!sideSeen[pg]) { sideSeen[pg] = true; panes[pg].open(Storage.primary()); }
+                pager.setPage(pg, false);
+            };
+            DockMenu.tabSel = i -> DockMenu.flipCurrent();
             DockMenu.tabLong = i -> { panes[i].open(Storage.primary()); Utils.toast(this, "Kök klasör (0)"); };
             column.addView(pager, new LinearLayout.LayoutParams(-1, 0, 1f));
         }
@@ -253,9 +262,9 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         if (!xp) playerUi.onCompactVis = DockMenu::refit;
         DockMenu.inset = (right, w) -> {
             // liste ve mini oynatıcı çubuğun yanında kalır (oynatıcı biraz yana kayar)
-            View[] vs = {DockMenu.anchor, xp ? null : playerUi.compact};
-            for (View t : vs) {
-                if (t == null || !(t.getLayoutParams() instanceof LinearLayout.LayoutParams)) continue;
+            for (int ci = 0; ci < column.getChildCount(); ci++) {
+                View t = column.getChildAt(ci);
+                if (!(t.getLayoutParams() instanceof LinearLayout.LayoutParams)) continue;
                 LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) t.getLayoutParams();
                 if (right) lp.rightMargin = w; else lp.leftMargin = w;
                 t.setLayoutParams(lp);
@@ -272,7 +281,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         File d1 = pick(Prefs.get("pane1", ""), dl.isDirectory() ? dl : Storage.primary());
         panes[0].open(d0, false);
         panes[1].open(d1, false);
-        if (!xp) pager.setPage(Prefs.geti("page", 0), false);
+        if (!xp) pager.setPage(DockMenu.sideRight() ? 0 : 1, false);   // panel, çubuğun olduğu kenara bağlı
         askNotifPermission();   // izinler yalnızca girişte istenir
         if (reopenSettings) { reopenSettings = false; openSettings(); settingsView.restoreScroll(settingsScroll); }
         updateTabs();

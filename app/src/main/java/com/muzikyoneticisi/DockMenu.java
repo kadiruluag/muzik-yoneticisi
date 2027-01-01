@@ -49,6 +49,14 @@ public final class DockMenu {
     public static View anchor;
     /** Çubuğun üstten başlayacağı görünüm (mini oynatıcı görünürse o); yoksa anchor. */
     public static View topView;
+    /** Kenar değişince çağrılır (true: sağ). Ana ekran buna göre soldaki / sağdaki klasör panelini açar. */
+    public static java.util.function.Consumer<Boolean> onSide;
+
+    public static boolean sideRight() { return !"left".equals(Prefs.get("dock_side", "right")); }
+
+    public static void flipCurrent() {
+        if (current != null && !current.dismissed && current.panel != null) current.flipSide();
+    }
 
     public static void refit() {
         final DockMenu d = current;
@@ -123,8 +131,15 @@ public final class DockMenu {
     }
 
     private void fit() {
-        View tv = topView != null && topView.getVisibility() == View.VISIBLE && topView.getHeight() > 0 ? topView : anchor;
-        int top = tv != null ? tv.getTop() : Theme.dp(56);
+        // çubuk, ana sütundaki ilk görünen öğenin (en üstteki mini oynatıcı) hizasından başlar
+        int top = anchor != null ? anchor.getTop() : Theme.dp(56);
+        if (anchor != null && anchor.getParent() instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) anchor.getParent();
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View c = g.getChildAt(i);
+                if (c.getVisibility() == View.VISIBLE && c.getHeight() > 0) { top = c.getTop(); break; }
+            }
+        }
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) panel.getLayoutParams();
         lp.topMargin = top;
         lp.height = Math.max(Theme.dp(160), root.getHeight() - top);
@@ -521,6 +536,7 @@ public final class DockMenu {
 
     private void flipSide() {
         final boolean wasRight = right();
+        if (onSide != null) onSide.accept(!wasRight);
         float dist = root.getWidth() - panelW;
         final long dur = Anim.dur(260);
         final android.view.animation.Interpolator ip = new android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f);
