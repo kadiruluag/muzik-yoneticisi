@@ -6,7 +6,8 @@ public final class Changelog {
 
     public static final String[][] ENTRIES = {
         {"Sürüm 1.49 — Yüzlerce görselleştirici",
-            "Kenar çubuğu çekmecedeki gibi modern: her işlem renkli, yumuşak köşeli bir simge karosunda; çubuğun iç kenarı yuvarlak; klasör düğmesi vurgu renginde karo.\n"
+            "Tam ekran oynatıcı pop-up’ı artık kenar çubuğunun karşı tarafındaki alanda açılır; çubuğun üstüne geçmez, çubuk oynatıcı açıkken de erişilebilir kalır.\n"
+          + "Kenar çubuğu çekmecedeki gibi modern: her işlem renkli, yumuşak köşeli bir simge karosunda; çubuğun iç kenarı yuvarlak; klasör düğmesi vurgu renginde karo.\n"
           + "Kenar çubuğu mini oynatıcının altından başlar, oynatıcı tam genişlikte kalır. Kenar değiştirme animasyonu yenilendi: çubuk bulunduğu kenardan kısa sürede çıkar, karşı kenardan yumuşakça girer; liste çubuk görünmezken yer değiştirdiği için atlama ya da titreme görünmez.\n"
           + "Listenin sağ kenarındaki hızlı kaydırma tutamacı yalnızca yaklaşık 2 saniye aşağı-yukarı kaydırınca etkinleşir, duraklayınca kapanır; böylece sağ kenardan yana kaydırmayı engellemez.\n"
           + "Mini oynatıcı en üste alındı; kenar çubuğu en üstten ekranın dibine uzanır, diğer her şey çubuğun yanında kalır. İki ayrı klasör sistemi: çubuk sağdayken sağ klasör, sola geçince sol klasör açılır; diğer taraf ilk geçişte ana dizinden başlar, sonra kendi kaldığı klasörü hatırlar.\n"

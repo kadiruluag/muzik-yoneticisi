@@ -261,6 +261,12 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         DockMenu.topView = xp ? null : playerUi.compact;
         if (!xp) playerUi.onCompactVis = DockMenu::refit;
         DockMenu.inset = (right, w) -> {
+            // tam ekran oynatıcı pop-up'ı çubuğun karşı tarafındaki alanda açılır, çubuğun üstüne geçmez
+            if (playerUi != null && playerUi.popup != null && playerUi.popup.getLayoutParams() instanceof FrameLayout.LayoutParams) {
+                FrameLayout.LayoutParams pl = (FrameLayout.LayoutParams) playerUi.popup.getLayoutParams();
+                if (right) pl.rightMargin = w; else pl.leftMargin = w;
+                playerUi.popup.setLayoutParams(pl);
+            }
             // liste ve mini oynatıcı çubuğun yanında kalır (oynatıcı biraz yana kayar)
             for (int ci = 0; ci < column.getChildCount(); ci++) {
                 View t = column.getChildAt(ci);
