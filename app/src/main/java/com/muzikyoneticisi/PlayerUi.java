@@ -46,6 +46,7 @@ public final class PlayerUi implements Player.Listener {
 
     public final LinearLayout compact;
     public Runnable onCompactVis;
+    public Runnable onPopupToggle;
 
     /** Üst çubuğa gömülürken: karıştır, tekrarla ve kapat düğmeleri gizlenir; başlığa yer açılır. */
     public void slim() {
@@ -1530,6 +1531,7 @@ public final class PlayerUi implements Player.Listener {
         if (popupShown) { refresh(); return; }   // zaten açık: yeniden animasyon yapma
         popupShown = true;
         popup.setVisibility(View.VISIBLE);
+        if (onPopupToggle != null) onPopupToggle.run();
         card.setScaleX(1f); card.setScaleY(1f); card.setAlpha(1f);
         popup.setAlpha(Anim.style() == 0 ? 1f : 0f);
         if (Anim.style() != 0) popup.animate().alpha(1f).setDuration(Anim.dur(160)).start();
@@ -1550,6 +1552,7 @@ public final class PlayerUi implements Player.Listener {
         if (lib != null && lib.getVisibility() == View.VISIBLE) { lib.setVisibility(View.GONE); setChipOn(listsChip, false); }
         popupShown = false;
         h.removeCallbacks(autoHide);
+        if (onPopupToggle != null) onPopupToggle.run();
         sideHandle.setVisibility(View.GONE);
         if (mode == 0) card.animate().translationY(-Theme.dp(60)).setDuration(160).start();
         popup.animate().alpha(0f).setDuration(160).withEndAction(() -> popup.setVisibility(View.GONE)).start();

@@ -40,7 +40,10 @@ public final class DockMenu {
         boolean fresh = d == null || d.dismissed || d.root != root;
         if (fresh) d = new DockMenu(a, root, info);
         d.items.clear();
-        for (Object[] o : acts) d.add((Integer) o[0], (String) o[1], (String) o[2], (Boolean) o[4], (Runnable) o[3]);
+        for (Object[] o : acts) {
+            d.add((Integer) o[0], (String) o[1], (String) o[2], (Boolean) o[4], (Runnable) o[3]);
+            d.items.get(d.items.size() - 1).active = o.length > 5 && (Boolean) o[5];
+        }
         d.info = info;
         if (fresh) d.show(); else d.refresh();
     }
@@ -49,6 +52,8 @@ public final class DockMenu {
     public static View anchor;
     /** Çubuğun üstten başlayacağı görünüm (mini oynatıcı görünürse o); yoksa anchor. */
     public static View topView;
+    /** Tam ekran oynatıcı açıkken çubuk en üstten (oynatıcı alanıyla aynı hizadan) başlar, üstte boşluk kalmaz. */
+    public static java.util.function.BooleanSupplier popupProbe;
     /** Kenar değişince çağrılır (true: sağ). Ana ekran buna göre soldaki / sağdaki klasör panelini açar. */
 
     public static boolean sideRight() { return !"left".equals(Prefs.get("dock_side", "right")); }
@@ -140,7 +145,9 @@ public final class DockMenu {
     private void fit() {
         // çubuk mini oynatıcının altından başlar (oynatıcı tam genişlik kalır); oynatıcı yoksa ilk görünen öğenin hizasından
         int top = anchor != null ? anchor.getTop() : Theme.dp(56);
-        if (topView != null && topView.getVisibility() == View.VISIBLE && topView.getHeight() > 0) {
+        if (popupProbe != null && popupProbe.getAsBoolean() && anchor != null && anchor.getParent() instanceof android.view.ViewGroup) {
+            top = ((android.view.ViewGroup) anchor.getParent()).getChildAt(0).getTop();
+        } else if (topView != null && topView.getVisibility() == View.VISIBLE && topView.getHeight() > 0) {
             top = topView.getBottom();
         } else if (anchor != null && anchor.getParent() instanceof android.view.ViewGroup) {
             android.view.ViewGroup g = (android.view.ViewGroup) anchor.getParent();
@@ -170,6 +177,7 @@ public final class DockMenu {
         int icon, color;
         Runnable r;
         View cell;
+        boolean active;
     }
 
     private static final int LIFT_MS = 1500;      // sıralamak için uzun basma süresi
@@ -368,8 +376,8 @@ public final class DockMenu {
             // çekmecedeki gibi: renkli, yumuşak köşeli simge karosu
             int tc = Sheet.tileColor(it.icon, it.color == Theme.TEXT2 ? Theme.TEXT : Theme.DANGER);
             FrameLayout tile = new FrameLayout(act);
-            tile.setBackground(Theme.rounded((tc & 0x00FFFFFF) | 0x2E000000, 11));
-            tile.addView(new IconView(act, it.icon, tc), new FrameLayout.LayoutParams(Theme.dp(19), Theme.dp(19), Gravity.CENTER));
+            tile.setBackground(Theme.rounded(it.active ? tc : (tc & 0x00FFFFFF) | 0x2E000000, 11));
+            tile.addView(new IconView(act, it.icon, it.active ? 0xFFFFFFFF : tc), new FrameLayout.LayoutParams(Theme.dp(19), Theme.dp(19), Gravity.CENTER));
             cell.addView(tile, new LinearLayout.LayoutParams(Theme.dp(32), Theme.dp(32)));
             TextView t = Theme.medium(Theme.text(act, it.label, 8, it.color, false));
             t.setSingleLine(true);

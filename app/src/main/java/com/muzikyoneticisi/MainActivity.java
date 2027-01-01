@@ -261,6 +261,8 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
 
         DockMenu.anchor = pager != null ? pager : column.getChildAt(column.getChildCount() - 1);
         DockMenu.topView = xp ? null : playerUi.compact;
+        DockMenu.popupProbe = playerUi::isPopupShown;
+        playerUi.onPopupToggle = DockMenu::refit;
         if (!xp) playerUi.onCompactVis = DockMenu::refit;
         final int[] popSide = {-1};
         DockMenu.follow = pos -> {
@@ -795,7 +797,14 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             Player.get(this).play(q, 0);
             p.clearSelection();
         })));
-        d.add(dk(IconView.CHECK, "Seç (çoklu seçim)", "Seç", false, () -> { p.setSelectMode(!p.selectMode()); updateBars(); }));
+        d.add(new Object[]{IconView.CHECK, "Seç (çoklu seçim)", "Seç", (Runnable) () -> {
+            final PaneView q = active();
+            boolean on = !q.selectMode();
+            if (!on) q.clearSelection();
+            q.setSelectMode(on);
+            Utils.toast(this, on ? "Çoklu seçim açık: seçmek için dosyalara dokun" : "Çoklu seçim kapandı");
+            updateBars();
+        }, false, p.selectMode() || p.inSelection()});
         d.add(dk(IconView.TRASH, inTrash ? "Kalıcı olarak sil" : "Çöp kutusuna at", inTrash ? "Sil" : "Çöp", true,
                 () -> need(p, s -> { if (inTrash) deleteSelected(); else trashSelected(); })));
         d.add(dk(IconView.COPY, "Panoya kopyala", "Kopyala", false, () -> need(p, s -> setClip(s, false))));
