@@ -158,6 +158,7 @@ public final class SettingsView extends FrameLayout {
                 "Açıkken Avee şablonları ekran kartında çizilir; çok daha akıcıdır. Sorun olursa kendiliğinden işlemci çizicisine döner. Değişiklik şablonu yeniden seçince geçerli olur.", null);
         templateCard();
         animCard();
+        miniPosCard();
         startGroup("Müzik kütüphanesi");
         blacklistCard();
         toggle(DemoView.MUSIC_ONLY, "Radyoda albüm resmi göster", "radio_art", true,
@@ -764,6 +765,82 @@ public final class SettingsView extends FrameLayout {
                 body.addView(t, tl);
             }
         }
+    }
+
+    private static final String[][] MINI_MODES = {
+            {"top", "Üstte"}, {"bottom", "Altta"}, {"card", "Yüzen kart"}, {"bubble", "Balon"}};
+
+    /** Küçük telefon krokisi: mini çaların o konumdaki yerini gösterir. */
+    private final class MiniPreview extends View {
+        private final int mode;
+        private boolean sel;
+        private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        MiniPreview(android.content.Context c, int mode) { super(c); this.mode = mode; }
+        void setSel(boolean s) { sel = s; invalidate(); }
+        @Override protected void onDraw(android.graphics.Canvas c) {
+            float W = getWidth(), H = getHeight(), pad = Theme.dp(3);
+            android.graphics.RectF r = new android.graphics.RectF(pad, pad, W - pad, H - pad);
+            p.setStyle(android.graphics.Paint.Style.FILL);
+            p.setColor(Theme.SURFACE2);
+            c.drawRoundRect(r, Theme.dp(10), Theme.dp(10), p);
+            p.setStyle(android.graphics.Paint.Style.STROKE);
+            p.setStrokeWidth(Theme.dp(sel ? 2.5f : 1.2f));
+            p.setColor(sel ? TEAL : Theme.SURFACE3);
+            c.drawRoundRect(r, Theme.dp(10), Theme.dp(10), p);
+            p.setStyle(android.graphics.Paint.Style.FILL);
+            float ix = r.left + Theme.dp(6), iw = r.width() - Theme.dp(6) * 2 - Theme.dp(9);
+            // yan panel şeridi
+            p.setColor(Theme.SURFACE3);
+            c.drawRoundRect(r.right - Theme.dp(12), r.top + Theme.dp(6), r.right - Theme.dp(5), r.bottom - Theme.dp(6), Theme.dp(2), Theme.dp(2), p);
+            // liste satırları
+            float top = r.top + Theme.dp(8), bot = r.bottom - Theme.dp(8);
+            if (mode == 0) top += Theme.dp(15);
+            if (mode == 1) bot -= Theme.dp(15);
+            p.setColor(0x55808080);
+            for (float y = top; y + Theme.dp(6) < bot; y += Theme.dp(10)) c.drawRoundRect(ix, y, ix + iw * (0.55f + 0.4f * ((int) (y / Theme.dp(10)) % 2)), y + Theme.dp(5), Theme.dp(2), Theme.dp(2), p);
+            p.setColor(Theme.ACCENT);
+            if (mode == 0) c.drawRoundRect(r.left + Theme.dp(4), r.top + Theme.dp(4), r.right - Theme.dp(4), r.top + Theme.dp(17), Theme.dp(3), Theme.dp(3), p);
+            else if (mode == 1) c.drawRoundRect(r.left + Theme.dp(4), r.bottom - Theme.dp(17), r.right - Theme.dp(4), r.bottom - Theme.dp(4), Theme.dp(3), Theme.dp(3), p);
+            else if (mode == 2) c.drawRoundRect(r.left + Theme.dp(8), r.bottom - Theme.dp(22), r.right - Theme.dp(16), r.bottom - Theme.dp(8), Theme.dp(6), Theme.dp(6), p);
+            else c.drawRoundRect(r.right - Theme.dp(52), r.bottom - Theme.dp(34), r.right - Theme.dp(16), r.bottom - Theme.dp(18), Theme.dp(8), Theme.dp(8), p);
+        }
+    }
+
+    private void miniPosCard() {
+        final String cur = Prefs.get("mini_pos", "top");
+        String curName = "Üstte";
+        for (String[] mm : MINI_MODES) if (mm[0].equals(cur)) curName = mm[1];
+        TextView name = Theme.text(a, curName, 13, Theme.ACCENT, true);
+        LinearLayout c = card(DemoView.MUSIC_ONLY, "Mini çalar konumu", name,
+                "Mini müzik çaların ekranda nerede duracağını seç. Üstte: listenin üstünde sabit şerit. Altta: ekranın dibinde sabit şerit. Yüzen kart: listenin üzerinde, kenarlardan boşluklu yuvarlak kart. Balon: küçük bir oynat/duraklat kapsülü; parmakla istediğin yere sürükle, yeri hatırlanır, başlığına dokununca tam ekran oynatıcı açılır.");
+        c.removeViewAt(1);   // örnek animasyon yerine konum krokileri
+        LinearLayout row = new LinearLayout(a);
+        row.setGravity(Gravity.CENTER);
+        final List<MiniPreview> pv = new ArrayList<>();
+        for (int i = 0; i < MINI_MODES.length; i++) {
+            final int k = i;
+            LinearLayout cell = new LinearLayout(a);
+            cell.setOrientation(LinearLayout.VERTICAL);
+            cell.setGravity(Gravity.CENTER_HORIZONTAL);
+            MiniPreview mp = new MiniPreview(a, i);
+            mp.setSel(MINI_MODES[i][0].equals(cur));
+            pv.add(mp);
+            cell.addView(mp, new LinearLayout.LayoutParams(Theme.dp(64), Theme.dp(104)));
+            TextView lb = Theme.text(a, MINI_MODES[i][1], 12, Theme.TEXT2, true);
+            lb.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(-2, -2);
+            ll.topMargin = Theme.dp(4);
+            cell.addView(lb, ll);
+            cell.setOnClickListener(v -> {
+                Prefs.put("mini_pos", MINI_MODES[k][0]);
+                name.setText(MINI_MODES[k][1]);
+                for (int j = 0; j < pv.size(); j++) pv.get(j).setSel(j == k);
+                host.refresh();
+                Utils.toast(a, MINI_MODES[k][1] + " seçildi");
+            });
+            row.addView(cell, new LinearLayout.LayoutParams(0, -2, 1f));
+        }
+        c.addView(row, 1, new LinearLayout.LayoutParams(-1, -2));
     }
 
     private void animCard() {

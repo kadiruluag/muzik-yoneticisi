@@ -996,8 +996,11 @@ public final class PlayerUi implements Player.Listener {
     private final int[] contentLoc = new int[2];
 
     private boolean overList(float rawY) {
+        if (compact.getParent() == null || !compact.isShown()) return true;
         int[] l = new int[2];
         compact.getLocationOnScreen(l);
+        int sh = act.getResources().getDisplayMetrics().heightPixels;
+        if (l[1] > sh / 2) return rawY < l[1] - Theme.dp(8);   // mini çalar altta: liste onun üstünde
         return rawY > l[1] + compact.getHeight() + Theme.dp(8);
     }
 

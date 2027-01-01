@@ -277,6 +277,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
                 int r = Math.round(w * (1f - pos)), l = Math.round(w * pos);
                 if (lp.rightMargin != r || lp.leftMargin != l) { lp.rightMargin = r; lp.leftMargin = l; t.setLayoutParams(lp); }
             }
+            cardMargins(pos);
             // tam ekran oynatıcı pop-up'ı çubuğun karşı tarafındaki alanda açılır
             int side = pos < 0.5f ? 0 : 1;
             if (side != popSide[0] && playerUi != null && playerUi.popup != null && playerUi.popup.getLayoutParams() instanceof FrameLayout.LayoutParams) {
@@ -291,6 +292,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         buildSelectionBar();
         buildDrawer();
         rootFrame.addView(playerUi.popup, new FrameLayout.LayoutParams(-1, -1));
+        placeMini();
 
         File music = new File(Storage.primary(), "Music");
         File dl = new File(Storage.primary(), "Download");
@@ -1304,6 +1306,139 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     }
 
 
+    // ------------------------------------------------------------ mini çalar konumu
+    private String miniMode = "top";
+    private FrameLayout miniCard;
+    private LinearLayout miniBubble;
+    private TextView bubTitle;
+    private IconView bubIcon;
+    private final Runnable bubTick = new Runnable() {
+        @Override public void run() {
+            if (miniBubble == null) return;
+            Player pl = Player.get(MainActivity.this);
+            File cur = pl.current();
+            boolean show = cur != null && playerUi != null && !playerUi.isPopupShown();
+            miniBubble.setVisibility(show ? View.VISIBLE : View.GONE);
+            if (show) {
+                Thumbs.Meta mt = Thumbs.get().cachedMeta(cur);
+                String t = mt != null && !mt.title.isEmpty() ? mt.title : cur.getName();
+                if (!t.contentEquals(bubTitle.getText())) bubTitle.setText(t);
+                bubIcon.set(pl.isPlaying() ? IconView.PAUSE : IconView.PLAY);
+            }
+            miniBubble.postDelayed(this, 500);
+        }
+    };
+
+    /** Mini çaları ayardaki konuma taşır: top (üstte), bottom (altta), card (yüzen kart), bubble (sürüklenebilir balon). */
+    private void placeMini() {
+        if (xp || playerUi == null) return;
+        String mode = Prefs.get("mini_pos", "top");
+        miniMode = mode;
+        View c = playerUi.compact;
+        if (c.getParent() instanceof ViewGroup) ((ViewGroup) c.getParent()).removeView(c);
+        if (miniCard != null) { rootFrame.removeView(miniCard); miniCard = null; }
+        if (miniBubble != null) { miniBubble.removeCallbacks(bubTick); rootFrame.removeView(miniBubble); miniBubble = null; }
+        DockMenu.bottomView = null;
+        DockMenu.topView = null;
+        int at = rootFrame.indexOfChild(column) + 1;
+        if (mode.equals("bottom")) {
+            c.setBackground(Theme.roundedTop(Theme.SURFACE, 0));
+            column.addView(c, new LinearLayout.LayoutParams(-1, -2));
+            DockMenu.bottomView = c;
+        } else if (mode.equals("card")) {
+            c.setBackground(Theme.rounded(Theme.SURFACE2, 18));
+            miniCard = new FrameLayout(this);
+            miniCard.setElevation(Theme.dp(8));
+            miniCard.addView(c, new FrameLayout.LayoutParams(-1, -2));
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
+            lp.bottomMargin = Theme.dp(10);
+            rootFrame.addView(miniCard, Math.min(at, rootFrame.getChildCount()), lp);
+            cardMargins(DockMenu.posF);
+        } else if (mode.equals("bubble")) {
+            buildBubble(at);
+        } else {
+            c.setBackground(Theme.roundedTop(Theme.SURFACE, 0));
+            column.addView(c, 0, new LinearLayout.LayoutParams(-1, -2));
+            DockMenu.topView = c;
+        }
+        DockMenu.refit();
+    }
+
+    private void cardMargins(float pos) {
+        if (miniCard == null || !(miniCard.getLayoutParams() instanceof FrameLayout.LayoutParams)) return;
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) miniCard.getLayoutParams();
+        int w = Theme.dp(46), pad = Theme.dp(10);
+        lp.rightMargin = pad + Math.round(w * (1f - pos));
+        lp.leftMargin = pad + Math.round(w * pos);
+        miniCard.setLayoutParams(lp);
+    }
+
+    private void buildBubble(int at) {
+        final Player pl = Player.get(this);
+        miniBubble = new LinearLayout(this) {
+            private float dx, dy, sx, sy; private boolean drag;
+            @Override public boolean onInterceptTouchEvent(android.view.MotionEvent e) {
+                switch (e.getActionMasked()) {
+                    case android.view.MotionEvent.ACTION_DOWN: sx = e.getRawX(); sy = e.getRawY(); dx = getTranslationX() - sx; dy = getTranslationY() - sy; drag = false; break;
+                    case android.view.MotionEvent.ACTION_MOVE:
+                        if (!drag && (Math.abs(e.getRawX() - sx) > Theme.dp(8) || Math.abs(e.getRawY() - sy) > Theme.dp(8))) { drag = true; return true; }
+                        break;
+                    default: break;
+                }
+                return false;
+            }
+            @Override public boolean onTouchEvent(android.view.MotionEvent e) {
+                switch (e.getActionMasked()) {
+                    case android.view.MotionEvent.ACTION_DOWN: return true;
+                    case android.view.MotionEvent.ACTION_MOVE: {
+                        int pw = ((View) getParent()).getWidth(), ph = ((View) getParent()).getHeight();
+                        float nx = Math.max(-getLeft(), Math.min(pw - getWidth() - getLeft(), e.getRawX() + dx));
+                        float ny = Math.max(-getTop(), Math.min(ph - getHeight() - getTop(), e.getRawY() + dy));
+                        setTranslationX(nx); setTranslationY(ny);
+                        return true;
+                    }
+                    case android.view.MotionEvent.ACTION_UP: case android.view.MotionEvent.ACTION_CANCEL: {
+                        int pw = ((View) getParent()).getWidth(), ph = ((View) getParent()).getHeight();
+                        float fx = (getLeft() + getTranslationX()) / Math.max(1f, pw - getWidth());
+                        float fy = (getTop() + getTranslationY()) / Math.max(1f, ph - getHeight());
+                        Prefs.puti("mini_bx", Math.round(Math.max(0, Math.min(1, fx)) * 1000));
+                        Prefs.puti("mini_by", Math.round(Math.max(0, Math.min(1, fy)) * 1000));
+                        return true;
+                    }
+                    default: return true;
+                }
+            }
+        };
+        miniBubble.setOrientation(LinearLayout.HORIZONTAL);
+        miniBubble.setGravity(Gravity.CENTER_VERTICAL);
+        miniBubble.setBackground(Theme.rounded(Theme.SURFACE2, 26));
+        miniBubble.setElevation(Theme.dp(10));
+        miniBubble.setPadding(Theme.dp(4), Theme.dp(4), Theme.dp(14), Theme.dp(4));
+        FrameLayout pb = new FrameLayout(this);
+        pb.setBackground(Theme.rounded(Theme.ACCENT, 22));
+        bubIcon = new IconView(this, IconView.PLAY, Color.WHITE);
+        pb.addView(bubIcon, new FrameLayout.LayoutParams(Theme.dp(24), Theme.dp(24), Gravity.CENTER));
+        pb.setOnClickListener(v -> pl.toggle());
+        miniBubble.addView(pb, new LinearLayout.LayoutParams(Theme.dp(44), Theme.dp(44)));
+        bubTitle = Theme.text(this, "", 13, Theme.TEXT, true);
+        bubTitle.setSingleLine(true);
+        bubTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        bubTitle.setMaxWidth(Theme.dp(150));
+        bubTitle.setOnClickListener(v -> playerUi.showPopup());
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
+        tl.leftMargin = Theme.dp(10);
+        miniBubble.addView(bubTitle, tl);
+        miniBubble.setVisibility(View.GONE);
+        rootFrame.addView(miniBubble, Math.min(at, rootFrame.getChildCount()), new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START));
+        miniBubble.post(() -> {
+            int pw = rootFrame.getWidth(), ph = rootFrame.getHeight();
+            float fx = Prefs.geti("mini_bx", 500) / 1000f, fy = Prefs.geti("mini_by", 880) / 1000f;
+            miniBubble.setTranslationX(fx * Math.max(0, pw - miniBubble.getWidth()));
+            miniBubble.setTranslationY(fy * Math.max(0, ph - miniBubble.getHeight()));
+        });
+        miniBubble.post(bubTick);
+    }
+
     private VideoViewer videoViewer;
     private TextViewer textViewer;
 
@@ -1475,7 +1610,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     private SettingsView.Host settingsHost() {
         return new SettingsView.Host() {
             @Override public void reload() { reloadAll(); }
-            @Override public void refresh() { refreshSettingsInPlace(); }
+            @Override public void refresh() { if (!Prefs.get("mini_pos", "top").equals(miniMode)) placeMini(); refreshSettingsInPlace(); }
             @Override public void recreateUi() { keepSettings(); recreate(); }
             @Override public void close() { closeSettings(); }
             @Override public void applyTemplate() { if (playerUi != null) playerUi.applyTemplate(); }
