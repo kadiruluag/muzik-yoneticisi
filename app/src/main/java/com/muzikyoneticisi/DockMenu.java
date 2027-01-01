@@ -353,6 +353,9 @@ public final class DockMenu {
         sv = new ScrollView(act);
         sv.setOverScrollMode(View.OVER_SCROLL_NEVER);
         sv.setVerticalScrollBarEnabled(false);
+        // simgeler üst ve alt kenara yaklaşırken yumuşakça solar (aniden kesilmez)
+        sv.setVerticalFadingEdgeEnabled(true);
+        sv.setFadingEdgeLength(Theme.dp(46));
         col = new LinearLayout(act);
         col.setOrientation(LinearLayout.VERTICAL);
         sv.addView(col, new FrameLayout.LayoutParams(-1, -2));
