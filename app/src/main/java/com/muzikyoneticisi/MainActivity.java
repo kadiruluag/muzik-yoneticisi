@@ -1510,6 +1510,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
 
     /** Üç çizgiye uzun basış / Listeler düğmesi: liste gezinti çubuğunu açar, tekrar basınca klasöre döner. */
     private void listsInPane() {
+        Playlists.init(this);
         PaneView p = active();
         if (p.inList()) { p.exitSearch(); return; }
         openListKey(Prefs.get("lists_key", "@recent"));

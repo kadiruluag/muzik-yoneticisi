@@ -396,7 +396,6 @@ public final class Id3 {
                     if (!u.equals(s)) return u;
                 } catch (Exception ignored) { }
             }
-            return s;
         }
         // UTF-8 baytları Latin-1 ya da Windows-1252 sanılarak okunmuş olabilir ("DARMADAĞIN" → "DARMADAÄžIN")
         boolean sus = false;
