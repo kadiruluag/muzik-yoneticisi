@@ -84,6 +84,12 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         });
         super.onCreate(b);
         Prefs.init(this);
+        if (!Prefs.flag("sort_reset_306", false)) {   // tek seferlik: tüm klasörler ada göre A-Z, yalnız Download ayrı
+            Prefs.putFlag("sort_reset_306", true);
+            Prefs.clearPrefix("fsort:", null);
+            Prefs.puti("sort", PaneView.SORT_NAME);
+            Prefs.putFlag("asc", true);
+        }
         Templates.seedBuiltin(this);
         I18n.init(this);
         Playlists.init(this);
@@ -2653,14 +2659,15 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             seg.addView(b, new LinearLayout.LayoutParams(0, -2, 1f));
         }
         s.add(seg);
-        TextView def = Theme.text(this, "Bu sıralamayı diğer klasörlerin varsayılanı yap", 13, Theme.TEXT2, false);
+        TextView def = Theme.text(this, "Bu sıralamayı tüm klasörlere uygula (Download hariç)", 13, Theme.TEXT2, false);
         def.setPadding(Theme.dp(4), Theme.dp(16), Theme.dp(4), Theme.dp(6));
         def.setOnClickListener(v -> {
             s.dismiss();
             Prefs.puti("sort", cur);
             Prefs.putFlag("asc", asc);
+            Prefs.clearPrefix("fsort:", "fsort:" + new File(Storage.primary(), "Download").getAbsolutePath());
             for (PaneView p : panes) p.resort();
-            Utils.toast(this, "Kayıtlı klasörler hariç tüm klasörlerde bu sıralama kullanılacak");
+            Utils.toast(this, "Download hariç tüm klasörlerde bu sıralama kullanılacak");
         });
         s.add(def);
         s.show();

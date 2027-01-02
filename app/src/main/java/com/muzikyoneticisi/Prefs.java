@@ -16,6 +16,13 @@ public final class Prefs {
         sp = c.getSharedPreferences("ayarlar", Context.MODE_PRIVATE);
     }
 
+    /** Anahtarı önekle başlayan kayıtları siler (keep hariç). */
+    public static void clearPrefix(String prefix, String keep) {
+        SharedPreferences.Editor e = sp.edit();
+        for (String k : new java.util.ArrayList<>(sp.getAll().keySet())) if (k.startsWith(prefix) && !k.equals(keep)) e.remove(k);
+        e.apply();
+    }
+
     public static String get(String k, String def) { return sp.getString(k, def); }
     public static void put(String k, String v) { sp.edit().putString(k, v).apply(); }
     public static boolean flag(String k, boolean def) { return sp.getBoolean(k, def); }
