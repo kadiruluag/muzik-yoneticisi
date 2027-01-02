@@ -413,7 +413,11 @@ public final class PlayerUi implements Player.Listener {
         tc.addView(pInfo, mt(4));
         LinearLayout.LayoutParams tcp = new LinearLayout.LayoutParams(-1, -2);
         tcp.topMargin = Theme.dp(14);
-        top.addView(tc, tcp);
+        FrameLayout tcWrap = new FrameLayout(a);
+        tc.setPadding(Theme.dp(40), 0, Theme.dp(40), 0);
+        tcWrap.addView(tc, new FrameLayout.LayoutParams(-1, -2));
+        tcWrap.addView(btn(IconView.INFO, 40, 22, this::showFileInfo), new FrameLayout.LayoutParams(Theme.dp(40), Theme.dp(40), Gravity.START | Gravity.TOP));
+        top.addView(tcWrap, tcp);
         FrameLayout popFavHolder = new FrameLayout(a);
         popFavHolder.setBackground(Theme.rippleCircle(0));
         popFav = new IconView(a, IconView.HEART, Theme.TEXT2);
@@ -422,7 +426,6 @@ public final class PlayerUi implements Player.Listener {
         LongPress.on(popFavHolder, 400, () -> { File cf = pl.current(); if (cf != null) PlaylistView.pickAndAdd(act, java.util.Collections.singletonList(cf)); });
         btnRow.addView(btn(IconView.UP, 44, 24, this::hidePopup), new LinearLayout.LayoutParams(Theme.dp(44), Theme.dp(44)));
         btnRow.addView(new View(a), new LinearLayout.LayoutParams(0, 1, 1f));
-        btnRow.addView(btn(IconView.INFO, 44, 24, this::showFileInfo), new LinearLayout.LayoutParams(Theme.dp(44), Theme.dp(44)));
         btnRow.addView(btn(IconView.MORE, 44, 24, () -> PlayOptions.show(act)), new LinearLayout.LayoutParams(Theme.dp(44), Theme.dp(44)));
         card.addView(top, new LinearLayout.LayoutParams(-1, 0, 1f));
 
