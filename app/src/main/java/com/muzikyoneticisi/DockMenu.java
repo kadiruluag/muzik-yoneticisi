@@ -114,15 +114,17 @@ public final class DockMenu {
         c.setGravity(Gravity.CENTER_HORIZONTAL);
         c.setPadding(0, Theme.dp(6), 0, Theme.dp(4));
         c.setBackground(Theme.rounded((Theme.ACCENT & 0x00FFFFFF) | 0x2E000000, 14));
-        c.addView(new IconView(act, IconView.FOLDER, Theme.ACCENT), new LinearLayout.LayoutParams(Theme.dp(20), Theme.dp(20)));
+        final boolean isList = tabNames[idx].startsWith("♫ ");
+        final String tabTxt = isList ? tabNames[idx].substring(2) : tabNames[idx];
+        c.addView(new IconView(act, isList ? IconView.LIST : IconView.FOLDER, Theme.ACCENT), new LinearLayout.LayoutParams(Theme.dp(20), Theme.dp(20)));
         FrameLayout h = new FrameLayout(act);
-        TextView t = Theme.text(act, tabNames[idx], 11, Theme.TEXT, true);
+        TextView t = Theme.text(act, tabTxt, 11, Theme.TEXT, true);
         t.setSingleLine(true);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         t.setGravity(Gravity.CENTER);
         t.setRotation(right() ? 90f : -90f);   // solda: telefonu sağa çevirince, sağda: sola çevirince okunur
         // alan adın uzunluğu kadar: kısa ad kısa, uzun ad (en çok ~164 dp) uzun
-        int len = Math.min(Theme.dp(164), Math.max(Theme.dp(28), Math.round(t.getPaint().measureText(tabNames[idx])) + Theme.dp(10)));
+        int len = Math.min(Theme.dp(164), Math.max(Theme.dp(28), Math.round(t.getPaint().measureText(tabTxt)) + Theme.dp(10)));
         h.addView(t, new FrameLayout.LayoutParams(len, Theme.dp(18), Gravity.CENTER));
         c.addView(h, new LinearLayout.LayoutParams(-1, len + Theme.dp(4)));
         c.setOnClickListener(v -> { if (tabSel != null) tabSel.accept(1 - idx); });

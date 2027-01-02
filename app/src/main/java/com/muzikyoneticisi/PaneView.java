@@ -503,6 +503,7 @@ public class PaneView extends LinearLayout {
     }
 
     private void load() {
+        if (searchMode && listLabel != null) return;   // liste modunda klasör içeriği araya girmesin
         kidCache.clear();
         final int my = gen.incrementAndGet();
         final File d = tree() ? treeRoot() : dir;
@@ -657,6 +658,9 @@ public class PaneView extends LinearLayout {
         host.onLocationChanged(this);
         host.onSelectionChanged(this);
     }
+
+    public String listEditName() { return inList() ? listEdit : null; }
+    public void setListName(String n) { listLabel = n; if (listEdit != null) listEdit = n; searchQuery = n; buildCrumbs(); host.onLocationChanged(this); }
 
     public boolean inList() { return searchMode && listLabel != null; }
     public String listTitle() { return listLabel == null ? "" : listLabel; }

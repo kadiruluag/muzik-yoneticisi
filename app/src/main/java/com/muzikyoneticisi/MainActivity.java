@@ -717,7 +717,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             File d = panes[i] == null ? null : panes[i].dir();
             String name = d == null ? "…" : (d.getParentFile() == null ? "/" : d.getName());
             if (d != null && d.equals(Storage.primary())) name = "Dahili";
-            if (panes[i] != null && panes[i].inList()) name = "Liste: " + panes[i].listTitle();
+            if (panes[i] != null && panes[i].inList()) name = "♫ " + panes[i].listTitle();
             n[i] = name;
         }
         paneTabs.setNames(n[0], n[1]);
@@ -958,6 +958,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     private void syncDock() {
         final PaneView p = active();
         if (dockLists) { DockMenu.sync(this, rootFrame, "", listsDock()); return; }
+        if (p.inList()) { DockMenu.sync(this, rootFrame, p.selectedFiles().isEmpty() ? "" : String.valueOf(p.selectedFiles().size()), listManageDock(p)); return; }
         final List<File> sel = p.selectedFiles();
         final boolean none = sel.isEmpty();
         boolean inTrash = FileOps.inTrash(p.dir());
@@ -1475,6 +1476,74 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         for (String p : Playlists.get(n)) fs.add(new File(p));
         active().showList(n, fs, n);
         syncDock();
+    }
+
+    /** Oynatma listesi açıkken yan çubuk: dosya gezgini işlemleri yok, liste yönetimi var. */
+    private List<Object[]> listManageDock(final PaneView p) {
+        final String edit = p.listEditName();
+        List<Object[]> d = new ArrayList<>();
+        d.add(dk(IconView.LIST, "Başka liste seç", "Listeler", false, this::listsInPane));
+        d.add(dk(IconView.PLAY, "Çal (seçili ya da tümü)", "Çal", false, () -> {
+            List<File> q = new ArrayList<>();
+            List<File> base = p.selectedFiles().isEmpty() ? p.shownFiles() : p.selectedInOrder();
+            for (File f : base) if (f.isFile() && Utils.kindOf(f) == Utils.K_AUDIO) q.add(f);
+            if (q.isEmpty()) { Utils.toast(this, "Listede müzik yok"); return; }
+            Player.get(this).play(q, 0);
+            p.clearSelection();
+        }));
+        d.add(dk(IconView.SHUFFLE, "Karıştırarak çal", "Karıştır", false, () -> {
+            List<File> q = new ArrayList<>();
+            for (File f : p.shownFiles()) if (f.isFile() && Utils.kindOf(f) == Utils.K_AUDIO) q.add(f);
+            if (q.isEmpty()) { Utils.toast(this, "Listede müzik yok"); return; }
+            Collections.shuffle(q);
+            Player.get(this).play(q, 0);
+        }));
+        d.add(dk(IconView.TRASH, "Listeden çıkar (dosya silinmez)", "Çıkar", true, () -> need(p, s -> { p.removeFromList(s); p.clearSelection(); })));
+        d.add(dk(IconView.LIST, "Başka listeye ekle…", "Ekle", false, () -> need(p, s -> { PlaylistView.pickAndAdd(this, s); })));
+        d.add(dk(IconView.MOVE, "Başka listeye taşı…", "Taşı", false, () -> need(p, s -> {
+            final List<String> names = new ArrayList<>();
+            for (String n : Playlists.names()) if (!n.endsWith(" (otomatik)") && !n.equals(edit)) names.add(n);
+            if (names.isEmpty()) { Utils.toast(this, "Başka liste yok"); return; }
+            Sheet.choose(this, "Hangi listeye taşınsın?", names, i -> {
+                List<String> ps = new ArrayList<>();
+                for (File f : s) ps.add(f.getAbsolutePath());
+                Playlists.add(names.get(i), ps);
+                p.removeFromList(s);
+                p.clearSelection();
+            });
+        })));
+        d.add(dk(IconView.FOLDER_PLUS, "Seçilenlerden yeni liste oluştur", "Liste yap", false, () -> need(p, s -> {
+            Sheet.input(this, "Yeni çalma listesi", "Liste adı", "", "Oluştur", nm -> {
+                if (Playlists.create(nm)) {
+                    List<String> ps = new ArrayList<>();
+                    for (File f : s) ps.add(f.getAbsolutePath());
+                    Playlists.add(nm.trim(), ps);
+                    Utils.toast(this, "Liste oluşturuldu · " + ps.size() + " parça");
+                    p.clearSelection();
+                } else Utils.toast(this, "Bu ad boş ya da zaten var");
+            });
+        })));
+        d.add(dk(IconView.FOLDER_PLUS, "Yeni boş liste", "Yeni", false, () ->
+            Sheet.input(this, "Yeni çalma listesi", "Liste adı", "", "Oluştur", nm -> {
+                if (Playlists.create(nm)) { Utils.toast(this, "Liste oluşturuldu"); syncDock(); }
+                else Utils.toast(this, "Bu ad boş ya da zaten var");
+            })));
+        if (edit != null && !Playlists.FAV.equals(edit)) {
+            d.add(dk(IconView.EDIT, "Listeyi yeniden adlandır", "Ad ver", false, () ->
+                Sheet.input(this, "Liste adı", "Liste adı", edit, "Kaydet", nm -> {
+                    if (Playlists.rename(edit, nm.trim())) { p.setListName(nm.trim()); syncDock(); }
+                    else Utils.toast(this, "Bu ad boş ya da zaten var");
+                })));
+            d.add(dk(IconView.TRASH, "Listeyi sil (müzik dosyaları silinmez)", "Listeyi sil", true, () ->
+                Sheet.confirm(this, "Liste silinsin mi?", edit + " silinir (müzik dosyaları silinmez).", "Sil", true, () -> {
+                    Playlists.delete(edit);
+                    p.exitSearch();
+                })));
+        }
+        d.add(dk(IconView.SELECT_ALL, "Tümünü seç", "Tümü", false, p::selectAll));
+        d.add(dk(IconView.CLOSE, "Seçimi bırak", "Bırak", false, p::clearSelection));
+        d.add(dk(IconView.BACK, "Listeden çık, klasöre dön", "Klasör", false, p::exitSearch));
+        return d;
     }
 
     private List<Object[]> listsDock() {
