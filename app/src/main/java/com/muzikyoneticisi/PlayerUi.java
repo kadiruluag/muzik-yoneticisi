@@ -504,8 +504,8 @@ public final class PlayerUi implements Player.Listener {
         pQueue.setGravity(Gravity.END);
         sec.setGravity(Gravity.CENTER);
         listsChip = iconChip(IconView.LIST, "Listeler", "Listeler", () -> { hidePopup(); host.openLibrary(3); });   // ayrı sayfa: şarkılar, albümler, listeler sekmeleriyle
-        listsChip.setVisibility(Prefs.flag("player_lists_btn", true) ? View.VISIBLE : View.GONE);
-        for (View v : new View[]{listsChip, eqChip, tags, where})
+        listsChip.setVisibility(View.GONE);
+        for (View v : new View[]{eqChip, tags, where})
             sec.addView(v, new LinearLayout.LayoutParams(0, Theme.dp(56), 1f));
         LinearLayout.LayoutParams sp2 = new LinearLayout.LayoutParams(-1, -2);
         sp2.topMargin = Theme.dp(14);
@@ -1644,7 +1644,7 @@ public final class PlayerUi implements Player.Listener {
     }
 
     public void showPopup() {
-        if (listsChip != null) listsChip.setVisibility(Prefs.flag("player_lists_btn", true) ? View.VISIBLE : View.GONE);
+        if (listsChip != null) listsChip.setVisibility(View.GONE);
         if (!pl.hasTrack()) return;
         if (popupShown) { refresh(); return; }   // zaten açık: yeniden animasyon yapma
         popupShown = true;

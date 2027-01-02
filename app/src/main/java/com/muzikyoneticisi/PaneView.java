@@ -630,8 +630,30 @@ public class PaneView extends LinearLayout {
 
     // ------------------------------------------------------------ arama
 
+    private String listLabel;
+
+    /** Bir çalma listesini (dosya listesi) klasörmüş gibi bu bölmede gösterir. */
+    public void showList(String label, List<File> files) {
+        saveScroll();
+        gen.incrementAndGet();
+        searchMode = true;
+        listLabel = label;
+        searchQuery = label;
+        searchRootLen = dir != null ? dir.getAbsolutePath().length() : 0;
+        selected.clear();
+        all.clear();
+        for (File f : files) if (f.exists()) all.add(makeEntry(f));
+        shown.clear();
+        loading = false;
+        applyView(true);
+        buildCrumbs();
+        updateEmpty();
+        host.onSelectionChanged(this);
+    }
+
     public void searchRecursive(String q) {
         if (dir == null || q.trim().isEmpty()) return;
+        listLabel = null;
         saveScroll();
         searchMode = true;
         searchQuery = q.trim();
@@ -806,7 +828,7 @@ public class PaneView extends LinearLayout {
             empty.setText("Bu klasör okunamıyor.\nİzin ya da sistem kısıtlaması olabilir.");
             empty.setVisibility(VISIBLE);
         } else if (shown.isEmpty()) {
-            empty.setText(searchMode ? "Sonuç bulunamadı" : (filter.isEmpty() ? "Bu klasör boş" : "Eşleşen dosya yok"));
+            empty.setText(searchMode ? (listLabel != null ? "Liste boş" : "Sonuç bulunamadı") : (filter.isEmpty() ? "Bu klasör boş" : "Eşleşen dosya yok"));
             empty.setVisibility(VISIBLE);
         } else {
             empty.setVisibility(GONE);
@@ -820,7 +842,7 @@ public class PaneView extends LinearLayout {
         crumbRow.removeAllViews();
         Context c = getContext();
         if (searchMode) {
-            TextView t = Theme.text(c, "Arama: “" + searchQuery + "”  ✕", 13, Color.WHITE, true);
+            TextView t = Theme.text(c, listLabel != null ? "♫  " + listLabel + "  ✕" : "Arama: “" + searchQuery + "”  ✕", 13, Color.WHITE, true);
             t.setPadding(Theme.dp(14), Theme.dp(7), Theme.dp(14), Theme.dp(7));
             t.setBackground(Theme.rippleRound(Theme.ACCENT, 16));
             t.setOnClickListener(v -> exitSearch());

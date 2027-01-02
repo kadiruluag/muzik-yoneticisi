@@ -378,7 +378,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         col.addView(xpTool(IconView.SORT, "Sırala", Theme.TEXT, this::sortMenu));
         col.addView(xpTool(IconView.MAP, "Görünüm", Theme.TEXT, this::viewMenu));
         col.addView(xpTool(IconView.NOTE, "Kütüphane", 0xFF22D3EE, () -> openLibrary()));
-        col.addView(xpTool(IconView.HEART, "Listeler", 0xFFFF2D95, () -> openPlaylists(null)));
+        col.addView(xpTool(IconView.HEART, "Listeler", 0xFFFF2D95, this::listsInPane));
         col.addView(xpTool(IconView.CLOCK, "Çalma ayar", 0xFFFBBF24, () -> PlayOptions.show(this)));
         col.addView(xpTool(IconView.GEAR, "Ayarlar", 0xFF94A3B8, this::openSettings));
         sv.addView(col, new ViewGroup.LayoutParams(-1, -2));
@@ -403,6 +403,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         nav.addView(navIcon, new FrameLayout.LayoutParams(Theme.dp(24), Theme.dp(24), Gravity.CENTER));
         // üç çizgi artık yan çubuğun tutamacında (DockMenu); üst çubukta yer açılır
         DockMenu.navIcon = navIcon;
+        DockMenu.menuLong = this::listsInPane;
         DockMenu.menuTap = () -> { if (active().inSelection()) active().clearSelection(); else openDrawer(); };
         topBar.addView(new View(this), new LinearLayout.LayoutParams(Theme.dp(2), Theme.dp(48)));
         LinearLayout tc = new LinearLayout(this);
@@ -1445,6 +1446,38 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         } catch (Exception ignored) { }
         new Sheet(this).title("Çökme kaydı").message(t.isEmpty() ? "Boş" : t)
                 .item(IconView.TRASH, "Kaydı sil", () -> { f.delete(); Utils.toast(this, "Silindi"); }).show();
+    }
+
+    /** Listeleri dosya gezgininin içinde, klasör gibi açar; kontrol soldaki dock'tan. */
+    private void listsInPane() {
+        Sheet sh = new Sheet(this).title("Listeler");
+        sh.item(IconView.CLOCK_ADD, "Son eklenen şarkılar", () -> new Thread(() -> {
+            final List<File> r = recentAddedFiles(100);
+            runOnUiThread(() -> active().showList("Son eklenen", r));
+        }).start());
+        List<String> names = Playlists.names();
+        for (final String n : names) {
+            if (n.endsWith(" (otomatik)")) continue;
+            final List<File> fs = new ArrayList<>();
+            for (String p : Playlists.get(n)) fs.add(new File(p));
+            sh.item(Playlists.FAV.equals(n) ? IconView.HEART_FILL : IconView.LIST, n + "  (" + fs.size() + ")", () -> active().showList(n, fs));
+        }
+        sh.show();
+    }
+
+    private List<File> recentAddedFiles(int n) {
+        List<File> out = new ArrayList<>();
+        try (android.database.Cursor c = getContentResolver().query(android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                new String[]{android.provider.MediaStore.Audio.Media.DATA}, android.provider.MediaStore.Audio.Media.IS_MUSIC + "!=0", null,
+                android.provider.MediaStore.Audio.Media.DATE_ADDED + " DESC")) {
+            while (c != null && c.moveToNext() && out.size() < n) {
+                String p = c.getString(0);
+                if (p == null || Blacklist.blocked(p)) continue;
+                File f = new File(p);
+                if (f.isFile()) out.add(f);
+            }
+        } catch (Throwable ignored) { }
+        return out;
     }
 
     private void openPlaylists(String name) {

@@ -558,6 +558,10 @@ public final class DockMenu {
                 case MotionEvent.ACTION_DOWN:
                     d[0] = e.getRawX();
                     tapOk = true;
+                    longFired = false;
+                    v.removeCallbacks(longRun);
+                    longRun = () -> { if (tapOk && !snapped && menuLong != null) { longFired = true; v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); menuLong.run(); } };
+                    v.postDelayed(longRun, 420);
                     for (View p = v; p.getParent() instanceof View; p = (View) p.getParent()) p.getParent().requestDisallowInterceptTouchEvent(true);
                     return true;
                 case MotionEvent.ACTION_MOVE:
@@ -566,7 +570,8 @@ public final class DockMenu {
                     return true;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL: {
-                    if (e.getActionMasked() == MotionEvent.ACTION_UP && tapOk && !snapped && menuTap != null) menuTap.run();
+                    v.removeCallbacks(longRun);
+                    if (e.getActionMasked() == MotionEvent.ACTION_UP && tapOk && !snapped && !longFired && menuTap != null) menuTap.run();
                     snapped = false;
                     return true;
                 }
@@ -587,6 +592,9 @@ public final class DockMenu {
     private boolean snapped, tapOk;
     public static IconView navIcon;
     public static Runnable menuTap;
+    public static Runnable menuLong;
+    private boolean longFired;
+    private Runnable longRun = () -> { };
 
     // ------------------------------------------------------------ kapat
 
