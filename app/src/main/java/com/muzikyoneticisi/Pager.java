@@ -37,6 +37,11 @@ public class Pager extends FrameLayout {
     public void setSideListener(SideListener l) { side = l; }
     public int page() { return page; }
 
+    /** Listeler modu: true iken yana kaydırma panel değiştirmez, listeSwipe(+1/-1) çağrılır. */
+    public java.util.function.BooleanSupplier listsActive;
+    public java.util.function.IntConsumer listSwipe;
+    private boolean lists() { return listsActive != null && listsActive.getAsBoolean(); }
+
     @Override
     protected void onLayout(boolean changed, int l, int t, int r, int b) {
         super.onLayout(changed, l, t, r, b);
@@ -118,6 +123,7 @@ public class Pager extends FrameLayout {
             case MotionEvent.ACTION_MOVE: {
                 if (!dragging) return true;
                 if (side != null) { side.onDrag(e.getX() - downX); return true; }
+                if (lists()) return true;
                 float dx = e.getX() - lastX;
                 lastX = e.getX();
                 pos -= dx / Math.max(1, getWidth());
@@ -133,6 +139,13 @@ public class Pager extends FrameLayout {
                 vt = null;
                 int target = Math.round(pos);
                 if (Math.abs(vx) > 900) target = vx < 0 ? (int) Math.ceil(pos - 0.001f) : (int) Math.floor(pos + 0.001f);
+                if (dragging && lists()) {
+                    dragging = false;
+                    float tdx = e.getX() - downX;
+                    if (e.getActionMasked() == MotionEvent.ACTION_UP && listSwipe != null
+                            && (Math.abs(tdx) > getWidth() * 0.18f || Math.abs(vx) > 900)) listSwipe.accept(tdx < 0 || (Math.abs(tdx) < 10 && vx < 0) ? 1 : -1);
+                    return true;
+                }
                 if (dragging && side != null) {
                     dragging = false;
                     side.onEnd(e.getX() - downX);

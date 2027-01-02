@@ -236,6 +236,8 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             xpMark();
         } else {
             pager = new Pager(this);
+            pager.listsActive = () -> active().inList();
+            pager.listSwipe = this::swipeList;
             for (int i = 0; i < 2; i++) {
                 panes[i] = new PaneView(this, this);
                 pager.addView(panes[i], new FrameLayout.LayoutParams(-1, -1));
@@ -1511,6 +1513,17 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         PaneView p = active();
         if (p.inList()) { p.exitSearch(); return; }
         openListKey(Prefs.get("lists_key", "@recent"));
+    }
+
+    /** Listeler modunda yana kaydırma: sıradaki / önceki listeye geçer. */
+    private void swipeList(int dir) {
+        List<String[]> it = PaneView.listBar.items();
+        String cur = Prefs.get("lists_key", "@recent");
+        int i = 0;
+        for (int k = 0; k < it.size(); k++) if (it.get(k)[0].equals(cur)) i = k;
+        int n = i + dir;
+        if (n < 0 || n >= it.size()) return;
+        openListKey(it.get(n)[0]);
     }
 
     private void installListBar() {
