@@ -957,10 +957,12 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     /** Kenar çubuğu: her zaman tüm işlemler görünür; seçili öğelere uygulanır. */
     private void syncDock() {
         final PaneView p = active();
+        if (dockLists) { DockMenu.sync(this, rootFrame, "", listsDock()); return; }
         final List<File> sel = p.selectedFiles();
         final boolean none = sel.isEmpty();
         boolean inTrash = FileOps.inTrash(p.dir());
         List<Object[]> d = new ArrayList<>();
+        d.add(dk(IconView.LIST, "Çalma listeleri", "Listeler", false, this::listsInPane));
         d.add(dk(IconView.SEARCH, "Ara", "Ara", false, this::toggleSearch));
         d.add(dk(IconView.MAP, "Depolama haritası (krokisi)", "Harita", false, this::openStorageMap));
         d.add(dk(IconView.PLAY, "Çal", "Çal", false, () -> need(p, s -> {
@@ -1452,21 +1454,39 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
                 .item(IconView.TRASH, "Kaydı sil", () -> { f.delete(); Utils.toast(this, "Silindi"); }).show();
     }
 
-    /** Listeleri dosya gezgininin içinde, klasör gibi açar; kontrol soldaki dock'tan. */
+    private boolean dockLists;
+
+    /** Listeler: açılır pencere yok; yan çubuk liste seçicisine dönüşür. */
     private void listsInPane() {
-        Sheet sh = new Sheet(this).title("Listeler");
-        sh.item(IconView.CLOCK_ADD, "Son eklenen şarkılar", () -> new Thread(() -> {
-            final List<File> r = recentAddedFiles(100);
-            runOnUiThread(() -> active().showList("Son eklenen", r));
-        }).start());
-        List<String> names = Playlists.names();
-        for (final String n : names) {
-            if (n.endsWith(" (otomatik)")) continue;
-            final List<File> fs = new ArrayList<>();
-            for (String p : Playlists.get(n)) fs.add(new File(p));
-            sh.item(Playlists.FAV.equals(n) ? IconView.HEART_FILL : IconView.LIST, n + "  (" + fs.size() + ")", () -> active().showList(n, fs, n));
+        dockLists = !dockLists;
+        syncDock();
+    }
+
+    private void openListInPane(final String n) {
+        dockLists = false;
+        if (n == null) {
+            new Thread(() -> {
+                final List<File> r = recentAddedFiles(100);
+                runOnUiThread(() -> { active().showList("Son eklenen", r); syncDock(); });
+            }).start();
+            return;
         }
-        sh.show();
+        final List<File> fs = new ArrayList<>();
+        for (String p : Playlists.get(n)) fs.add(new File(p));
+        active().showList(n, fs, n);
+        syncDock();
+    }
+
+    private List<Object[]> listsDock() {
+        List<Object[]> d = new ArrayList<>();
+        d.add(dk(IconView.BACK, "Listelerden çık", "Geri", false, () -> { dockLists = false; syncDock(); }));
+        d.add(new Object[]{IconView.CLOCK_ADD, "Son eklenen şarkılar", "Son", (Runnable) () -> openListInPane(null), false, active().inList() && "Son eklenen".equals(active().listTitle())});
+        for (final String n : Playlists.names()) {
+            if (n.endsWith(" (otomatik)")) continue;
+            String sh = n.length() > 8 ? n.substring(0, 7) + "…" : n;
+            d.add(new Object[]{Playlists.FAV.equals(n) ? IconView.HEART_FILL : IconView.LIST, n + "  (" + Playlists.count(n) + ")", sh, (Runnable) () -> openListInPane(n), false, active().inList() && n.equals(active().listTitle())});
+        }
+        return d;
     }
 
     private List<File> recentAddedFiles(int n) {
@@ -2166,6 +2186,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         if (uiBuilt && !autoOpening && System.currentTimeMillis() - uiBuiltAt > 2500) {
             for (int i = 0; i < 2; i++) if (panes[i] == p) pickedPane[i] = true;   // klasörü kendi seçti: dokunulmasın
         }
+        if (!p.inList()) dockLists = false;
         updateTabs();
         if (p == active()) updateBars();
     }
