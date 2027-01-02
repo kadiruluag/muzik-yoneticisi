@@ -654,7 +654,25 @@ public class PaneView extends LinearLayout {
         applyView(true);
         buildCrumbs();
         updateEmpty();
+        host.onLocationChanged(this);
         host.onSelectionChanged(this);
+    }
+
+    public boolean inList() { return searchMode && listLabel != null; }
+    public String listTitle() { return listLabel == null ? "" : listLabel; }
+
+    /** Seçili şarkıları yalnızca listeden çıkarır; dosyalara dokunulmaz. */
+    public void removeFromList(List<File> fs) {
+        if (!inList() || fs.isEmpty()) return;
+        Set<String> rm = new LinkedHashSet<>();
+        for (File f : fs) rm.add(f.getAbsolutePath());
+        if (listEdit != null) {
+            List<String> ps = Playlists.get(listEdit);
+            for (int i = ps.size() - 1; i >= 0; i--) if (rm.contains(ps.get(i))) Playlists.removeAt(listEdit, i);
+        }
+        for (int i = all.size() - 1; i >= 0; i--) if (rm.contains(all.get(i).f.getAbsolutePath())) all.remove(i);
+        applyView(false);
+        Utils.toast(getContext(), fs.size() + " şarkı listeden çıkarıldı");
     }
 
     public void searchRecursive(String q) {
@@ -849,7 +867,7 @@ public class PaneView extends LinearLayout {
         crumbRow.removeAllViews();
         Context c = getContext();
         if (searchMode) {
-            TextView t = Theme.text(c, listLabel != null ? "♫  " + listLabel + "  ✕" : "Arama: “" + searchQuery + "”  ✕", 13, Color.WHITE, true);
+            TextView t = Theme.text(c, listLabel != null ? "♫  Oynatma listesi: " + listLabel + "  ✕" : "Arama: “" + searchQuery + "”  ✕", 13, Color.WHITE, true);
             t.setPadding(Theme.dp(14), Theme.dp(7), Theme.dp(14), Theme.dp(7));
             t.setBackground(Theme.rippleRound(Theme.ACCENT, 16));
             t.setOnClickListener(v -> exitSearch());

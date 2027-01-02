@@ -717,6 +717,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             File d = panes[i] == null ? null : panes[i].dir();
             String name = d == null ? "…" : (d.getParentFile() == null ? "/" : d.getName());
             if (d != null && d.equals(Storage.primary())) name = "Dahili";
+            if (panes[i] != null && panes[i].inList()) name = "Liste: " + panes[i].listTitle();
             n[i] = name;
         }
         paneTabs.setNames(n[0], n[1]);
@@ -924,7 +925,8 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         addSelAction(IconView.INFO, "Özellikler", "Bilgi", () -> showProperties(sel));
         // ---- silme en altta
         addSelDivider();
-        if (inTrash) addSelAction(IconView.TRASH, "Kalıcı sil", "Sil", this::deleteSelected);
+        if (p.inList()) addSelAction(IconView.TRASH, "Listeden çıkar (dosya silinmez)", "Çıkar", () -> { p.removeFromList(p.selectedFiles()); p.clearSelection(); });
+        else if (inTrash) addSelAction(IconView.TRASH, "Kalıcı sil", "Sil", this::deleteSelected);
         else addSelAction(IconView.TRASH, "Sil", "Sil", this::trashSelected);
         hintLabels = false;
         final int cnt = sel.size();
@@ -978,7 +980,9 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             Utils.toast(this, on ? "Çoklu seçim açık: seçmek için dosyalara dokun" : "Çoklu seçim kapandı");
             updateBars();
         }, false, p.selectMode() || p.inSelection()});
-        d.add(dk(IconView.TRASH, inTrash ? "Kalıcı olarak sil" : "Çöp kutusuna at", "Sil", true,
+        if (p.inList()) d.add(dk(IconView.TRASH, "Listeden çıkar (dosya silinmez)", "Çıkar", true,
+                () -> need(p, s -> { p.removeFromList(s); p.clearSelection(); })));
+        else d.add(dk(IconView.TRASH, inTrash ? "Kalıcı olarak sil" : "Çöp kutusuna at", "Sil", true,
                 () -> need(p, s -> { if (inTrash) deleteSelected(); else trashSelected(); })));
         d.add(dk(IconView.COPY, "Panoya kopyala", "Kopyala", false, () -> need(p, s -> setClip(s, false))));
         d.add(dk(IconView.MOVE, "Panoya kes (taşımak için)", "Kes", false, () -> need(p, s -> setClip(s, true))));
