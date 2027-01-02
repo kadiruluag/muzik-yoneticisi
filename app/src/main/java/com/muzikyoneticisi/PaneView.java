@@ -49,7 +49,20 @@ public class PaneView extends LinearLayout {
         public String name;
         public int kind;
         public int depth;
+        public String album, albumSub;
+        public List<File> albumFiles;
     }
+
+    /** Oynatma listeleri gezinti çubuğu (MainActivity doldurur). */
+    public interface ListBar {
+        List<String[]> items();
+        void pick(String key);
+        void search();
+    }
+    public static ListBar listBar;
+    private boolean listsMode, albumsView, albumDetail;
+    private String listKey = "";
+    private FrameLayout searchBtn;
 
     public static final int SORT_NAME = 0, SORT_DATE = 1, SORT_SIZE = 2, SORT_TYPE = 3;
 
@@ -112,7 +125,7 @@ public class PaneView extends LinearLayout {
     }
 
     private boolean refreshCols() {
-        int m = viewMode();
+        int m = searchMode && listLabel != null ? (albumsView ? Math.max(1, Math.min(4, Prefs.geti("album_view", 3))) : 1) : viewMode();
         int nc = tree() ? 1 : (m == 2 ? 4 : m == 3 ? 3 : m == 4 ? 2 : 1);
         boolean ch = nc != curCols;
         curCols = nc;
@@ -149,6 +162,14 @@ public class PaneView extends LinearLayout {
     }
 
     private void stepMode(int d) {
+        if (searchMode && listLabel != null) {   // listelerde yalnızca Albümler yakınlaştırmayla değişir
+            if (!albumsView) return;
+            int m0 = Math.max(1, Math.min(4, Prefs.geti("album_view", 3))), n0 = Math.max(1, Math.min(4, m0 + d));
+            if (n0 == m0) { Utils.toast(getContext(), d > 0 ? "En büyük görünüm" : "En küçük görünüm"); return; }
+            Prefs.puti("album_view", n0);
+            viewChanged();
+            return;
+        }
         int m = viewMode(), base = m == 5 ? 1 : m, n = Math.max(0, Math.min(4, base + d));
         if (n == base && m != 5) { Utils.toast(getContext(), d > 0 ? "En büyük görünüm" : "En küçük görünüm"); return; }
         setViewModeAll(n);
@@ -183,6 +204,12 @@ public class PaneView extends LinearLayout {
         FrameLayout.LayoutParams cp = new FrameLayout.LayoutParams(-2, -2);
         cp.gravity = Gravity.END | Gravity.CENTER_VERTICAL;
         crumbBar.addView(countView, cp);
+        searchBtn = new FrameLayout(c);
+        searchBtn.setBackgroundColor(Theme.paneBg());
+        searchBtn.addView(new IconView(c, IconView.SEARCH, Theme.TEXT), new FrameLayout.LayoutParams(Theme.dp(20), Theme.dp(20), Gravity.CENTER));
+        searchBtn.setOnClickListener(v -> { if (listBar != null) listBar.search(); });
+        searchBtn.setVisibility(GONE);
+        crumbBar.addView(searchBtn, new FrameLayout.LayoutParams(Theme.dp(42), -1, Gravity.END));
         addView(crumbBar, new LayoutParams(-1, Theme.dp(38)));
 
         FrameLayout body = new FrameLayout(c);
@@ -441,6 +468,7 @@ public class PaneView extends LinearLayout {
         if (backStack.size() > 60) backStack.remove(0);
         dir = d;
         searchMode = false;
+        clearListState();
         gen.incrementAndGet();
         expanded.clear();
         selected.clear();
@@ -455,6 +483,7 @@ public class PaneView extends LinearLayout {
 
     public boolean goBack() {
         if (searchMode) {
+            if (albumDetail && listBar != null) { listBar.pick("@albums"); return true; }
             exitSearch();
             return true;
         }
@@ -633,6 +662,61 @@ public class PaneView extends LinearLayout {
 
     private String listLabel;
 
+    private void clearListState() {
+        listLabel = null; listEdit = null; listsMode = false; albumsView = false; albumDetail = false;
+        searchBtn.setVisibility(GONE);
+        FrameLayout.LayoutParams cp2 = (FrameLayout.LayoutParams) countView.getLayoutParams();
+        if (cp2.rightMargin != 0) { cp2.rightMargin = 0; countView.setLayoutParams(cp2); }
+        crumbRow.setPadding(Theme.dp(10), 0, Theme.dp(64), 0);
+        if (curCols != 1 && !tree() && viewMode() <= 1) { refreshCols(); list.setAdapter(adapter); }
+    }
+
+    public void setListsMode(String key) { listsMode = true; listKey = key; }
+
+    /** Albümleri (albüm başına bir satır/kapak) gösterir; yakınlaştırınca ızgara boyutu değişir. */
+    public void showAlbums(List<Object[]> albums) {
+        saveScroll();
+        gen.incrementAndGet();
+        searchMode = true;
+        listLabel = "Albümler";
+        listEdit = null;
+        searchQuery = "Albümler";
+        albumsView = true;
+        albumDetail = false;
+        selected.clear();
+        all.clear();
+        for (Object[] a : albums) {
+            @SuppressWarnings("unchecked") List<File> fl = (List<File>) a[2];
+            if (fl.isEmpty()) continue;
+            Entry e = makeEntry(fl.get(0));
+            e.name = (String) a[0];
+            e.album = (String) a[0];
+            e.albumSub = (String) a[1];
+            e.albumFiles = fl;
+            all.add(e);
+        }
+        shown.clear();
+        loading = false;
+        afterListSwitch();
+    }
+
+    public void showAlbumDetail(String name, List<File> files) {
+        showList(name, files, null);
+        albumDetail = true;
+        buildCrumbs();
+    }
+
+    private void afterListSwitch() {
+        refreshCols();
+        list.setAdapter(adapter);
+        applyView(true);
+        searchBtn.setVisibility(listsMode ? VISIBLE : GONE);
+        buildCrumbs();
+        updateEmpty();
+        host.onLocationChanged(this);
+        host.onSelectionChanged(this);
+    }
+
     /** Bir çalma listesini (dosya listesi) klasörmüş gibi bu bölmede gösterir. */
     private String listEdit;
 
@@ -649,14 +733,12 @@ public class PaneView extends LinearLayout {
         searchRootLen = dir != null ? dir.getAbsolutePath().length() : 0;
         selected.clear();
         all.clear();
+        albumsView = false;
+        albumDetail = false;
         for (File f : files) if (f.exists()) all.add(makeEntry(f));
         shown.clear();
         loading = false;
-        applyView(true);
-        buildCrumbs();
-        updateEmpty();
-        host.onLocationChanged(this);
-        host.onSelectionChanged(this);
+        afterListSwitch();
     }
 
     public String listEditName() { return inList() ? listEdit : null; }
@@ -737,6 +819,7 @@ public class PaneView extends LinearLayout {
         if (!searchMode) return;
         gen.incrementAndGet();
         searchMode = false;
+        clearListState();
         loading = false;
         load();
         buildCrumbs();
@@ -797,7 +880,7 @@ public class PaneView extends LinearLayout {
                 e.depth = 0;
                 shown.add(e);
             }
-            if (!(searchMode && listEdit != null)) sortShown();
+            if (!(searchMode && listLabel != null)) sortShown();
         }
         // seçimden kaybolanları ele
         Set<String> valid = new LinkedHashSet<>();
@@ -870,6 +953,33 @@ public class PaneView extends LinearLayout {
     private void buildCrumbs() {
         crumbRow.removeAllViews();
         Context c = getContext();
+        if (listsMode && searchMode && listBar != null) {
+            crumbRow.setPadding(Theme.dp(8), 0, Theme.dp(110), 0);
+            FrameLayout.LayoutParams cp2 = (FrameLayout.LayoutParams) countView.getLayoutParams();
+            if (cp2.rightMargin != Theme.dp(40)) { cp2.rightMargin = Theme.dp(40); countView.setLayoutParams(cp2); }
+            TextView x = Theme.text(c, "✕", 14, Theme.TEXT2, true);
+            x.setGravity(Gravity.CENTER);
+            x.setPadding(Theme.dp(11), Theme.dp(6), Theme.dp(11), Theme.dp(6));
+            x.setBackground(Theme.rippleRound(Theme.SURFACE2, 16));
+            x.setOnClickListener(v -> exitSearch());
+            crumbRow.addView(x);
+            View act = null;
+            for (String[] it : listBar.items()) {
+                final String key = it[0];
+                final boolean on = key.equals(listKey) || (albumDetail && "@albums".equals(key));
+                TextView t = Theme.text(c, it[1], 13, on ? Color.WHITE : Theme.TEXT2, true);
+                t.setPadding(Theme.dp(13), Theme.dp(6), Theme.dp(13), Theme.dp(6));
+                t.setBackground(on ? Theme.rippleRound(Theme.ACCENT, 16) : Theme.rippleRound(Theme.SURFACE2, 16));
+                t.setOnClickListener(v -> { if (!on || albumDetail) listBar.pick(key); });
+                LayoutParams lp = new LayoutParams(-2, -2);
+                lp.leftMargin = Theme.dp(6);
+                crumbRow.addView(t, lp);
+                if (on) act = t;
+            }
+            final View fa = act;
+            if (fa != null) crumbScroll.post(() -> crumbScroll.smoothScrollTo(Math.max(0, fa.getLeft() - Theme.dp(60)), 0));
+            return;
+        }
         if (searchMode) {
             TextView t = Theme.text(c, listLabel != null ? "♫  Oynatma listesi: " + listLabel + "  ✕" : "Arama: “" + searchQuery + "”  ✕", 13, Color.WHITE, true);
             t.setPadding(Theme.dp(14), Theme.dp(7), Theme.dp(14), Theme.dp(7));
@@ -905,6 +1015,7 @@ public class PaneView extends LinearLayout {
             toggle(e);
             return;
         }
+        if (e.album != null) { showAlbumDetail(e.album, e.albumFiles); return; }
         if (e.dir && tree()) {
             String key = e.f.getAbsolutePath();
             if (e.f.equals(dir)) {   // bulunduğun klasöre tekrar dokun: kapat / aç
@@ -935,6 +1046,7 @@ public class PaneView extends LinearLayout {
 
     private void onLongItem(int pos) {
         if (pos < 0 || pos >= shown.size()) return;
+        if (shown.get(pos).album != null) return;
         // satıra uzun bas: çoklu seçim başlar / seçime ekler-çıkarır
         toggle(shown.get(pos));
     }
@@ -1650,7 +1762,7 @@ public class PaneView extends LinearLayout {
         c.name.setText(e.name);
         c.name.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, curCols >= 4 ? 10.5f : curCols == 3 ? 11.5f : 13f);
         c.name.setTextColor(Theme.TEXT);
-        c.sub.setText(e.dir || curCols >= 4 ? "" : Utils.size(e.size));
+        c.sub.setText(e.album != null ? e.albumSub : (e.dir || curCols >= 4 ? "" : Utils.size(e.size)));
         c.sub.setVisibility(curCols >= 4 ? GONE : VISIBLE);
         final int px = Math.max(Theme.dp(96), cw);
         final int big = Math.round(cw * 0.8f);
@@ -1826,6 +1938,14 @@ public class PaneView extends LinearLayout {
         }
 
         private void fillAudio(Row r, Entry e, Thumbs.Meta m, boolean sel) {
+            if (e.album != null) {
+                r.sub1.setTextColor(Theme.ACCENT2);
+                r.sub1.setText(e.albumSub);
+                r.sub2.setVisibility(VISIBLE);
+                r.sub2.setText(e.albumFiles.size() + " şarkı");
+                if (!sel && m.cover != null) r.showBitmap(m.cover);
+                return;
+            }
             String t;
             if (!m.artist.isEmpty() && !m.title.isEmpty()) {
                 t = m.artist + " — " + m.title;

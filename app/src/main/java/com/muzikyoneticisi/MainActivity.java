@@ -404,6 +404,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         // üç çizgi artık yan çubuğun tutamacında (DockMenu); üst çubukta yer açılır
         DockMenu.navIcon = navIcon;
         DockMenu.menuLong = this::listsInPane;
+        installListBar();
         DockMenu.menuTap = () -> { if (active().inSelection()) active().clearSelection(); else openDrawer(); };
         topBar.addView(new View(this), new LinearLayout.LayoutParams(Theme.dp(2), Theme.dp(48)));
         LinearLayout tc = new LinearLayout(this);
@@ -440,6 +441,49 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         moreBtn = iconButton(IconView.MORE, this::moreMenu);
         topBar.addView(moreBtn, new LinearLayout.LayoutParams(Theme.dp(48), Theme.dp(48)));
         column.addView(topBar, new LinearLayout.LayoutParams(-1, -2));
+        npSeek = new View(this) {   // şeridin altında ince arama çubuğu: dokun / sürükle ile sar
+            private final android.graphics.Paint pt = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            private boolean seeking;
+            private float seekFrac;
+            @Override protected void onDraw(android.graphics.Canvas cv) {
+                float w = getWidth(), h = getHeight();
+                if (w <= 0) return;
+                Player pl = Player.get(getContext());
+                int dur = pl.dur();
+                float prog = seeking ? seekFrac : (dur > 0 ? Math.min(1f, pl.pos() / (float) dur) : 0f);
+                float pad = Theme.dp(14), tw = w - 2 * pad, cy = h / 2f, th = Theme.dp(3);
+                pt.setColor(Theme.TEXT3);
+                pt.setAlpha(70);
+                cv.drawRoundRect(new android.graphics.RectF(pad, cy - th / 2, pad + tw, cy + th / 2), th, th, pt);
+                pt.setColor(PlayerUi.RED);
+                pt.setAlpha(255);
+                cv.drawRoundRect(new android.graphics.RectF(pad, cy - th / 2, pad + tw * prog, cy + th / 2), th, th, pt);
+                cv.drawCircle(pad + tw * prog, cy, seeking ? Theme.dp(6) : Theme.dp(4.5f), pt);
+                if (isShown()) postInvalidateOnAnimation();
+            }
+            @Override public boolean onTouchEvent(android.view.MotionEvent ev) {
+                if (getAlpha() < 0.5f) return false;
+                float pad = Theme.dp(14);
+                float f = Math.max(0f, Math.min(1f, (ev.getX() - pad) / Math.max(1f, getWidth() - 2 * pad)));
+                switch (ev.getActionMasked()) {
+                    case android.view.MotionEvent.ACTION_DOWN:
+                        seeking = true; seekFrac = f;
+                        if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+                        invalidate();
+                        return true;
+                    case android.view.MotionEvent.ACTION_MOVE: seekFrac = f; invalidate(); return true;
+                    case android.view.MotionEvent.ACTION_UP: {
+                        Player pl = Player.get(getContext());
+                        if (pl.dur() > 0) pl.seekTo((int) (pl.dur() * f));
+                        seeking = false; invalidate(); return true;
+                    }
+                    case android.view.MotionEvent.ACTION_CANCEL: seeking = false; invalidate(); return true;
+                    default: return true;
+                }
+            }
+        };
+        npSeek.setVisibility(View.GONE);
+        column.addView(npSeek, new LinearLayout.LayoutParams(-1, Theme.dp(16)));
         DockMenu.barView = topBar;
     }
 
@@ -447,7 +491,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     private LinearLayout npStrip;
     private VizTile npCover;
     private TextView npTitle, npArtist;
-    private View npEq;
+    private View npEq, npSeek;
     private IconView npPlay;
     private long npLastPlay;
     private boolean npShown;
@@ -579,6 +623,11 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
                     npTitle.setSelected(false); npTitle.setSelected(true);
                 }
             }
+            if (npSeek != null) {   // bir kez göründükten sonra yer kaplamaya devam eder: düzen zıplamasın
+                if (want) { if (npSeek.getVisibility() != View.VISIBLE) { npSeek.setVisibility(View.VISIBLE); npSeek.setAlpha(1f); } }
+                else if (npSeek.getVisibility() == View.VISIBLE && !npShown) npSeek.setAlpha(0f);
+                else if (npSeek.getVisibility() == View.VISIBLE) npSeek.setAlpha(0f);
+            }
             if (want != npShown) {
                 npShown = want;
                 final View tcv = topTc;
@@ -621,7 +670,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
             @Override public void afterTextChanged(Editable e) {
-                if (!active().isSearch()) active().setFilter(e.toString());
+                if (!active().isSearch() || active().inList()) active().setFilter(e.toString());
             }
         });
         final long[] lastTap = {0};
@@ -1457,10 +1506,79 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
 
     private boolean dockLists;
 
-    /** Listeler: açılır pencere yok; yan çubuk liste seçicisine dönüşür. */
+    /** Üç çizgiye uzun basış / Listeler düğmesi: liste gezinti çubuğunu açar, tekrar basınca klasöre döner. */
     private void listsInPane() {
-        dockLists = !dockLists;
-        syncDock();
+        PaneView p = active();
+        if (p.inList()) { p.exitSearch(); return; }
+        openListKey(Prefs.get("lists_key", "@recent"));
+    }
+
+    private void installListBar() {
+        PaneView.listBar = new PaneView.ListBar() {
+            @Override public List<String[]> items() {
+                List<String[]> l = new ArrayList<>();
+                l.add(new String[]{"@recent", "Son eklenenler"});
+                l.add(new String[]{"@played", "Son çalınanlar"});
+                l.add(new String[]{"@top", "En çok çalınanlar"});
+                l.add(new String[]{"@albums", "Albümler"});
+                for (String n : Playlists.names()) {
+                    if (n.endsWith(" (otomatik)")) continue;
+                    l.add(new String[]{"pl:" + n, Playlists.FAV.equals(n) ? "♥ Favoriler" : n});
+                }
+                return l;
+            }
+            @Override public void pick(String key) { openListKey(key); }
+            @Override public void search() { toggleSearch(); }
+        };
+    }
+
+    private void openListKey(final String key) {
+        final PaneView p = active();
+        Prefs.put("lists_key", key);
+        p.clearSelection();
+        if (key.startsWith("pl:")) {
+            String n = key.substring(3);
+            List<File> fs = new ArrayList<>();
+            for (String q : Playlists.get(n)) fs.add(new File(q));
+            p.setListsMode(key);
+            p.showList(n, fs, n);
+            return;
+        }
+        if ("@played".equals(key)) { p.setListsMode(key); p.showList("Son çalınanlar", Stats.recentFiles(200)); return; }
+        if ("@top".equals(key)) { p.setListsMode(key); p.showList("En çok çalınanlar", Stats.mostPlayed(200)); return; }
+        new Thread(() -> {
+            if ("@albums".equals(key)) {
+                final List<Object[]> al = queryAlbums();
+                runOnUiThread(() -> { p.setListsMode(key); p.showAlbums(al); });
+            } else {
+                final List<File> r = recentAddedFiles(100);
+                runOnUiThread(() -> { p.setListsMode(key); p.showList("Son eklenenler", r); });
+            }
+        }).start();
+    }
+
+    /** {albüm adı, sanatçı, dosyalar} — albüm adına göre sıralı. */
+    private List<Object[]> queryAlbums() {
+        java.util.TreeMap<String, Object[]> map = new java.util.TreeMap<>(java.text.Collator.getInstance(new java.util.Locale("tr", "TR")));
+        try (android.database.Cursor c = getContentResolver().query(android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                new String[]{android.provider.MediaStore.Audio.Media.DATA, android.provider.MediaStore.Audio.Media.ALBUM, android.provider.MediaStore.Audio.Media.ARTIST},
+                android.provider.MediaStore.Audio.Media.IS_MUSIC + "!=0", null,
+                android.provider.MediaStore.Audio.Media.ALBUM + ", " + android.provider.MediaStore.Audio.Media.TRACK)) {
+            while (c != null && c.moveToNext()) {
+                String path = c.getString(0), al = c.getString(1), ar = c.getString(2);
+                if (path == null || Blacklist.blocked(path)) continue;
+                File f = new File(path);
+                if (!f.isFile()) continue;
+                if (al == null || al.trim().isEmpty() || al.equals("<unknown>")) al = "Bilinmeyen albüm";
+                if (ar == null || ar.equals("<unknown>")) ar = "";
+                Object[] o = map.get(al);
+                if (o == null) { o = new Object[]{al, ar, new ArrayList<File>()}; map.put(al, o); }
+                else if (!((String) o[1]).equals(ar) && !((String) o[1]).equals("Çeşitli sanatçılar")) o[1] = "Çeşitli sanatçılar";
+                @SuppressWarnings("unchecked") List<File> fl = (List<File>) o[2];
+                fl.add(f);
+            }
+        } catch (Throwable ignored) { }
+        return new ArrayList<>(map.values());
     }
 
     private void openListInPane(final String n) {
@@ -1482,7 +1600,6 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     private List<Object[]> listManageDock(final PaneView p) {
         final String edit = p.listEditName();
         List<Object[]> d = new ArrayList<>();
-        d.add(dk(IconView.LIST, "Başka liste seç", "Listeler", false, this::listsInPane));
         d.add(dk(IconView.PLAY, "Çal (seçili ya da tümü)", "Çal", false, () -> {
             List<File> q = new ArrayList<>();
             List<File> base = p.selectedFiles().isEmpty() ? p.shownFiles() : p.selectedInOrder();
