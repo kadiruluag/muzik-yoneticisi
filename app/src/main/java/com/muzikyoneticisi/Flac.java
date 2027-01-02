@@ -89,7 +89,7 @@ public final class Flac {
                         int eq = s.indexOf('=');
                         if (eq <= 0) continue;
                         String k = s.substring(0, eq).toUpperCase(java.util.Locale.ROOT);
-                        String v = s.substring(eq + 1);
+                        String v = Id3.fixMojibake(s.substring(eq + 1));
                         switch (k) {
                             case "TITLE": t.title = append(t.title, v); break;
                             case "ARTIST": t.artist = append(t.artist, v); break;
