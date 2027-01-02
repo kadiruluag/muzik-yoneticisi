@@ -46,7 +46,11 @@ public final class DockMenu {
             d.items.get(d.items.size() - 1).active = o.length > 5 && (Boolean) o[5];
         }
         d.info = info;
-        if (fresh) d.show(); else d.refresh();
+        StringBuilder sg = new StringBuilder();
+        for (Object[] o : acts) sg.append(o[1]).append('|');
+        boolean changed = !sg.toString().equals(d.sig);
+        d.sig = sg.toString();
+        if (fresh) d.show(); else { d.refresh(); if (changed) d.swapAnim(); }
     }
 
     /** Çubuğun yaslandığı görünüm (listenin üstü) ve kenar payı bildirimi: liste çubuğun altında kalmasın. */
@@ -178,6 +182,17 @@ public final class DockMenu {
         panel.setLayoutParams(lp);
         applyPos();
         infoTv.setText(info);
+    }
+
+    private String sig = "";
+
+    /** Düğme takımı değişince (klasör ↔ liste) hücreler aşağıdan kayarak belirir. */
+    private void swapAnim() {
+        if (sv == null) return;
+        sv.animate().cancel();
+        sv.setAlpha(0f);
+        sv.setTranslationY(Theme.dp(18));
+        sv.animate().alpha(1f).translationY(0).setDuration(Anim.dur(260)).start();
     }
 
     private void refresh() {

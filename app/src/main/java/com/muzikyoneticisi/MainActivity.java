@@ -976,8 +976,10 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         addSelAction(IconView.INFO, "Özellikler", "Bilgi", () -> showProperties(sel));
         // ---- silme en altta
         addSelDivider();
-        if (p.inList()) addSelAction(IconView.TRASH, "Listeden çıkar (dosya silinmez)", "Çıkar", () -> { p.removeFromList(p.selectedFiles()); p.clearSelection(); });
-        else if (inTrash) addSelAction(IconView.TRASH, "Kalıcı sil", "Sil", this::deleteSelected);
+        if (p.inList()) {
+            addSelAction(IconView.CLOSE, "Listeden kaldır (dosya silinmez)", "Kaldır", () -> { p.removeFromList(p.selectedFiles()); p.clearSelection(); });
+            addSelAction(IconView.TRASH, "Dosyayı çöp kutusuna at", "Sil", this::trashSelected);
+        } else if (inTrash) addSelAction(IconView.TRASH, "Kalıcı sil", "Sil", this::deleteSelected);
         else addSelAction(IconView.TRASH, "Sil", "Sil", this::trashSelected);
         hintLabels = false;
         final int cnt = sel.size();
@@ -1009,7 +1011,8 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     private void syncDock() {
         final PaneView p = active();
         if (dockLists) { DockMenu.sync(this, rootFrame, "", listsDock()); return; }
-        if (p.inList()) { DockMenu.sync(this, rootFrame, p.selectedFiles().isEmpty() ? "" : String.valueOf(p.selectedFiles().size()), listManageDock(p)); return; }
+        if (p.inList()) listPending = false;
+        if (p.inList() || listPending) { DockMenu.sync(this, rootFrame, p.selectedFiles().isEmpty() ? "" : String.valueOf(p.selectedFiles().size()), listManageDock(p)); return; }
         final List<File> sel = p.selectedFiles();
         final boolean none = sel.isEmpty();
         boolean inTrash = FileOps.inTrash(p.dir());
@@ -1017,15 +1020,21 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         d.add(dk(IconView.LIST, "Çalma listeleri", "Listeler", false, this::listsInPane));
         d.add(dk(IconView.SEARCH, "Ara", "Ara", false, this::toggleSearch));
         d.add(dk(IconView.MAP, "Depolama haritası (krokisi)", "Harita", false, this::openStorageMap));
-        d.add(dk(IconView.PLAY, "Çal", "Çal", false, () -> need(p, s -> {
+        d.add(dk(IconView.PLAY, "Sırayla çal (seçili ya da klasördeki tümü)", "Sırayla", false, () -> {
+            List<File> s = p.selectedFiles();
             if (s.size() == 1 && (s.get(0).isDirectory() || Utils.kindOf(s.get(0)) != Utils.K_AUDIO)) { p.openItem(s.get(0)); return; }
-            List<File> q = new ArrayList<>();
-            for (File f : p.selectedInOrder()) if (f.isFile() && Utils.kindOf(f) == Utils.K_AUDIO) q.add(f);
-            if (q.isEmpty() && s.size() == 1) { p.openItem(s.get(0)); return; }
-            if (q.isEmpty()) { Utils.toast(this, "Seçilenlerde müzik yok"); return; }
+            List<File> q = audioForPlay(p);
+            if (q.isEmpty()) { Utils.toast(this, "Müzik yok"); return; }
             Player.get(this).play(q, 0);
             p.clearSelection();
-        })));
+        }));
+        d.add(dk(IconView.SHUFFLE, "Karışık çal (seçili ya da klasördeki tümü)", "Karışık", false, () -> {
+            List<File> q = audioForPlay(p);
+            if (q.isEmpty()) { Utils.toast(this, "Müzik yok"); return; }
+            Collections.shuffle(q);
+            Player.get(this).play(q, 0);
+            p.clearSelection();
+        }));
         d.add(new Object[]{IconView.CHECK, "Seç (çoklu seçim)", "Seç", (Runnable) () -> {
             final PaneView q = active();
             boolean on = !q.selectMode();
@@ -1088,6 +1097,14 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     }
 
     private interface WithSel { void run(List<File> sel); }
+
+    /** Seçili müzikler; seçim yoksa gösterilen klasördeki tüm müzikler. */
+    private List<File> audioForPlay(PaneView p) {
+        List<File> q = new ArrayList<>();
+        List<File> base = p.selectedFiles().isEmpty() ? p.shownFiles() : p.selectedInOrder();
+        for (File f : base) if (f.isFile() && Utils.kindOf(f) == Utils.K_AUDIO) q.add(f);
+        return q;
+    }
 
     private void need(PaneView p, WithSel w) {
         List<File> s = p.selectedFiles();
@@ -1509,6 +1526,8 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     private boolean dockLists;
 
     /** Üç çizgiye uzun basış / Listeler düğmesi: liste gezinti çubuğunu açar, tekrar basınca klasöre döner. */
+    private boolean listPending;
+
     private void listsInPane() {
         Playlists.init(this);
         PaneView p = active();
@@ -1534,10 +1553,12 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
                 l.add(new String[]{"@recent", "Son eklenenler"});
                 l.add(new String[]{"@played", "Son çalınanlar"});
                 l.add(new String[]{"@top", "En çok çalınanlar"});
+                l.add(new String[]{"pl:" + Playlists.FAV, "♥ Favoriler"});
+                l.add(new String[]{"@all", "Tüm şarkılar"});
                 l.add(new String[]{"@albums", "Albümler"});
                 for (String n : Playlists.names()) {
-                    if (n.endsWith(" (otomatik)")) continue;
-                    l.add(new String[]{"pl:" + n, Playlists.FAV.equals(n) ? "♥ Favoriler" : n});
+                    if (n.endsWith(" (otomatik)") || Playlists.FAV.equals(n)) continue;
+                    l.add(new String[]{"pl:" + n, n});
                 }
                 return l;
             }
@@ -1555,6 +1576,11 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         final int dir = from < 0 || to < 0 || from == to ? (from == to && from >= 0 ? 1 : 0) : (to > from ? 1 : -1);
         Prefs.put("lists_key", key);
         p.clearSelection();
+        if (!p.inList()) {   // dosyalar yüklenmeden yan panel hemen liste düğmelerine geçsin (animasyonla)
+            listPending = true;
+            syncDock();
+            rootFrame.postDelayed(() -> listPending = false, 1500);
+        }
         if (key.startsWith("pl:")) {
             final String n = key.substring(3);
             final List<File> fs = new ArrayList<>();
@@ -1565,7 +1591,12 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         if ("@played".equals(key)) { final List<File> r = Stats.recentFiles(200); p.slideSwitch(dir, () -> { p.setListsMode(key); p.showList("Son çalınanlar", r); }); return; }
         if ("@top".equals(key)) { final List<File> r = Stats.mostPlayed(200); p.slideSwitch(dir, () -> { p.setListsMode(key); p.showList("En çok çalınanlar", r); }); return; }
         new Thread(() -> {
-            if ("@albums".equals(key)) {
+            if ("@all".equals(key)) {
+                final List<File> r = recentAddedFiles(Integer.MAX_VALUE);
+                final java.text.Collator col = java.text.Collator.getInstance(new java.util.Locale("tr", "TR"));
+                Collections.sort(r, (x, y) -> col.compare(x.getName(), y.getName()));
+                runOnUiThread(() -> p.slideSwitch(dir, () -> { p.setListsMode(key); p.showList("Tüm şarkılar", r); }));
+            } else if ("@albums".equals(key)) {
                 final List<Object[]> al = queryAlbums();
                 runOnUiThread(() -> p.slideSwitch(dir, () -> { p.setListsMode(key); p.showAlbums(al); }));
             } else {
@@ -1633,7 +1664,8 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             Collections.shuffle(q);
             Player.get(this).play(q, 0);
         }));
-        d.add(dk(IconView.TRASH, "Listeden çıkar (dosya silinmez)", "Çıkar", true, () -> need(p, s -> { p.removeFromList(s); p.clearSelection(); })));
+        d.add(dk(IconView.CLOSE, "Listeden kaldır (dosya silinmez)", "Kaldır", false, () -> need(p, s -> { p.removeFromList(s); p.clearSelection(); })));
+        d.add(dk(IconView.TRASH, "Dosyayı çöp kutusuna at (diskten)", "Sil", true, () -> need(p, s -> trashSelected())));
         d.add(dk(IconView.LIST, "Başka listeye ekle…", "Ekle", false, () -> need(p, s -> { PlaylistView.pickAndAdd(this, s); })));
         d.add(dk(IconView.MOVE, "Başka listeye taşı…", "Taşı", false, () -> need(p, s -> {
             final List<String> names = new ArrayList<>();
@@ -2932,7 +2964,8 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
     }
 
     private void trashSelected() {
-        final List<File> sel = active().selectedFiles();
+        final PaneView tp = active();
+        final List<File> sel = tp.selectedFiles();
         if (sel.isEmpty()) return;
         active().clearSelection();
         final File bin = FileOps.trashDir();
@@ -2947,6 +2980,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             }
         }, () -> {
             Utils.toast(this, sel.size() + " öğe çöp kutusuna atıldı");
+            if (tp.inList()) tp.removeFromList(sel);
             reloadAll();
             rebuildDrawer();
         });
