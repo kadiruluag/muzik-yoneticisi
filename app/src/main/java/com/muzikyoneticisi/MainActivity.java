@@ -626,7 +626,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
                 }
             }
             if (npSeek != null) {   // parça yüklü olduğu sürece görünür; yer kaplamaya devam eder (düzen zıplamasın)
-                boolean seekOn = playerUi != null && pl.hasTrack() && !playerUi.isPopupShown();
+                boolean seekOn = playerUi != null && pl.hasTrack() && recent && !playerUi.isPopupShown();
                 if (seekOn) { if (npSeek.getVisibility() != View.VISIBLE) npSeek.setVisibility(View.VISIBLE); if (npSeek.getAlpha() < 1f) npSeek.setAlpha(1f); }
                 else if (npSeek.getVisibility() == View.VISIBLE && npSeek.getAlpha() > 0f) npSeek.setAlpha(0f);
             }
