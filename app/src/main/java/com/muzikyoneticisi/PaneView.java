@@ -633,8 +633,14 @@ public class PaneView extends LinearLayout {
     private String listLabel;
 
     /** Bir çalma listesini (dosya listesi) klasörmüş gibi bu bölmede gösterir. */
-    public void showList(String label, List<File> files) {
+    private String listEdit;
+
+    public void showList(String label, List<File> files) { showList(label, files, null); }
+
+    /** editName doluysa satırların solunda sürükleme tutamacı çıkar ve sıra o çalma listesine kaydedilir. */
+    public void showList(String label, List<File> files, String editName) {
         saveScroll();
+        listEdit = editName;
         gen.incrementAndGet();
         searchMode = true;
         listLabel = label;
@@ -654,6 +660,7 @@ public class PaneView extends LinearLayout {
     public void searchRecursive(String q) {
         if (dir == null || q.trim().isEmpty()) return;
         listLabel = null;
+        listEdit = null;
         saveScroll();
         searchMode = true;
         searchQuery = q.trim();
@@ -768,7 +775,7 @@ public class PaneView extends LinearLayout {
                 e.depth = 0;
                 shown.add(e);
             }
-            sortShown();
+            if (!(searchMode && listEdit != null)) sortShown();
         }
         // seçimden kaybolanları ele
         Set<String> valid = new LinkedHashSet<>();
@@ -1022,6 +1029,58 @@ public class PaneView extends LinearLayout {
 
     // ------------------------------------------------------------ satır
 
+    /** Sol tutamaca uzun basıp sürükleyince şarkı listede yer değiştirir. */
+    private void attachGrip(final Row r, final int pos) {
+        final float[] st = new float[1];
+        final boolean[] on = new boolean[1];
+        final Runnable fire = () -> {
+            on[0] = true;
+            r.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+            r.setElevation(Theme.dp(10));
+            r.animate().scaleX(1.03f).scaleY(1.03f).setDuration(120).start();
+            for (View p = r; p.getParent() instanceof View; p = (View) p.getParent()) p.getParent().requestDisallowInterceptTouchEvent(true);
+        };
+        r.grip.setOnTouchListener((v, e) -> {
+            switch (e.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN:
+                    on[0] = false; st[0] = e.getRawY();
+                    v.postDelayed(fire, 330);
+                    for (View p = v; p.getParent() instanceof View; p = (View) p.getParent()) p.getParent().requestDisallowInterceptTouchEvent(true);
+                    return true;
+                case android.view.MotionEvent.ACTION_MOVE:
+                    if (on[0]) r.setTranslationY(e.getRawY() - st[0]);
+                    else if (Math.abs(e.getRawY() - st[0]) > Theme.dp(10)) v.removeCallbacks(fire);
+                    return true;
+                case android.view.MotionEvent.ACTION_UP:
+                case android.view.MotionEvent.ACTION_CANCEL: {
+                    v.removeCallbacks(fire);
+                    if (!on[0]) return true;
+                    float dy = e.getRawY() - st[0];
+                    r.animate().cancel();
+                    r.setTranslationY(0); r.setScaleX(1f); r.setScaleY(1f); r.setElevation(0);
+                    if (e.getActionMasked() == android.view.MotionEvent.ACTION_UP) {
+                        int to = Math.max(0, Math.min(shown.size() - 1, pos + Math.round(dy / Math.max(1, r.getHeight()))));
+                        if (to != pos) moveInList(pos, to);
+                    }
+                    return true;
+                }
+            }
+            return true;
+        });
+    }
+
+    private void moveInList(int from, int to) {
+        if (listEdit == null || from < 0 || from >= shown.size()) return;
+        List<String> ps = Playlists.get(listEdit);
+        int pf = ps.indexOf(shown.get(from).f.getAbsolutePath());
+        int pt = ps.indexOf(shown.get(to).f.getAbsolutePath());
+        if (pf >= 0 && pt >= 0) Playlists.move(listEdit, pf, pt);
+        Entry e = all.remove(all.indexOf(shown.get(from)));
+        int ti = all.indexOf(shown.get(to < from ? to : to));
+        all.add(to > from ? ti + 1 : ti, e);
+        applyView(false);
+    }
+
     private final class Row extends LinearLayout {
         final FrameLayout tile;
         final ImageView img;
@@ -1034,6 +1093,7 @@ public class PaneView extends LinearLayout {
         boolean blockEnd;
         final FrameLayout chk;
         final IconView chkIcon;
+        final FrameLayout grip;
         private final android.graphics.Paint linePaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
 
         @Override protected void dispatchDraw(android.graphics.Canvas cv) {
@@ -1065,6 +1125,13 @@ public class PaneView extends LinearLayout {
             setOrientation(HORIZONTAL);
             setGravity(Gravity.CENTER_VERTICAL);
             setPadding(Theme.dp(12), Math.round(Theme.dp(7) * Theme.densityScale), Theme.dp(12), Math.round(Theme.dp(7) * Theme.densityScale));
+            grip = new FrameLayout(c);
+            grip.addView(new IconView(c, IconView.MENU, Theme.TEXT3), new FrameLayout.LayoutParams(Theme.dp(18), Theme.dp(18), Gravity.CENTER));
+            grip.setBackground(Theme.rounded(0x1A808080, 8));
+            LayoutParams gp = new LayoutParams(Theme.dp(26), Theme.dp(44));
+            gp.rightMargin = Theme.dp(8);
+            addView(grip, gp);
+            grip.setVisibility(GONE);
             tile = new FrameLayout(c);
             img = new ImageView(c);
             img.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -1622,6 +1689,9 @@ public class PaneView extends LinearLayout {
             r.treeMark = tr ? treeMark(e) : 0;
             r.blockEnd = r.treeMark > 0 && (pos + 1 >= shown.size() || treeMark(shown.get(pos + 1)) == 0);
             if (r.treeMark > 0 && !sel && !flash) r.setBackground(Theme.ripple(Theme.rounded((Theme.ACCENT & 0x00FFFFFF) | (r.treeMark == 2 ? 0x2E000000 : 0x12000000), 0), 0));
+            final boolean canDrag = searchMode && listEdit != null && filter.isEmpty();
+            r.grip.setVisibility(canDrag ? VISIBLE : GONE);
+            if (canDrag) attachGrip(r, pos);
             r.chk.setVisibility(xs ? VISIBLE : GONE);
             if (xs) {
                 r.chkIcon.tint(sel ? Theme.ACCENT : 0x44808080);

@@ -1460,7 +1460,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
             if (n.endsWith(" (otomatik)")) continue;
             final List<File> fs = new ArrayList<>();
             for (String p : Playlists.get(n)) fs.add(new File(p));
-            sh.item(Playlists.FAV.equals(n) ? IconView.HEART_FILL : IconView.LIST, n + "  (" + fs.size() + ")", () -> active().showList(n, fs));
+            sh.item(Playlists.FAV.equals(n) ? IconView.HEART_FILL : IconView.LIST, n + "  (" + fs.size() + ")", () -> active().showList(n, fs, n));
         }
         sh.show();
     }

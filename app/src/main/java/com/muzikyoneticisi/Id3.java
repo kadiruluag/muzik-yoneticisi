@@ -383,6 +383,21 @@ public final class Id3 {
     static String fixMojibake(String s) {
         if (s == null || s.length() < 2) return s;
         s = s.replace("\u00e2\u0080\u00a2", "\u2022").replace("\u00e2\ufffd\u00a2", "\u2022").replace("\u00e2\u20ac\u00a2", "\u2022");
+        // UTF-8 baytları Çince kod sayfasıyla (Big5/GBK…) okunmuş: "Y覺ld覺z" → "Yıldız"
+        boolean wide = false;
+        for (int i = 0; i < s.length(); i++) if (s.charAt(i) > 0xFF) { wide = true; break; }
+        if (wide) {
+            for (String cs : new String[]{"Big5", "GBK", "Shift_JIS", "EUC-KR"}) {
+                try {
+                    byte[] bb = encodeAll(s, cs);
+                    String u = U8.newDecoder().onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+                            .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
+                            .decode(java.nio.ByteBuffer.wrap(bb)).toString();
+                    if (!u.equals(s)) return u;
+                } catch (Exception ignored) { }
+            }
+            return s;
+        }
         // UTF-8 baytları Latin-1 ya da Windows-1252 sanılarak okunmuş olabilir ("DARMADAĞIN" → "DARMADAÄžIN")
         boolean sus = false;
         byte[] raw = new byte[s.length()];
@@ -410,6 +425,16 @@ public final class Id3 {
                     .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT);
             return dec.decode(java.nio.ByteBuffer.wrap(raw)).toString();
         } catch (Exception e) { return s; }
+    }
+
+    private static byte[] encodeAll(String s, String cs) throws Exception {
+        java.nio.ByteBuffer b = java.nio.charset.Charset.forName(cs).newEncoder()
+                .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
+                .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+                .encode(java.nio.CharBuffer.wrap(s));
+        byte[] out = new byte[b.remaining()];
+        b.get(out);
+        return out;
     }
 
     static String textOf(byte[] d) {
