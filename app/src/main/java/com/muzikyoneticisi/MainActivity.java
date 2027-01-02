@@ -1262,7 +1262,7 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
         drawerHeader("Canlı Radyo");
         drawerItem2(IconView.VOLUME, "Canlı Radyo", RadioPlayer.active() ? RadioPlayer.name() + " çalıyor" : "İnternet radyo kanalları", this::openRadio, null);
         drawerHeader("Müzik");
-        drawerItem2(IconView.LIST, "Müzik kütüphanesi", "Son eklenenler, favoriler, listeler", () -> openPlaylists("@recent"), null);
+        drawerItem2(IconView.LIST, "Müzik kütüphanesi", "Son eklenenler, favoriler, listeler", () -> openLibrary(), null);
 
         List<Storage.Place> places = new ArrayList<>(Storage.places());
         final List<String> hidden = new ArrayList<>(java.util.Arrays.asList(Prefs.get("places_hidden", "").split("\n")));
