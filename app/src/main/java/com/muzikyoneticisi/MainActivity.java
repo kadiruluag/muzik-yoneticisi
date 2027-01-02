@@ -1547,25 +1547,29 @@ public class MainActivity extends Activity implements PaneView.Host, PlayerUi.Ho
 
     private void openListKey(final String key) {
         final PaneView p = active();
+        List<String[]> its = PaneView.listBar.items();
+        int from = -1, to = -1;
+        String prev = p.inList() ? Prefs.get("lists_key", "@recent") : "";
+        for (int k = 0; k < its.size(); k++) { if (its.get(k)[0].equals(prev)) from = k; if (its.get(k)[0].equals(key)) to = k; }
+        final int dir = from < 0 || to < 0 || from == to ? (from == to && from >= 0 ? 1 : 0) : (to > from ? 1 : -1);
         Prefs.put("lists_key", key);
         p.clearSelection();
         if (key.startsWith("pl:")) {
-            String n = key.substring(3);
-            List<File> fs = new ArrayList<>();
+            final String n = key.substring(3);
+            final List<File> fs = new ArrayList<>();
             for (String q : Playlists.get(n)) fs.add(new File(q));
-            p.setListsMode(key);
-            p.showList(n, fs, n);
+            p.slideSwitch(dir, () -> { p.setListsMode(key); p.showList(n, fs, n); });
             return;
         }
-        if ("@played".equals(key)) { p.setListsMode(key); p.showList("Son çalınanlar", Stats.recentFiles(200)); return; }
-        if ("@top".equals(key)) { p.setListsMode(key); p.showList("En çok çalınanlar", Stats.mostPlayed(200)); return; }
+        if ("@played".equals(key)) { final List<File> r = Stats.recentFiles(200); p.slideSwitch(dir, () -> { p.setListsMode(key); p.showList("Son çalınanlar", r); }); return; }
+        if ("@top".equals(key)) { final List<File> r = Stats.mostPlayed(200); p.slideSwitch(dir, () -> { p.setListsMode(key); p.showList("En çok çalınanlar", r); }); return; }
         new Thread(() -> {
             if ("@albums".equals(key)) {
                 final List<Object[]> al = queryAlbums();
-                runOnUiThread(() -> { p.setListsMode(key); p.showAlbums(al); });
+                runOnUiThread(() -> p.slideSwitch(dir, () -> { p.setListsMode(key); p.showAlbums(al); }));
             } else {
                 final List<File> r = recentAddedFiles(100);
-                runOnUiThread(() -> { p.setListsMode(key); p.showList("Son eklenenler", r); });
+                runOnUiThread(() -> p.slideSwitch(dir, () -> { p.setListsMode(key); p.showList("Son eklenenler", r); }));
             }
         }).start();
     }

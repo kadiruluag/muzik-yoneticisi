@@ -671,6 +671,19 @@ public class PaneView extends LinearLayout {
         if (curCols != 1 && !tree() && viewMode() <= 1) { refreshCols(); list.setAdapter(adapter); }
     }
 
+    /** Listeler arası geçiş: eski içerik yana kayıp solar, yenisi karşı yönden kayarak gelir. */
+    public void slideSwitch(final int dir, final Runnable apply) {
+        final float w = Math.max(Theme.dp(120), list.getWidth() * 0.35f);
+        list.animate().cancel();
+        if (dir == 0 || !list.isShown()) { apply.run(); return; }
+        list.animate().translationX(-dir * w).alpha(0f).setDuration(110).setInterpolator(new android.view.animation.AccelerateInterpolator()).withEndAction(() -> {
+            apply.run();
+            list.setTranslationX(dir * w);
+            list.setAlpha(0f);
+            list.animate().translationX(0).alpha(1f).setDuration(220).setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).start();
+        }).start();
+    }
+
     public void setListsMode(String key) { listsMode = true; listKey = key; }
 
     /** Albümleri (albüm başına bir satır/kapak) gösterir; yakınlaştırınca ızgara boyutu değişir. */
