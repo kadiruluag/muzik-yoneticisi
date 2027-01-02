@@ -673,15 +673,28 @@ public class PaneView extends LinearLayout {
 
     /** Listeler arası geçiş: eski içerik yana kayıp solar, yenisi karşı yönden kayarak gelir. */
     public void slideSwitch(final int dir, final Runnable apply) {
-        final float w = Math.max(Theme.dp(120), list.getWidth() * 0.35f);
         list.animate().cancel();
-        if (dir == 0 || !list.isShown()) { apply.run(); return; }
-        list.animate().translationX(-dir * w).alpha(0f).setDuration(110).setInterpolator(new android.view.animation.AccelerateInterpolator()).withEndAction(() -> {
-            apply.run();
-            list.setTranslationX(dir * w);
-            list.setAlpha(0f);
-            list.animate().translationX(0).alpha(1f).setDuration(220).setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).start();
-        }).start();
+        final ViewGroup host0 = list.getParent() instanceof ViewGroup ? (ViewGroup) list.getParent() : null;
+        if (dir == 0 || host0 == null || !list.isShown() || list.getWidth() <= 0 || list.getHeight() <= 0) { apply.run(); return; }
+        final int W = list.getWidth();
+        Bitmap snap = null;
+        try {
+            snap = Bitmap.createBitmap(W, list.getHeight(), Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas cv = new android.graphics.Canvas(snap);
+            cv.drawColor(Theme.paneBg());
+            list.draw(cv);
+        } catch (Throwable t) { apply.run(); return; }
+        final ImageView ghost = new ImageView(getContext());
+        ghost.setImageBitmap(snap);
+        ghost.setX(list.getX()); ghost.setY(list.getY());
+        host0.addView(ghost, host0.indexOfChild(list) + 1, new FrameLayout.LayoutParams(W, list.getHeight()));
+        apply.run();
+        final long dur = Anim.dur(320);
+        final android.view.animation.Interpolator ip = new android.view.animation.DecelerateInterpolator(2.2f);
+        list.setTranslationX(dir * W);
+        list.animate().translationX(0).setDuration(dur).setInterpolator(ip).start();
+        ghost.animate().translationX(-dir * W * 0.6f).alpha(0f).setDuration(dur).setInterpolator(ip)
+                .withEndAction(() -> host0.removeView(ghost)).start();
     }
 
     public void setListsMode(String key) { listsMode = true; listKey = key; }

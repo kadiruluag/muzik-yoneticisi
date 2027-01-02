@@ -185,6 +185,33 @@ public final class PlayerUi implements Player.Listener {
     private EqPanel eqPanel;
     private int curBpm;
     private android.widget.ScrollView eqScroll;
+    private FrameLayout coverHolderF, tcWrapF;
+    private LinearLayout tcF;
+    private boolean eqCompact;
+
+    /** Ekolayzır açıkken albüm resmi sağa, yazılar sola: üst üste binmesin. */
+    private void setEqCompact(boolean on) {
+        if (coverHolderF == null || tcWrapF == null || on == eqCompact) return;
+        eqCompact = on;
+        int gx = on ? Gravity.START : Gravity.CENTER;
+        pTitle.setGravity(gx); pArtist.setGravity(gx); pInfo.setGravity(gx);
+        if (on) {
+            ((android.view.ViewGroup) coverBox.getParent()).removeView(coverBox);
+            FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(Theme.dp(104), Theme.dp(104), Gravity.END | Gravity.CENTER_VERTICAL);
+            cl.rightMargin = Theme.dp(8);
+            tcWrapF.addView(coverBox, cl);
+            tcWrapF.setMinimumHeight(Theme.dp(112));
+            tcF.setPadding(Theme.dp(40), 0, Theme.dp(124), 0);
+            coverHolderF.setVisibility(View.GONE);
+        } else {
+            ((android.view.ViewGroup) coverBox.getParent()).removeView(coverBox);
+            coverHolderF.addView(coverBox, new FrameLayout.LayoutParams(Theme.dp(200), Theme.dp(200), Gravity.CENTER));
+            tcWrapF.setMinimumHeight(0);
+            tcF.setPadding(Theme.dp(40), 0, Theme.dp(40), 0);
+            coverHolderF.setVisibility(View.VISIBLE);
+            coverHolderF.requestLayout();
+        }
+    }
     private String loadedPath = "";
     private String curTitle = "", curArtist = "", curAlbum = "";
 
@@ -418,6 +445,7 @@ public final class PlayerUi implements Player.Listener {
         tcWrap.addView(tc, new FrameLayout.LayoutParams(-1, -2));
         tcWrap.addView(btn(IconView.INFO, 40, 22, this::showFileInfo), new FrameLayout.LayoutParams(Theme.dp(40), Theme.dp(40), Gravity.START | Gravity.TOP));
         top.addView(tcWrap, tcp);
+        coverHolderF = coverHolder; tcWrapF = tcWrap; tcF = tc;
         FrameLayout popFavHolder = new FrameLayout(a);
         popFavHolder.setBackground(Theme.rippleCircle(0));
         popFav = new IconView(a, IconView.HEART, Theme.TEXT2);
@@ -819,6 +847,7 @@ public final class PlayerUi implements Player.Listener {
     /** EQ düğmesi: panel çaların içinde açılır / kapanır. */
     private void toggleEq() {
         if (eqChipView != null) setChipOn(eqChipView, eqScroll.getVisibility() != View.VISIBLE);
+        setEqCompact(eqScroll.getVisibility() != View.VISIBLE);
         if (eqScroll.getVisibility() == View.VISIBLE) {
             eqScroll.animate().alpha(0f).setDuration(120).withEndAction(() -> eqScroll.setVisibility(View.GONE)).start();
         } else {
